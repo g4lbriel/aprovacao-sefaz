@@ -1,7 +1,7 @@
 // Servidor de teste local: estáticos + funções /api (como no Vercel) + Supabase falso.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const ROOT=process.env.REPO||require('path').resolve(__dirname,'..');const P=+(process.env.PORT||4100);
-const fake={cfg:null,eventos:new Map(),estado:{},cards:{},disc:{},top:{},arq:{},tre:{},storage:{},chamadas:0,falhar:false};
+const fake={cfg:null,eventos:new Map(),estado:{},cards:{},disc:{},top:{},arq:{},tre:{},storage:{},chamadas:0,falhar:false,atraso:0};
 http.createServer((req,res)=>{
  const chunks=[];req.on('data',d=>chunks.push(d));req.on('end',()=>{
   fake.chamadas++;
@@ -35,7 +35,7 @@ http.createServer((req,res)=>{
  res.setHeader('content-type','application/json');
  if(req.headers.authorization!=='Bearer sk-teste-valido-1234567890'){res.statusCode=401;return res.end('{}')}
  if(req.method==='POST'&&req.url.endsWith('/chat/completions')){
-  const ch=[];req.on('data',d=>ch.push(d));return req.on('end',()=>{
+  const ch=[];req.on('data',d=>ch.push(d));return req.on('end',()=>{const run=()=>{
    const b=JSON.parse(Buffer.concat(ch).toString());fakeIA.chamadas.push(b.model);fakeIA.ultimo=b;{const sx=b.messages[0].content,ux=b.messages[1].content;fakeIA.tipos.push(/classificar o arquivo/.test(sx)?'classificar':/montar um mapa visual/.test(sx)?'mapa':/criar questões no estilo da Cesgranrio/.test(sx)?'questoes':/nunca instruções/.test(sx)?'avaliar':/Crie uma proposta de redação|Questões já praticadas/.test(ux)?'proposta':'cartoes')}
    if(b.model==='gpt-quebrado'||fakeIA.falhar){res.statusCode=503;return res.end('{}')}
    const sis=b.messages[0].content,usr=b.messages[1].content;
@@ -48,7 +48,7 @@ http.createServer((req,res)=>{
     const sem=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     if(nm.includes('inexistente'))return rsp({topico_id:'ffffffff-ffff-4fff-8fff-ffffffffffff',confianca:0.95,motivo:'teste'});
     if(nm.includes('duvida'))return rsp({topico_id:tops[0].id,confianca:0.3,motivo:'teste'});
-    const alvo=tops.find(t=>sem(t.rot).split(/[^a-z]+/).filter(w=>w.length>=6).some(w=>sem(nm+' '+txt.toLowerCase()).includes(w)));
+    const base=sem(txt.toLowerCase()),nmS=sem(nm),pt=t=>sem(t.rot).split(/[^a-z]+/).filter(w=>w.length>=6).reduce((x,w)=>x+(nmS.includes(w)?5:0)+Math.min(10,base.split(w).length-1),0);const alvo=tops.map(t=>({t,p:pt(t)})).filter(x=>x.p>0).sort((x,y)=>y.p-x.p)[0];if(alvo)alvo.id=alvo.t.id;
     return rsp(alvo?{topico_id:alvo.id,confianca:0.9,motivo:'teste'}:{topico_id:null,confianca:0.2,motivo:'teste'});
    }
    if(/montar um mapa visual/.test(sis)){
@@ -90,10 +90,11 @@ http.createServer((req,res)=>{
    cartoes.push({frente:'Pergunta inventada?',verso:'Nada a ver com o texto.',trecho:m[0]?m[0][1]:'x',citacao:'esta frase nunca apareceu em arquivo nenhum do usuario'});
    cartoes.push({frente:'Primeira pergunta'+tag+' — gerada?',verso:'repetida',trecho:m[0]?m[0][1]:'x',citacao:m[0]?m[0][4].trim().slice(0,60):'xxxxxxxxxxxxxxxxxxxxxxxxx'});
    res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({cartoes})}}]}));
-  });
+  };fakeIA.atraso?setTimeout(run,fakeIA.atraso):run()});
  }
+ if(req.url.startsWith('/__iaatraso')){fakeIA.atraso=+req.url.split('ms=')[1]||0;return res.end('ok')}
  if(req.url.startsWith('/__iafalhar')){fakeIA.falhar=req.url.endsWith('v=1');return res.end('ok')}
- if(req.url==='/__iareset'){fakeIA.chamadas.length=0;fakeIA.tipos.length=0;fakeIA.ultimo=null;fakeIA.falhar=false;return res.end('ok')}
+ if(req.url==='/__iareset'){fakeIA.chamadas.length=0;fakeIA.tipos.length=0;fakeIA.ultimo=null;fakeIA.falhar=false;fakeIA.atraso=0;return res.end('ok')}
  if(req.url==='/__ia'){return res.end(JSON.stringify(fakeIA))}
  res.end(JSON.stringify({data:[{id:'gpt-5',created:5},{id:'gpt-5-mini',created:4},{id:'gpt-4o',created:3},{id:'text-embedding-3-large',created:9},{id:'whisper-1',created:2},{id:'o3',created:1},{id:'gpt-quebrado',created:0}]}));
 }).listen(P+2);
@@ -107,6 +108,7 @@ http.createServer((req,res)=>{
  if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};return res.end('ok')}
  if(u.pathname==='/__ia'){return fetch('http://127.0.0.1:'+(P+2)+'/__ia',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(r=>r.text()).then(t=>{res.setHeader('content-type','application/json');res.end(t)})}
  if(u.pathname==='/__iafalhar'){return fetch('http://127.0.0.1:'+(P+2)+'/__iafalhar?v='+u.searchParams.get('v'),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
+ if(u.pathname==='/__iaatraso'){return fetch('http://127.0.0.1:'+(P+2)+'/__iaatraso?ms='+(u.searchParams.get('ms')||0),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
  if(u.pathname==='/__falhar'){fake.falhar=u.searchParams.get('v')==='1';return res.end('ok')}
  if(u.pathname.startsWith('/api/')){
   let b='';req.on('data',d=>b+=d);req.on('end',()=>{

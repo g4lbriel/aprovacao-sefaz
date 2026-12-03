@@ -312,7 +312,7 @@ function prepararMissao(op){
  if(UI.mprom){if(!auto)render(true);return UI.mprom}
  UI.mprom=garantirIA().then(function(){
   var motivo=preMissao();
-  if(motivo){if(!auto){UI.mmsg=motivo;UI.entrar=false;render(true)}else missRender();return false}
+  if(motivo){if(!auto){UI.entrar=false;toast(motivo);render(true)}else missRender();return false}
   UI.mbusy=true;UI.mst={mapa:'',q:''};
   if(!auto)UI.mmsg='Escolhendo o assunto de hoje e lendo o texto.';
   missRender();

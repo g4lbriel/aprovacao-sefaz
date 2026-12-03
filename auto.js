@@ -15,7 +15,7 @@ var CONFIG={
  TICK_MS:60000,
  REMOVIDOS_MAX:500
 };
-var X=null,busyCards=false,busyMissao=false,clsAtivo=false,timer=null,falha={n:0,ate:0},limiteHoje=false,haTrabalho=false,tarefaAtual='',semIA='';
+var timerEm=0,X=null,busyCards=false,busyMissao=false,clsAtivo=false,timer=null,falha={n:0,ate:0},limiteHoje=false,haTrabalho=false,tarefaAtual='';
 var STOP=/^(para|com|sobre|resumo|aula|aulas|parte|apostila|material|arquivo|capitulo|livro|prova|questoes|exercicios|nota|notas|texto|final|novo|versao)$/;
 
 function pode(){return !!(navigator.onLine&&X&&X.tokenApp()&&X.iaPronta())}
@@ -31,14 +31,16 @@ function texto(){
  if(busyCards)return 'Gerando cartões em segundo plano.';
  if(haTrabalho&&limiteHoje&&!busyMissao)return 'Os cartões de hoje já foram gerados. O restante continua em outro dia.';
  if(haTrabalho&&!navigator.onLine)return 'Sem rede. Os cartões continuam sozinhos quando a conexão voltar.';
- if(haTrabalho&&X&&X.tokenApp()&&X.IA.est&&!X.iaPronta())return semIA;
- if(haTrabalho&&X&&!X.tokenApp())return semIA;
+ if(haTrabalho&&X&&X.IA.est&&!X.iaPronta())return X.IA.est.configurado?'Para gerar os cartões sozinho, escolha os dois modelos em Ajustes.':'Para gerar os cartões sozinho, cadastre o token e os modelos em Ajustes.';
  return '';
 }
+// Mantém sempre o agendamento mais próximo: um pedido de espera longa nunca atrasa outro que já estava marcado.
 function agendar(ms){
  if(!X)return;
- clearTimeout(timer);
- timer=setTimeout(function(){timer=null;tick()},ms==null?800:ms);
+ var em=Date.now()+(ms==null?800:ms);
+ if(timer&&timerEm<=em)return;
+ clearTimeout(timer);timerEm=em;
+ timer=setTimeout(function(){timer=null;tick()},Math.max(0,em-Date.now()));
 }
 function ocioso(){return !timer&&!ocupado()&&!(X&&X.UI.mprom)}
 
@@ -122,7 +124,6 @@ function cartoes(){
  if(busyCards||!X)return Promise.resolve();
  return proximaJanela().then(function(w){
   haTrabalho=!!w||limiteHoje;
-  semIA=!X.tokenApp()?'Para gerar os cartões sozinho, cadastre o token e os modelos em Ajustes.':'Para gerar os cartões sozinho, escolha os dois modelos em Ajustes.';
   if(!w||!pode()||Date.now()<falha.ate){avisar();return}
   busyCards=true;avisar();
   return gerarJanela(w).then(function(ok){
@@ -164,7 +165,7 @@ function missao(){
 function catalogo(){
  return CONT.discs().filter(function(d){return d.id!==CONT.SEM_DISC}).map(function(d){return {disciplina:d.n,topicos:d.t.map(function(t){return {id:t[3],nome:t[0]}})}}).filter(function(d){return d.topicos.length});
 }
-// Tópico mais provável só pelo nome do arquivo. forte: o nome cobre todas as palavras do tópico.
+// Tópico mais provável só pelo nome do arquivo (todas as palavras do tópico precisam aparecer no nome).
 function porNome(nome,cat){
  var base=String(nome||'').replace(/\.[a-z0-9]+$/i,''),tf=tokens(base),nf=norm(base),melhor=null;
  cat.forEach(function(d){d.topicos.forEach(function(t){
@@ -175,7 +176,8 @@ function porNome(nome,cat){
   if(!melhor||sc>melhor.sc)melhor={id:t.id,sc:sc,forte:forte,empate:false};
   else if(sc===melhor.sc)melhor.empate=true;
  })});
- return melhor&&!melhor.empate?melhor:null;
+ // só vale quando o nome do arquivo cobre todas as palavras do tópico: palavra solta como "geral" não decide nada
+ return melhor&&melhor.forte&&!melhor.empate?melhor:null;
 }
 function pendentes(){
  return CONT.arquivosDe(CONT.SEM_TOPICO).filter(function(a){return a.classif==='pendente'&&a.status!=='extraindo'});
