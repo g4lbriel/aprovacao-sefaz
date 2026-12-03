@@ -27,12 +27,21 @@ function ic(n){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fi
 var DEMO_TOP='a6e6b33f-9439-4b5f-b49b-4635b2190919';
 var DEMO_CARDS=['7302c460-689e-45c9-8e8b-de4713c9c76f','f61dafed-a1aa-4781-9424-2ba714a9597e','c98530ec-69e3-4c60-9d6a-01a6249c68d5','0e476da3-d0a0-4ef4-8703-65ebdb7506d1','5f008f75-dfb9-4233-bd8a-253721b4ed3b'];
 
-var STEPS_ALL={mapa:{k:'mapa',t:'Mapa do assunto',m:6},vf:{k:'vf',t:'Pré-teste V ou F',m:5},cards:{k:'cards',t:'Cartões',m:5},sim:{k:'sim',t:'Simulado mini',m:6},disc:{k:'disc',t:'Discursiva',m:12}};
-/* Sequência única do dia. Não há escolha de modo nem de versão: quem decide o que entra é o plano (e, depois, a geração por IA). */
-var SEQ=['mapa','vf','cards','sim','disc'];
-function passos(){return SEQ.map(function(k){return STEPS_ALL[k]})}
+var STEPS_ALL={mapa:{k:'mapa',t:'Mapa do assunto',m:6},vf:{k:'vf',t:'Pré-teste V ou F',m:5},cards:{k:'cards',t:'Cartões',m:5},sim:{k:'sim',t:'Simulado mini',m:6},disc:{k:'disc',t:'Redação',m:60}};
+/* Sequência do dia. Não há escolha de modo nem de versão: quem decide o que entra é o plano. A redação só entra nos dias
+   em que o sistema decide (REDPLANO.redacaoHoje, espaçada); a decisão é tomada uma vez por dia e guardada em S.redDia. */
+var SEQ_BASE=['mapa','vf','cards','sim'];
+function redHoje(){
+ if(!S.redDia||S.redDia.dia!==hoje()){
+  var r=REDPLANO.redacaoHoje({hoje:hoje(),dias:S.dias,descansos:S.descansos,redacoes:S.redacoes.map(function(x){return {em:x.em}}),rascunho:!!(S.red&&S.red.proposta)});
+  S.redDia={dia:hoje(),sim:r.sim,motivo:r.motivo,faltam:r.faltam};
+ }
+ return S.redDia;
+}
+function seqHoje(){return redHoje().sim?SEQ_BASE.concat('disc'):SEQ_BASE}
+function passos(){return seqHoje().map(function(k){return STEPS_ALL[k]})}
 function passoK(){var p=passos()[S.step];return p?p.k:null}
-function temPasso(k){return SEQ.indexOf(k)>=0}
+function temPasso(k){return seqHoje().indexOf(k)>=0}
 function minutos(){return passos().reduce(function(a,x){return a+x.m},0)}
 /* Truques usuais da banca. Servem para etiquetar os seus erros e, na geração por IA, para montar afirmações falsas realistas. */
 var TRUQUES=[['quem','Trocou quem faz'],['numero','Trocou prazo ou número'],['absoluta','Palavra absoluta'],['inverteu','Inverteu requisito ou termo'],['norma','Contrariou a norma ou o padrão']];
@@ -41,7 +50,7 @@ function rotuloDe(l,k){for(var i=0;i<l.length;i++){if(l[i][0]===k)return l[i][1]
 
 /* ---------- Estado ---------- */
 var KEY='aprovacao-proto-'+(document.body.dataset.tema||'x');
-var S={limpo:1,miss:null,cob:{},mapas:{},vistos:{},step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0,fila:null},sim:{i:0,pick:[],calc:false},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],ger:{},red:null,redacoes:[],gerD:{}};
+var S={limpo:1,miss:null,cob:{},mapas:{},vistos:{},step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0,fila:null},sim:{i:0,pick:[],calc:false},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],ger:{},red:null,redacoes:[],gerD:{},redDia:null};
 var lastSaved='',saveT=null;
 function snapshot(){return JSON.parse(JSON.stringify(S))}
 function flushSave(){
@@ -422,15 +431,15 @@ function simStep(){
  return '<p class="eyebrow">Questão '+(i+1)+' de '+nSim()+'</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(q.enunciado)+'</div><div style="display:flex;flex-direction:column;gap:8px">'+opts+'</div>'+
  (d?fonteLinha(q.fonte):'')+(d&&p!==q.correta?classificador(S.sim.err&&S.sim.err[i]):'')+(d?'<p class="src">As questões não repetem as perguntas dos passos anteriores. O erro vai para o Caderno de erros.</p>':'')}
 function discStep(){
- var m=S.miss;
- return '<p class="eyebrow">Discursiva técnica</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(m?m.tn:'')+'</div><p class="muted">Escreva uma resposta técnica sobre o tópico de hoje, sem microfone, como na prova. A questão sai dos seus arquivos e a correção dá nota por critério. Concluir a missão não exige enviar o texto hoje.</p><div class="reg-a"><button class="btn primary" type="button" id="disc-hoje">Fazer a discursiva técnica de hoje</button></div>'}
+ var pend=S.red&&S.red.proposta,feita=redFeitaHoje(),lab=pend?'Continuar o rascunho':(feita?'Ver a correção de hoje':'Abrir a redação de hoje');
+ return '<p class="eyebrow">Redação</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">Hoje é dia de redação</div><p class="muted">Texto dissertativo sobre a área de TI, com textos de apoio, escrito sem microfone, como na prova. A correção dá nota de 0 a 10 em 5 critérios. Concluir a missão não exige enviar o texto hoje: o rascunho fica salvo e continua disponível amanhã.</p>'+(pend?'<p><span class="chip warn">Rascunho em andamento</span></p>':'')+'<div class="reg-a"><button class="btn primary" type="button" id="disc-hoje">'+lab+'</button></div>'}
 
 function sessao(){
  var s=S.step,fim=s>=passos().length;
  var seg='<div class="seg">'+passos().map(function(_,i){return '<i class="'+(i<s?'d':(i===s?'c':''))+'"></i>'}).join('')+'</div>';
  var body=fim?fimOps():({mapa:mapaStep,vf:vfStep,cards:cardStep,sim:simStep,disc:discStep})[passoK()]();
  var k=passoK(),ult=s===passos().length-1,lab='Continuar',dis=false,hint='';
- var pr=passos()[s+1],PARA={vf:'o pré-teste',cards:'os cartões',sim:'o simulado',disc:'a discursiva'};
+ var pr=passos()[s+1],PARA={vf:'o pré-teste',cards:'os cartões',sim:'o simulado',disc:'a redação'};
  var fimLab=ult?'Concluir a missão':'Continuar para '+(pr?PARA[pr.k]:'');
  if(fim){lab='Voltar ao início'}
  else if(k==='mapa'){lab=fimLab}
@@ -472,7 +481,7 @@ function briefing(){
  '<section class="grid cols-2"><div class="card"><div class="card-h"><h2 class="h2">Patente</h2></div><p><b>'+pt.n+'</b>'+(pt.next?' · faltam <b class="num">'+pt.falta+' XP</b> para '+pt.next:'')+'</p><div class="bar" style="margin-top:10px"><i style="width:'+pt.pct+'%"></i></div><p class="src" style="margin-top:10px">XP vem das suas respostas. A patente nunca desce.</p></div>'+
  '<div class="card"><div class="card-h"><h2 class="h2">Edital dominado</h2></div><div style="display:flex;gap:18px;align-items:center">'+ring(conq,112,11,'Edital dominado')+'<p style="font-size:14px">'+(rt.visto?'<b>'+rt.dom+'</b> de '+rt.n+' tópicos dominados. Revisados: <b>'+rt.rev+'</b>. Só estudados: <b>'+rt.est+'</b>.':'Nenhum tópico com registro ainda. O painel mostra um traço até você concluir uma missão.')+'</p></div></div></section>'+
  '<section class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">'+(nd||'-')+'</span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">'+(ac===null?'-':ac+'%')+'</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">'+(rw.length?rw.length+(rw.length===1?' resposta':' respostas'):'sem respostas ainda')+'</span></div><div class="card kpi"><span class="kpi-n">'+rv.length+'</span><span class="kpi-l">Revisões vencidas</span><span class="kpi-d"'+(rv.length?' style="color:var(--warn)"':'')+'>'+(rv.length?'cerca de '+Math.max(1,Math.round(rv.length*0.6))+' min':'nenhuma para hoje')+'</span></div></section>'+
- '<section class="card red-entrada"><div class="card-h"><div><p class="eyebrow">Prática</p><h2 class="h2">Redação e discursiva</h2></div>'+(S.red&&S.red.proposta?'<span class="chip warn">Rascunho em andamento</span>':'')+'</div><p>Proposta com textos de apoio, escrita sem microfone e correção com nota por critério, no formato da banca. Modelo provisório até chegarem os gabaritos.</p><div class="reg-a" style="margin-top:12px"><a class="btn primary" href="#redacao">'+(S.red&&S.red.proposta?'Continuar o rascunho':'Abrir a prática')+'</a></div></section>'+
+ '<section class="card red-entrada"><div class="card-h"><div><p class="eyebrow">Prática</p><h2 class="h2">Redação</h2></div>'+(S.red&&S.red.proposta?'<span class="chip warn">Rascunho em andamento</span>':(redHoje().sim&&!redFeitaHoje()?'<span class="chip ok">Hoje</span>':''))+'</div><p>'+esc(redPlanoTxt())+'</p><p class="muted" style="margin-top:6px">Texto dissertativo sobre a área de TI, com textos de apoio e correção de 0 a 10 em 5 critérios. Sem microfone. Modelo provisório até chegarem os gabaritos.</p><div class="reg-a" style="margin-top:12px"><a class="btn primary" href="#redacao">'+(S.red&&S.red.proposta?'Continuar o rascunho':(redHoje().sim&&!redFeitaHoje()?'Abrir a redação':'Ver redações e histórico'))+'</a></div></section>'+
  '<section class="card"><div class="card-h"><h2 class="h2">Por disciplina</h2><span class="chip">Anel: tópicos dominados</span></div><div class="rings">'+rings+'</div></section></div>'}
 
 /* Conteúdo de estudo preparado (pasta conteudo/ do site): carrega os arquivos direto nos tópicos, sem baixar e enviar um a um. */
@@ -563,79 +572,110 @@ function gerCard(t){
  return '<section class="card" id="gerar"><div class="card-h"><div><p class="eyebrow">Inteligência artificial</p><h2 class="h2">Cartões a partir dos seus arquivos</h2></div><button class="btn primary" type="button" id="ger-cartoes" data-topico="'+t.id+'"'+((!pronto||!tem||busy||!navigator.onLine)?' disabled':'')+'>'+(busy?'Gerando...':'Gerar cartões')+'</button></div>'+
   '<p class="src" id="ger-msg" role="status">'+esc(msg)+'</p><p class="src">A IA só vê trechos dos seus arquivos e cada cartão traz a citação do texto. Cartão cuja citação não aparece no arquivo é descartado. Nada entra no estudo sem a sua aprovação.</p>'+
   (pend.length?'<div class="reg-a" style="margin-top:10px"><button class="btn" type="button" id="ap-todos" data-topico="'+t.id+'">Aprovar todas ('+pend.length+')</button></div><div class="pends">'+lista+'</div>':'')+'</section>'}
-/* ---------- Prática de redação e discursiva (modelo provisório, a calibrar com os gabaritos da banca) ---------- */
-var REDMOD={redacao:['Redação','Texto dissertativo-argumentativo, com textos de apoio'],tecnica:['Discursiva técnica','Questão técnica de um tópico, a partir dos seus arquivos']};
-var CPL=90;
+/* ---------- Redação (modelo provisório, a calibrar com os gabaritos da banca) ---------- */
+/* Só existe redação: texto dissertativo sobre a área de TI, com textos de apoio, aspectos a analisar e correção de 0 a 10.
+   Quando fazer é decisão do sistema (REDPLANO.redacaoHoje). Não há escolha de modo, disciplina ou tópico. */
+var CPL=85;
 var AVISO_PROV='Modelo provisório, a calibrar com os gabaritos da banca.';
-function redUI(){return UI.red||(UI.red={modo:'redacao',did:'',tid:'',busy:'',msg:'',erro:false,ver:'',tela:'',ap:{},cron:{acum:0,ini:0}})}
+var TIPOS_ERRO={ortografia:'Ortografia',acentuacao:'Acentuação',pontuacao:'Pontuação',concordancia:'Concordância',regencia:'Regência',crase:'Crase',gramatica:'Gramática',registro:'Registro',outro:'Outro'};
+var AV_CIT={pertinente:['Pertinente','teal'],generica:['Genérica','mute'],duvidosa:['Duvidosa, confira a fonte','warn'],incorreta:['Incorreta, confira a fonte','rose']};
+function redUI(){return UI.red||(UI.red={busy:'',msg:'',erro:false,ver:'',tela:'',vv:'melhorada',ap:{},cron:{acum:0,ini:0}})}
 function fmtNota(n){return String(Math.round(+n*10)/10).replace('.',',')}
 function mmss(ms){var t=Math.floor(ms/1000),m=Math.floor(t/60);return p2(m)+':'+p2(t%60)}
+function semTrav(s){return String(s==null?'':s).replace(/[ \t]*[—–][ \t]*/g,', ')}
+function redCpl(){var f=S.red&&S.red.proposta&&S.red.proposta.formato;return (f&&f.caracteres_por_linha)||CPL}
 function redContar(t){
- var txt=String(t||''),pal=txt.trim()?txt.trim().split(/\s+/).length:0,lin=0;
- txt.split(/\n/).forEach(function(p){var l=p.trim().length;if(l)lin+=Math.ceil(l/CPL)});
+ var txt=String(t||''),pal=txt.trim()?txt.trim().split(/\s+/).length:0,lin=0,cpl=redCpl();
+ txt.split(/\n/).forEach(function(p){var l=p.trim().length;if(l)lin+=Math.ceil(l/cpl)});
  return {pal:pal,car:txt.length,lin:lin};
 }
 function redContHtml(){
  var c=redContar(S.red&&S.red.texto),f=(S.red&&S.red.proposta&&S.red.proposta.formato)||{},mn=f.linhas_min,mx=f.linhas_max;
  var abaixo=mn&&c.lin<mn,acima=mx&&c.lin>mx,cl=!c.lin?' mute':(abaixo?' warn':(acima?' bad':' ok'));
- return '<span><b>'+c.pal+'</b> palavras</span><span><b>'+c.car+'</b> caracteres</span><span class="chip'+cl+'">≈ '+c.lin+(c.lin===1?' linha':' linhas')+(mn&&mx?' (de '+mn+' a '+mx+')':'')+(c.lin&&abaixo?', abaixo do mínimo':'')+(acima?', acima do máximo':'')+'</span>'}
-function redParas(t){return String(t||'').split(/\n+/).filter(function(x){return x.trim()}).map(function(x){return '<p>'+esc(x)+'</p>'}).join('')}
-function redTopicos(){
- return CONT.discs().map(function(d){return {id:d.id,nome:d.n,t:d.t.filter(function(t){return CONT.arquivosDe(t[3]).some(function(a){return !a.sem_texto&&a.total_trechos>0&&a.status!=='extraindo'})}).map(function(t){return {id:t[3],nome:t[0]}})}}).filter(function(d){return d.t.length})}
+ return '<span><b>'+c.pal+'</b> palavras</span><span><b>'+c.car+'</b> caracteres</span><span class="chip'+cl+'">≈ '+c.lin+(c.lin===1?' linha':' linhas')+(mn&&mx?' (de '+mn+' a '+mx+')':'')+(c.lin&&abaixo?', abaixo do mínimo: na prova isso zera a nota':'')+(acima?', acima do máximo':'')+'</span>'}
+function redParas(t){return semTrav(t).split(/\n+/).filter(function(x){return x.trim()}).map(function(x){return '<p>'+esc(x)+'</p>'}).join('')}
+/* O comando traz os aspectos a analisar em linhas que começam com um marcador. */
+function redComando(c){
+ var ls=semTrav(c).split(/\n+/).filter(function(x){return x.trim()}),ab=[],txt=[];
+ ls.forEach(function(x){if(/^\s*[•*-]\s+/.test(x))ab.push(x.replace(/^\s*[•*-]\s+/,''));else txt.push(x)});
+ return txt.map(function(x){return '<p>'+esc(x)+'</p>'}).join('')+(ab.length?'<ul class="red-asp">'+ab.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'');
+}
 function redTick(){
  var e=$('#red-tempo');if(!e)return;
  var c=redUI().cron,ms=c.acum+(c.ini?Date.now()-c.ini:0),f=S.red&&S.red.proposta&&S.red.proposta.formato;
  e.textContent=mmss(ms);if(f&&f.tempo_sugerido_min)e.classList.toggle('over',ms>f.tempo_sugerido_min*60000)}
 setInterval(redTick,1000);
+
+/* Qual conteúdo inspira o tema: o tópico da missão de hoje, senão o tópico com texto menos usado em redações. Sem texto, o servidor sorteia um tema da área. */
+function redTopicoAuto(){
+ var l=topicosComTexto();if(!l.length)return null;
+ if(S.miss&&S.miss.tid){var f=l.filter(function(x){return x.tid===S.miss.tid})[0];if(f)return f}
+ var usos={};S.redacoes.forEach(function(r){if(r.topico_id)usos[r.topico_id]=(usos[r.topico_id]||0)+1});
+ var i=0;return l.map(function(x){return {x:x,u:usos[x.tid]||0,i:i++}}).sort(function(a,b){return a.u-b.u||a.i-b.i})[0].x;
+}
+function redFeitaHoje(){var r=S.redacoes[0];return r&&String(r.em).slice(0,10)===hoje()?r:null}
+function redPlanoTxt(){
+ var rh=redHoje();
+ if(S.red&&S.red.proposta)return 'Há uma redação em andamento. O rascunho está salvo e continua aqui até você enviar.';
+ if(rh.sim)return redFeitaHoje()?'A redação de hoje já foi corrigida.':'Hoje a missão inclui uma redação.';
+ if(rh.motivo==='descanso')return 'Hoje é dia de descanso: nenhuma redação.';
+ return 'Hoje não há redação no plano. A próxima vem depois de mais '+rh.faltam+(rh.faltam===1?' dia':' dias')+' de estudo.';
+}
 function redEscolha(){
- var R=redUI(),md=R.modo,tec=md==='tecnica',list=tec?redTopicos():[];
- var dsel=list.filter(function(d){return d.id===R.did})[0]||list[0],tsel=dsel&&(dsel.t.filter(function(t){return t.id===R.tid})[0]||dsel.t[0]);
- R.did=dsel?dsel.id:'';R.tid=tsel?tsel.id:'';
- var off=!navigator.onLine,naoPronta=!!(IA.est&&!iaPronta());
- var dica=off?'Sem rede. Gerar a proposta exige internet. Escrever funciona sem rede, mas a proposta vem do servidor.':(naoPronta?'Cadastre o token e escolha os dois modelos em Ajustes.':(tec&&!list.length?'Envie um arquivo com texto em algum tópico do Edital para treinar a discursiva técnica.':''));
- var msg=R.msg||dica;
- var modos='<div class="tabs" role="group" aria-label="Tipo de prática">'+Object.keys(REDMOD).map(function(k){return '<button type="button" class="sw" data-redmodo="'+k+'" aria-pressed="'+(md===k)+'">'+REDMOD[k][0]+'</button>'}).join('')+'</div><p class="src" style="margin-top:8px">'+REDMOD[md][1]+'.</p>';
- var sel=tec&&list.length?'<div class="form" style="margin-top:14px"><div class="field"><label for="red-disc">Disciplina</label><select id="red-disc" class="input">'+list.map(function(d){return '<option value="'+d.id+'"'+(d.id===R.did?' selected':'')+'>'+esc(d.nome)+'</option>'}).join('')+'</select></div><div class="field"><label for="red-top">Tópico</label><select id="red-top" class="input">'+dsel.t.map(function(t){return '<option value="'+t.id+'"'+(t.id===R.tid?' selected':'')+'>'+esc(t.nome)+'</option>'}).join('')+'</select></div></div>':'';
- var dis=R.busy||off||naoPronta||(tec&&!R.tid);
- return '<section class="card"><div class="card-h"><h2 class="h2">Nova proposta</h2><span class="chip warn">Modelo provisório</span></div>'+modos+sel+
-  '<div class="reg-a"><button class="btn primary big" type="button" id="red-gerar"'+(dis?' disabled':'')+'>'+(R.busy==='gerar'?'Montando a proposta...':'Gerar proposta')+'</button></div>'+
+ var R=redUI(),off=!navigator.onLine,naoPronta=!!(IA.est&&!iaPronta()),rh=redHoje();
+ var dica=off?'Sem rede. Gerar a proposta exige internet. Escrever funciona sem rede, mas a proposta vem do servidor.':(naoPronta?'Cadastre o token e escolha os dois modelos em Ajustes.':'');
+ var msg=R.msg||dica,dis=R.busy||off||naoPronta;
+ var al=redTopicoAuto();
+ var base=al?'O tema parte do conteúdo dos seus arquivos ('+esc(al.nome)+').':'Sem arquivos com texto, o tema vem da lista de assuntos da área (segurança e LGPD, governança, dados, transformação digital e outros).';
+ return '<section class="card"><div class="card-h"><h2 class="h2">'+(rh.sim?'Redação de hoje':'Nova redação')+'</h2><span class="chip warn">Modelo provisório</span></div>'+
+  '<p>'+esc(redPlanoTxt())+'</p>'+
+  '<p class="muted" style="margin-top:8px">Texto dissertativo sobre a área de TI no serviço público, com textos de apoio, informações e uma lista de aspectos a analisar. Sem microfone, como na prova. A correção dá nota de 0 a 10, em 5 critérios de 0 a 2,0. '+base+'</p>'+
+  '<div class="reg-a"><button class="btn primary big" type="button" id="red-gerar"'+(dis?' disabled':'')+'>'+(R.busy==='gerar'?'Montando a proposta...':(rh.sim?'Gerar a proposta de hoje':'Treinar uma redação extra'))+'</button></div>'+
   '<p class="src ia-msg'+(R.erro?' err':'')+'" id="red-msg" role="status" style="margin-top:8px">'+esc(msg)+'</p>'+
   '<p class="src">'+AVISO_PROV+' A proposta é elaborada para treino, os textos de apoio são originais e não citam fontes reais. A prova da banca pode ter outro formato.</p></section>'}
+function redCriteriosBox(pr){
+ var cs=pr.criterios||[];if(!cs.length)return '';
+ return '<section class="card"><details class="red-crit"><summary><b>Como será corrigida</b> <span class="muted">5 critérios de 0 a 2,0, nota final de 0 a 10</span></summary><ul class="clean" style="margin-top:8px">'+cs.map(function(c){return '<li><b>'+esc(c.nome)+'</b> (até '+fmtNota(c.maximo)+'). '+esc(c.descricao)+'</li>'}).join('')+'</ul><p class="src">Texto a lápis, com menos linhas que o mínimo ou que fuja ao tema recebe nota zero, como nos editais da banca.</p></details></section>'}
 function redEscrever(){
  var R=redUI(),r=S.red,pr=r.proposta,f=pr.formato||{},off=!navigator.onLine,c=R.cron;
  var apoio=(pr.textos_apoio||[]).map(function(t,i){
   var aberto=R.ap[t.id]===undefined?i===0:R.ap[t.id];
   return '<div class="red-apoio'+(aberto?' open':'')+'"><button type="button" class="red-apoio-t" data-red-ap="'+esc(t.id)+'" aria-expanded="'+aberto+'"><span>'+esc(t.titulo||('Texto '+(i+1)))+'</span><span class="chip mute">'+esc(t.natureza||'elaborado para treino')+'</span></button>'+(aberto?'<div class="red-apoio-b">'+redParas(t.texto)+'</div>':'')+'</div>'}).join('');
- var infos=(pr.informacoes_apoio||[]).length?'<section class="card"><h2 class="h2" style="margin-bottom:8px">Informações de apoio</h2><ul class="clean">'+pr.informacoes_apoio.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></section>':'';
+ var infos=(pr.informacoes_apoio||[]).length?'<section class="card"><h2 class="h2" style="margin-bottom:8px">Informações de apoio</h2><ul class="clean">'+pr.informacoes_apoio.map(function(x){return '<li>'+esc(semTrav(x))+'</li>'}).join('')+'</ul></section>':'';
  var tempo=f.tempo_sugerido_min?'<span class="chip">Tempo sugerido: '+f.tempo_sugerido_min+' min</span>':'';
  var ms=c.acum+(c.ini?Date.now()-c.ini:0);
  var cron='<div class="red-cron"><span class="num red-tempo'+(f.tempo_sugerido_min&&ms>f.tempo_sugerido_min*60000?' over':'')+'" id="red-tempo" aria-label="Cronômetro">'+mmss(ms)+'</span><button type="button" class="btn" id="red-cron">'+(c.ini?'Pausar':(c.acum?'Continuar':'Iniciar cronômetro'))+'</button>'+(c.acum||c.ini?'<button type="button" class="btn ghost" id="red-cron0">Zerar</button>':'')+'</div><p class="src">O cronômetro é só uma referência. Nada trava quando o tempo acaba.</p>';
- return '<section class="card red-prop"><div class="card-h"><div><p class="eyebrow">'+esc(REDMOD[r.modo]?REDMOD[r.modo][0]:'Proposta')+(r.topico?' · '+esc(r.topico):'')+'</p><h2 class="h2">'+esc(pr.titulo||'Proposta')+'</h2></div><span class="chip warn">Modelo provisório</span></div><div class="stmt">'+esc(pr.tema||'')+'</div><div class="red-cmd">'+redParas(pr.comando)+'</div></section>'+
-  (apoio?'<section class="card"><h2 class="h2" style="margin-bottom:8px">Textos de apoio</h2><div class="red-apoios">'+apoio+'</div></section>':'')+infos+
+ return '<section class="card red-prop"><div class="card-h"><div><p class="eyebrow">Redação'+(r.topico?' · '+esc(r.topico):'')+'</p><h2 class="h2">'+esc(pr.titulo||'Proposta')+'</h2></div><span class="chip warn">Modelo provisório</span></div><div class="stmt">'+esc(semTrav(pr.tema||''))+'</div><div class="red-cmd">'+redComando(pr.comando)+'</div></section>'+
+  (apoio?'<section class="card"><h2 class="h2" style="margin-bottom:8px">Textos de apoio</h2><div class="red-apoios">'+apoio+'</div></section>':'')+infos+redCriteriosBox(pr)+
   '<section class="card"><div class="card-h"><h2 class="h2">Sua resposta</h2>'+tempo+'</div>'+
   '<p class="src">'+esc((f.genero?f.genero.charAt(0).toUpperCase()+f.genero.slice(1)+'. ':'')+(f.linhas_min&&f.linhas_max?'Entre '+f.linhas_min+' e '+f.linhas_max+' linhas. ':'')+'Sem microfone nesta caixa, como na prova.')+'</p>'+cron+
-  '<div class="field" style="margin-top:12px"><label for="red-texto">Texto</label><textarea id="red-texto" class="input red-area" spellcheck="true" autocomplete="off" autocapitalize="sentences" placeholder="Escreva aqui. O rascunho é salvo neste aparelho a cada letra.">'+esc(r.texto||'')+'</textarea></div>'+
+  '<div class="field" style="margin-top:12px"><label for="red-texto">Texto</label><textarea id="red-texto" class="input red-area" spellcheck="true" autocomplete="off" autocapitalize="sentences" placeholder="Escreva aqui. O rascunho é salvo neste aparelho a cada letra e continua disponível nos próximos dias.">'+esc(r.texto||'')+'</textarea></div>'+
   '<div class="red-cont" id="red-cont" aria-live="polite">'+redContHtml()+'</div>'+
   (off?'<p class="banner" style="margin-top:10px">Sem rede. Você pode continuar escrevendo, o texto fica salvo. A correção precisa de internet.</p>':'')+
   '<p class="src ia-msg'+(R.erro?' err':'')+'" id="red-msg" role="status" style="margin-top:8px">'+esc(R.msg||'')+'</p>'+
   '<div class="reg-a"><button class="btn primary big" type="button" id="red-enviar"'+(R.busy?' disabled':'')+'>'+(R.busy==='enviar'?'Corrigindo...':'Enviar para correção')+'</button><button class="btn ghost" type="button" id="red-desc"'+(R.busy?' disabled':'')+'>Descartar rascunho</button></div>'+
   '<p class="src">'+AVISO_PROV+'</p></section>'}
+/* Contrato dos eventos: a proposta vai achatada (linhas_min e linhas_max no mesmo nível). */
+function redPropostaEvento(p){
+ var f=p.formato||{};
+ return {titulo:p.titulo||'',tema:p.tema||'',comando:p.comando||'',textos_apoio:(p.textos_apoio||[]).map(function(t){return {titulo:t.titulo,texto:t.texto}}),informacoes_apoio:p.informacoes_apoio||[],linhas_min:f.linhas_min||null,linhas_max:f.linhas_max||null};
+}
 function redGerar(){
  var R=redUI();if(R.busy)return;
  if(!navigator.onLine){R.msg='Sem rede. Gerar a proposta exige internet.';R.erro=true;render(true);return}
- if(R.modo==='tecnica'&&!R.tid){R.msg='Escolha um tópico que tenha arquivo com texto.';R.erro=true;render(true);return}
  R.busy='gerar';R.msg='Montando a proposta. Pode levar até um minuto.';R.erro=false;render(true);
- var t=R.modo==='tecnica'?CONT.topico(R.tid):null,d=t&&CONT.disciplina(t.disciplina_id),w=null;
- var corpo={acao:'proposta',modo:R.modo,evitar:S.redacoes.slice(0,10).map(function(x){return x.titulo}).filter(Boolean)};
+ var al=redTopicoAuto(),t=al&&CONT.topico(al.tid),d=t&&CONT.disciplina(t.disciplina_id),w=null;
+ var corpo={acao:'proposta',evitar:S.redacoes.slice(0,10).map(function(x){return x.titulo}).filter(Boolean)};
  var pr=Promise.resolve();
- if(t)pr=janelaTrechos(t.id,S.gerD).then(function(x){w=x;if(!x.lista.length)throw new Error('Este tópico não tem texto para ler.');corpo.disciplina=d?d.nome:'';corpo.topico=t.nome;corpo.trechos=x.lista});
+ if(t)pr=janelaTrechos(t.id,S.gerD).then(function(x){if(x.lista.length){w=x;corpo.disciplina=d?d.nome:'';corpo.topico=t.nome;corpo.trechos=x.lista}});
  pr.then(function(){return iaChamar(corpo,'/api/discursiva')}).then(function(j){
   R.busy='';
   if(!j||!j.ok||!j.proposta||!Array.isArray(j.proposta.criterios)){R.msg=(j&&j.mensagem)||'Não deu certo.';R.erro=true;render(true);return}
-  S.red={modo:R.modo,proposta:j.proposta,texto:'',iniciado_em:new Date().toISOString(),disciplina:d?d.nome:null,topico:t?t.nome:null,topico_id:t?t.id:null,modelo:j.modelo||null,reserva:!!j.reserva};
-  if(t&&w)S.gerD[t.id]=w.prox;
+  var id=uuid(),agora=new Date().toISOString(),usouTopico=!!(t&&w);
+  S.red={id:id,proposta:j.proposta,texto:'',iniciado_em:agora,disciplina:usouTopico&&d?d.nome:null,topico:usouTopico?t.nome:null,topico_id:usouTopico?t.id:null,modelo:j.modelo||null,reserva:!!j.reserva};
+  if(usouTopico)S.gerD[t.id]=w.prox;
   R.msg='';R.erro=false;R.ver='';R.tela='';R.cron={acum:0,ini:0};R.ap={};
-  emit('redacao_proposta',{modo:R.modo,topico_id:t?t.id:null,titulo:j.proposta.titulo||'',modelo:j.modelo||null,reserva:!!j.reserva});
+  emit('redacao_proposta',{id:id,proposta:redPropostaEvento(j.proposta),topico_id:usouTopico?t.id:null,modelo:j.modelo||null,reserva:!!j.reserva,em:agora});
   toast('Proposta pronta');render(false);
  }).catch(function(e){R.busy='';R.msg=(e&&e.message)||'Não foi possível gerar agora.';R.erro=true;render(true)});
 }
@@ -647,49 +687,107 @@ function redEnviar(){
  iaChamar({acao:'avaliar',proposta:r.proposta,texto:r.texto},'/api/discursiva').then(function(j){
   R.busy='';
   if(!j||!j.ok||!j.avaliacao){R.msg=(j&&j.mensagem)||'Não foi possível corrigir agora. O texto continua salvo.';R.erro=true;render(true);return}
-  var it={id:uuid(),em:new Date().toISOString(),modo:r.modo,titulo:r.proposta.titulo||'Sem título',topico:r.topico,topico_id:r.topico_id,proposta:r.proposta,texto:r.texto,avaliacao:j.avaliacao,modelo:j.modelo||null,reserva:!!j.reserva,motivo_reserva:j.motivo_reserva||null};
+  var agora=new Date().toISOString();
+  var it={id:r.id||uuid(),em:agora,modo:'redacao',titulo:r.proposta.titulo||'Sem título',topico:r.topico,topico_id:r.topico_id,proposta:r.proposta,texto:r.texto,avaliacao:j.avaliacao,modelo:j.modelo||null,reserva:!!j.reserva,motivo_reserva:j.motivo_reserva||null,melhorias:[]};
   S.redacoes.unshift(it);if(S.redacoes.length>30)S.redacoes.length=30;
   S.red=null;R.msg='';R.erro=false;R.ver=it.id;R.tela='';
-  emit('redacao_avaliada',{id:it.id,modo:it.modo,topico_id:it.topico_id,nota_total:j.avaliacao.nota_total,nota_maxima:j.avaliacao.nota_maxima,modelo:it.modelo,reserva:it.reserva});
+  emit('redacao_avaliada',{id:it.id,texto:it.texto,avaliacao:j.avaliacao,modelo:it.modelo,reserva:it.reserva,motivo_reserva:it.motivo_reserva,linhas:(j.avaliacao.contagem&&j.avaliacao.contagem.linhas_estimadas)||null,em:agora});
   toast('Correção pronta');render(false);
  }).catch(function(){R.busy='';R.msg='Não foi possível corrigir agora. O texto continua salvo.';R.erro=true;render(true)});
 }
+/* "Ver como esta redação pode melhorar": a IA ajusta o texto do próprio aluno. A versão fica guardada em it.melhorias. */
+function redMelhorar(it,refazer){
+ var R=redUI();if(R.busy)return;
+ if(!refazer&&it.melhorias&&it.melhorias.length){R.tela='melhoria';R.msg='';render(false);return}
+ if(!navigator.onLine){R.msg='Sem rede. Esta ação precisa de internet.';R.erro=true;render(true);return}
+ R.busy='melhorar';R.msg='Ajustando o seu texto, sem trocar a sua base. Pode levar até um minuto.';R.erro=false;render(true);
+ iaChamar({acao:'melhorar',proposta:it.proposta,texto:it.texto,avaliacao:it.avaliacao},'/api/discursiva').then(function(j){
+  R.busy='';
+  if(!j||!j.ok||!j.melhoria){R.msg=(j&&j.mensagem)||'Não foi possível gerar a versão melhorada agora.';R.erro=true;render(true);return}
+  var m=j.melhoria,agora=new Date().toISOString();
+  var mel={id:uuid(),redacao_id:it.id,em:agora,texto_melhorado:m.texto_melhorado||'',alteracoes:m.alteracoes||[],citacoes_novas:m.citacoes_novas||[],parecer:m.parecer,parecer_texto:m.parecer_texto||'',orientacoes:m.orientacoes||[],estatisticas:m.estatisticas||null,modelo:j.modelo||null,reserva:!!j.reserva};
+  it.melhorias=it.melhorias||[];it.melhorias.unshift(mel);if(it.melhorias.length>5)it.melhorias.length=5;
+  emit('redacao_melhorada',{id:mel.id,redacao_id:it.id,texto_melhorado:mel.texto_melhorado,alteracoes:mel.alteracoes,parecer:mel.parecer,parecer_texto:mel.parecer_texto,modelo:mel.modelo,reserva:mel.reserva,em:agora});
+  R.tela='melhoria';R.vv='melhorada';R.msg='';R.erro=false;render(false);
+ }).catch(function(){R.busy='';R.msg='Não foi possível gerar a versão melhorada agora.';R.erro=true;render(true)});
+}
+function redCritNome(it,id){var cs=(it.avaliacao&&it.avaliacao.criterios)||[];for(var i=0;i<cs.length;i++){if(cs[i].id===id)return cs[i].nome}return id||''}
+function redHtmlDestaque(texto,trechos,cl){
+ return REDPLANO.destacar(semTrav(texto),(trechos||[]).map(semTrav)).map(function(p){return '<p>'+p.map(function(x){return x.m?'<mark class="'+cl+'">'+esc(x.t)+'</mark>':esc(x.t)}).join('')+'</p>'}).join('');
+}
+function redMelhoria(it){
+ var R=redUI(),mel=(it.melhorias||[])[0];
+ var voltar='<div class="reg-a"><button class="btn ghost" type="button" id="red-voltar-corr">Voltar à correção</button></div>';
+ if(!mel)return '<section class="card"><p class="muted">Nenhuma versão guardada.</p></section>'+voltar;
+ var msg='<p class="src ia-msg'+(R.erro?' err':'')+'" id="red-msg" role="status">'+esc(R.msg||'')+'</p>';
+ var cab='<section class="card"><div class="card-h"><div><p class="eyebrow">Como esta redação pode melhorar · '+dataBr(mel.em)+'</p><h2 class="h2">'+esc(it.titulo)+'</h2></div><span class="chip '+(mel.parecer==='viavel'?'ok':'warn')+'">'+(mel.parecer==='viavel'?'Dá para ajustar':'Texto fraco')+'</span></div><p>'+esc(semTrav(mel.parecer_texto))+'</p>';
+ if(mel.parecer!=='viavel'){
+  return cab+((mel.orientacoes||[]).length?'<h3 class="h2" style="margin:12px 0 6px">Por onde começar</h3><ul class="clean">'+mel.orientacoes.map(function(x){return '<li>'+esc(semTrav(x))+'</li>'}).join('')+'</ul>':'')+'<p class="src">Nenhum texto foi reescrito: com esta base, ajustar frases viraria escrever outro texto. Refaça o texto seguindo as orientações e envie de novo.</p></section>'+voltar;
+ }
+ var alts=mel.alteracoes||[],est=mel.estatisticas;
+ var vv=R.vv||'melhorada';
+ var tabs='<div class="tabs" role="group" aria-label="Versão do texto">'+[['melhorada','Melhorada'],['original','Original'],['lado','Lado a lado']].map(function(x){return '<button type="button" class="sw sm" data-red-vv="'+x[0]+'" aria-pressed="'+(vv===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
+ var htmlMel='<div class="red-ver red-ver-mel" id="red-v-mel"><p class="eyebrow">Versão melhorada</p>'+redHtmlDestaque(mel.texto_melhorado,alts.map(function(a){return a.depois}),'red-dep')+'</div>';
+ var htmlOri='<div class="red-ver" id="red-v-ori"><p class="eyebrow">Seu texto original</p>'+redHtmlDestaque(it.texto,alts.map(function(a){return a.antes}),'red-ant')+'</div>';
+ var texto=vv==='lado'?'<div class="red-lado">'+htmlOri+htmlMel+'</div>':(vv==='original'?htmlOri:htmlMel);
+ var cits=(mel.citacoes_novas||[]).length?'<section class="card"><h2 class="h2" style="margin-bottom:8px">Citações e referências novas</h2><p class="src">Estas referências não estavam no seu texto. A IA pode errar autor, número ou palavras: confira a fonte antes de usar.</p>'+mel.citacoes_novas.map(function(c){return '<blockquote class="cit">“'+esc(semTrav(c.trecho))+'”<br><small>'+esc(semTrav(c.autor_fonte))+' <span class="chip warn">conferir a fonte</span></small></blockquote>'}).join('')+'</section>':'';
+ var lista=alts.length?'<section class="card"><h2 class="h2" style="margin-bottom:8px">O que mudou ('+alts.length+')</h2><div class="red-alts">'+alts.map(function(a,i){return '<article class="red-alt"><span class="chip violet">'+esc(redCritNome(it,a.criterio))+'</span><p class="red-ant-t"><small>Antes</small>'+esc(semTrav(a.antes))+'</p><p class="red-dep-t"><small>Depois</small>'+esc(semTrav(a.depois))+'</p><p class="src">'+esc(semTrav(a.motivo))+'</p></article>'}).join('')+'</div></section>':'';
+ return cab+'<p class="src">É um ajuste do seu próprio texto, não um texto novo'+(est?': '+est.percentual_mantido+'% das frases foram mantidas':'')+'. As trocas estão destacadas. Confira cada uma antes de adotar.</p></section>'+
+  '<section class="card">'+tabs+'<div style="margin-top:12px">'+texto+'</div></section>'+cits+lista+
+  '<p class="src">Feito por '+esc(mel.modelo||'modelo não informado')+(mel.reserva?' (modelo de reserva)':'')+'. '+AVISO_PROV+'</p>'+msg+
+  '<div class="reg-a"><button class="btn ghost" type="button" id="red-voltar-corr">Voltar à correção</button><button class="btn ghost" type="button" id="red-refazer"'+(R.busy?' disabled':'')+'>'+(R.busy==='melhorar'?'Gerando...':'Gerar outra versão')+'</button></div>';
+}
 function redCorrecao(it){
- var a=it.avaliacao||{},cs=a.criterios||[],max=a.nota_maxima||100,ct=a.contagem||{},cp=a.copia_textos_apoio||{};
+ var a=it.avaliacao||{},cs=a.criterios||[],max=a.nota_maxima||10,ct=a.contagem||{},cp=a.copia_textos_apoio||{},R=redUI();
  var cor=function(x,m){var q=m?x/m:0;return q>=.7?'var(--ok)':(q>=.4?'var(--warn)':'var(--c-rose)')};
  var crit=cs.map(function(c,i){
-  return '<article class="card crit d'+(i%6)+'"><div class="card-h"><h3 class="h2" style="color:var(--dc)">'+esc(c.nome||'Critério')+'</h3><span class="num"><b>'+fmtNota(c.nota)+'</b> / '+fmtNota(c.max)+'</span></div><div class="bar" role="img" aria-label="'+esc(c.nome||'')+': '+fmtNota(c.nota)+' de '+fmtNota(c.max)+'"><i style="width:'+Math.max(0,Math.min(100,c.max?c.nota/c.max*100:0))+'%;background:'+cor(c.nota,c.max)+'"></i></div><p class="src" style="margin-top:4px">Peso '+fmtNota(c.peso)+'</p>'+
+  var m=c.maximo!==undefined?c.maximo:c.max;
+  return '<article class="card crit d'+(i%6)+'"><div class="card-h"><h3 class="h2" style="color:var(--dc)">'+esc(c.nome||'Critério')+'</h3><span class="num"><b>'+fmtNota(c.nota)+'</b> / '+fmtNota(m)+'</span></div><div class="bar" role="img" aria-label="'+esc(c.nome||'')+': '+fmtNota(c.nota)+' de '+fmtNota(m)+'"><i style="width:'+Math.max(0,Math.min(100,m?c.nota/m*100:0))+'%;background:'+cor(c.nota,m)+'"></i></div>'+
+  (c.nivel_descricao?'<p class="src" style="margin-top:4px">Nível '+fmtNota(c.nota)+': '+esc(c.nivel_descricao)+'</p>':'')+
   (c.justificativa?'<p>'+esc(c.justificativa)+'</p>':'')+
   (c.trechos&&c.trechos.length?'<div class="cits"><p class="src">Trechos do seu texto que sustentam esta nota</p>'+c.trechos.map(function(x){return '<blockquote class="cit">“'+esc(x)+'”</blockquote>'}).join('')+'</div>':'')+
-  (c.trechos_descartados?'<p class="src">'+c.trechos_descartados+(c.trechos_descartados===1?' citação foi descartada':' citações foram descartadas')+' por não aparecer no seu texto.</p>':'')+'</article>'}).join('');
- var pen=(a.penalidades||[]).length?'<section class="card"><h2 class="h2" style="margin-bottom:8px">Penalidades</h2><div class="list">'+a.penalidades.map(function(p){return '<div class="row"><div><b>'+esc(p.motivo||'')+'</b></div><span class="chip '+(p.origem==='codigo'?'teal':'mute')+'">'+(p.origem==='codigo'?'verificação por código':'avaliação da IA')+' · desconta '+fmtNota(p.pontos)+' pt</span></div>'}).join('')+'</div></section>':'';
+  (c.trechos_descartados?'<p class="src">'+c.trechos_descartados+(c.trechos_descartados===1?' citação foi descartada':' citações foram descartadas')+' por não aparecer no seu texto.</p>':'')+
+  (c.como_melhorar?'<div class="red-como"><p class="eyebrow">'+(c.nota>=m?'Para manter':'Para chegar a '+fmtNota(m))+'</p><p>'+esc(c.como_melhorar)+'</p></div>':'')+'</article>'}).join('');
+ var pen=(a.penalidades||[]).length?'<section class="card"><h2 class="h2" style="margin-bottom:8px">Penalidades e nota zero</h2><div class="list">'+a.penalidades.map(function(p){return '<div class="row"><div><b>'+esc(p.motivo||'')+'</b></div><span class="chip '+(p.zera?'rose':(p.origem==='codigo'?'teal':'mute'))+'">'+(p.zera?'zera a nota':'desconta '+fmtNota(p.pontos)+' pt')+' · '+(p.origem==='codigo'?'verificação por código':'avaliação da IA')+'</span></div>'}).join('')+'</div></section>':'';
+ var zero=a.zerada?'<div class="banner">Nota zero pelas regras do edital. Sem essa regra, o conteúdo e a escrita valeriam <b>'+fmtNota(a.nota_sem_zero)+'</b> de '+fmtNota(max)+'. Use essa nota como guia do que corrigir.</div>':'';
  var copia=cp.detectada?'<div class="banner">Trechos copiados dos textos de apoio foram detectados no seu texto. Reescreva com as suas palavras.'+((cp.trechos||[]).length?'<ul class="clean" style="margin-top:6px;font-weight:400">'+cp.trechos.map(function(x){return '<li>“'+esc(x)+'”</li>'}).join('')+'</ul>':'')+'</div>':'';
  var lista=function(t,l,cl){return (l&&l.length)?'<section class="card"><h2 class="h2" style="margin-bottom:8px;color:'+cl+'">'+t+'</h2><ul class="clean">'+l.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></section>':''};
- var esp=(it.modo==='tecnica'&&it.proposta&&it.proposta.pontos_esperados&&it.proposta.pontos_esperados.length)?'<section class="card"><h2 class="h2" style="margin-bottom:8px">O que a resposta devia cobrir</h2><ul class="clean">'+it.proposta.pontos_esperados.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></section>':'';
+ var errs=(a.erros_linguagem||[]).length?'<section class="card"><div class="card-h"><h2 class="h2">Erros de escrita ('+a.erros_linguagem.length+')</h2></div><div class="red-erros">'+a.erros_linguagem.map(function(e){return '<div class="red-erro"><span class="chip violet">'+esc(TIPOS_ERRO[e.tipo]||'Outro')+'</span><p><del>'+esc(semTrav(e.trecho))+'</del> <span aria-hidden="true">→</span> <b>'+esc(semTrav(e.sugestao))+'</b></p></div>'}).join('')+'</div></section>':'<section class="card"><h2 class="h2" style="margin-bottom:8px">Erros de escrita</h2><p class="muted">Nenhum desvio apontado pelo corretor.</p></section>';
+ var cits=(a.citacoes_repertorio||[]).length?'<section class="card"><h2 class="h2" style="margin-bottom:8px">Citações e repertório</h2><p class="src">Citação ou dado que o corretor não consegue confirmar vem marcado como duvidoso. Confira a fonte.</p>'+a.citacoes_repertorio.map(function(c){var av=AV_CIT[c.avaliacao]||AV_CIT.duvidosa;return '<div class="red-cit"><blockquote class="cit">“'+esc(semTrav(c.trecho))+'”</blockquote><p><span class="chip '+av[1]+'">'+av[0]+'</span> '+esc(semTrav(c.comentario))+'</p></div>'}).join('')+'</section>':'';
  var cont='<section class="card"><h2 class="h2" style="margin-bottom:8px">Contagem</h2><div class="red-cont"><span><b>'+(ct.palavras!==undefined?ct.palavras:'-')+'</b> palavras</span><span><b>'+(ct.caracteres!==undefined?ct.caracteres:'-')+'</b> caracteres</span><span class="chip '+(ct.abaixo_do_minimo?'warn':(ct.acima_do_maximo?'bad':'ok'))+'">≈ '+(ct.linhas_estimadas!==undefined?ct.linhas_estimadas:'-')+' linhas'+(ct.abaixo_do_minimo?', abaixo do mínimo':'')+(ct.acima_do_maximo?', acima do máximo':'')+'</span></div></section>';
- return '<section class="card red-nota-card"><div class="card-h"><div><p class="eyebrow">'+esc(REDMOD[it.modo]?REDMOD[it.modo][0]:'Correção')+(it.topico?' · '+esc(it.topico):'')+' · '+dataBr(it.em)+'</p><h2 class="h2">'+esc(it.titulo)+'</h2></div><span class="chip warn">Modelo provisório</span></div>'+
+ var tem=(it.melhorias||[]).length;
+ var btnMel=it.modo==='tecnica'?'':'<button class="btn primary" type="button" id="red-melhorar"'+(R.busy?' disabled':'')+'>'+(R.busy==='melhorar'?'Ajustando o seu texto...':(tem?'Ver a versão melhorada':'Ver como esta redação pode melhorar'))+'</button>';
+ return '<section class="card red-nota-card"><div class="card-h"><div><p class="eyebrow">'+(it.modo==='tecnica'?'Discursiva técnica (antiga)':'Redação')+(it.topico?' · '+esc(it.topico):'')+' · '+dataBr(it.em)+'</p><h2 class="h2">'+esc(it.titulo)+'</h2></div><span class="chip warn">Modelo provisório</span></div>'+
   '<div class="red-nota"><span class="kpi-n" id="red-nota-n">'+fmtNota(a.nota_total)+'</span><span class="kpi-l">de '+fmtNota(max)+' pontos</span></div>'+
-  '<p class="src">'+esc(a.aviso||AVISO_PROV)+'</p><p class="src">Corrigido por '+esc(it.modelo||'modelo não informado')+(it.reserva?' (modelo de reserva, porque o principal falhou'+(it.motivo_reserva?': '+esc(it.motivo_reserva):'')+')':'')+'.</p></section>'+
-  copia+crit+pen+lista('Pontos fortes',a.pontos_fortes,'var(--ok)')+lista('Para melhorar',a.melhorias,'var(--warn)')+esp+cont+
+  '<p class="src">'+esc(a.aviso||AVISO_PROV)+'</p><p class="src">Corrigido por '+esc(it.modelo||'modelo não informado')+(it.reserva?' (modelo de reserva, porque o principal falhou'+(it.motivo_reserva?': '+esc(it.motivo_reserva):'')+')':'')+'.</p>'+
+  (btnMel?'<div class="reg-a" style="margin-top:10px">'+btnMel+'</div><p class="src ia-msg'+(R.erro?' err':'')+'" id="red-msg" role="status" style="margin-top:8px">'+esc(R.msg||'')+'</p>':'')+'</section>'+
+  zero+copia+crit+pen+errs+cits+lista('Como enriquecer o texto',a.como_enriquecer,'var(--c-blue)')+lista('Pontos fortes',a.pontos_fortes,'var(--ok)')+lista('Para melhorar',a.melhorias,'var(--warn)')+cont+
   '<section class="card"><h2 class="h2" style="margin-bottom:8px">Seu texto</h2><div class="red-ver">'+redParas(it.texto)+'</div></section>'+
-  '<div class="reg-a"><button class="btn primary" type="button" id="red-nova">Nova proposta</button><button class="btn" type="button" data-red-hist>Ver histórico</button></div>'}
+  '<div class="reg-a"><button class="btn primary" type="button" id="red-nova">Nova redação</button><button class="btn" type="button" data-red-hist>Ver histórico</button></div>'}
 function redHist(){
  var l=S.redacoes;
- var it=l.map(function(r){var a=r.avaliacao||{};return '<button type="button" class="node red-h" data-red-abrir="'+r.id+'"><i></i><div><b>'+esc(r.titulo)+'</b><span>'+dataBr(r.em)+' · '+esc(REDMOD[r.modo]?REDMOD[r.modo][0]:r.modo)+(r.topico?' · '+esc(r.topico):'')+' · nota '+fmtNota(a.nota_total)+' de '+fmtNota(a.nota_maxima||100)+'</span></div></button>'}).join('');
- return '<section class="card"><div class="card-h"><h2 class="h2">Histórico</h2><span class="chip">'+l.length+(l.length===1?' correção':' correções')+'</span></div>'+(it?'<div class="nodes" style="grid-template-columns:1fr">'+it+'</div>':'<p class="muted">Nenhuma correção ainda. Gere uma proposta, escreva e envie para correção.</p>')+'<div class="reg-a"><button class="btn primary" type="button" id="red-nova">Nova proposta</button></div></section>'}
+ var it=l.map(function(r){var a=r.avaliacao||{};return '<button type="button" class="node red-h" data-red-abrir="'+r.id+'"><i></i><div><b>'+esc(r.titulo)+'</b><span>'+dataBr(r.em)+(r.modo==='tecnica'?' · discursiva técnica (antiga)':'')+(r.topico?' · '+esc(r.topico):'')+' · nota '+fmtNota(a.nota_total)+' de '+fmtNota(a.nota_maxima||10)+((r.melhorias||[]).length?' · com versão melhorada':'')+'</span></div></button>'}).join('');
+ return '<section class="card"><div class="card-h"><h2 class="h2">Histórico</h2><span class="chip">'+l.length+(l.length===1?' correção':' correções')+'</span></div>'+(it?'<div class="nodes" style="grid-template-columns:1fr">'+it+'</div>':'<p class="muted">Nenhuma correção ainda. Gere uma proposta, escreva e envie para correção.</p>')+'<div class="reg-a"><button class="btn primary" type="button" id="red-nova">Nova redação</button></div></section>'}
 function redacao(){
  var R=redUI(),it=R.ver?S.redacoes.filter(function(x){return x.id===R.ver})[0]:null,corpo;
- if(it)corpo=redCorrecao(it);
+ if(it&&R.tela==='melhoria')corpo=redMelhoria(it);
+ else if(it)corpo=redCorrecao(it);
  else if(R.tela==='hist')corpo=redHist();
  else if(S.red&&S.red.proposta)corpo=redEscrever();
  else corpo=redEscolha();
- return '<div class="page"><header class="page-head"><div><p class="eyebrow">Prática</p><h1 class="h1">Redação e discursiva</h1></div><div class="reg-a" style="margin:0"><button class="btn" type="button" data-red-hist>Histórico ('+S.redacoes.length+')</button></div></header>'+corpo+'</div>'}
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Prática</p><h1 class="h1">Redação</h1></div><div class="reg-a" style="margin:0"><button class="btn" type="button" data-red-hist>Histórico ('+S.redacoes.length+')</button></div></header>'+corpo+'</div>'}
 function rxRed(){
- var linha=['redacao','tecnica'].map(function(m,i){
-  var l=S.redacoes.filter(function(r){return r.modo===m&&r.avaliacao&&typeof r.avaliacao.nota_total==='number'}),n=l.length;
-  var media=n?l.reduce(function(a,r){return a+r.avaliacao.nota_total},0)/n:null;
-  return '<div class="card kpi"><span class="kpi-n">'+(n<3?'-':fmtNota(media))+'</span><span class="kpi-l">'+REDMOD[m][0]+', média</span><span class="kpi-d">'+(n?n+(n===1?' correção':' correções')+(n<3?', ainda não sei a média':''):'sem correções ainda')+'</span></div>'}).join('');
- return '<section class="card"><div class="card-h"><h2 class="h2">Redação e discursiva</h2><span class="chip warn">Modelo provisório</span></div><div class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+linha+'</div><div class="reg-a" style="margin-top:12px"><a class="btn" href="#redacao">Abrir a prática</a></div></section>'}
+ var l=S.redacoes.filter(function(r){return r.modo!=='tecnica'&&r.avaliacao&&typeof r.avaliacao.nota_total==='number'&&r.avaliacao.nota_maxima===10}),n=l.length;
+ var media=n?l.reduce(function(a,r){return a+r.avaliacao.nota_total},0)/n:null;
+ var fraco='';
+ if(n>=3){
+  var soma={},cnt={},nomes={};
+  l.forEach(function(r){(r.avaliacao.criterios||[]).forEach(function(c){soma[c.id]=(soma[c.id]||0)+c.nota;cnt[c.id]=(cnt[c.id]||0)+1;nomes[c.id]=c.nome})});
+  var ids=Object.keys(soma).sort(function(a,b){return soma[a]/cnt[a]-soma[b]/cnt[b]});
+  if(ids.length)fraco='<p class="src" style="margin-top:10px">Critério mais fraco na média: <b>'+esc(nomes[ids[0]])+'</b> ('+fmtNota(soma[ids[0]]/cnt[ids[0]])+' de 2).</p>';
+ }
+ var ult=n?l[0].avaliacao.nota_total:null;
+ return '<section class="card"><div class="card-h"><h2 class="h2">Redação</h2><span class="chip warn">Modelo provisório</span></div><div class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">'+(n<3?'-':fmtNota(media))+'</span><span class="kpi-l">Média, de 0 a 10</span><span class="kpi-d">'+(n?n+(n===1?' correção':' correções')+(n<3?', ainda não sei a média':''):'sem correções ainda')+'</span></div><div class="card kpi"><span class="kpi-n">'+(ult===null?'-':fmtNota(ult))+'</span><span class="kpi-l">Última nota</span><span class="kpi-d">'+esc(redPlanoTxt())+'</span></div></div>'+fraco+'<div class="reg-a" style="margin-top:12px"><a class="btn" href="#redacao">Abrir a redação</a></div></section>'}
 function barras(itens,total){return itens.map(function(x){return '<div class="phase"><span>'+esc(x[0])+'</span><div class="bar"><i style="width:'+(total?Math.round(x[1]/total*100):0)+'%;background:'+x[2]+'"></i></div><span class="num muted">'+x[1]+'</span></div>'}).join('')}
 function rxGeral(){
  var ds=CONT.discs(),todos=[];ds.forEach(function(d){todos=todos.concat(d.t)});
@@ -726,7 +824,7 @@ function rxErros(){
  return fb+(it||'<section class="card"><p class="muted">'+(S.erros.length?'Nenhum erro neste filtro.':'Nenhum erro registrado ainda. Os erros do V ou F e do simulado entram aqui, com o que você pensou, o certo e a fonte.')+'</p></section>')}
 function raioX(){
  var tabs=[['geral','Visão geral'],['erros','Caderno de erros']],cur=S.rx||'geral',ab=S.erros.filter(function(e){return !e.resolvido}).length;
- return '<div class="page"><header class="page-head"><div><p class="eyebrow">Diagnóstico</p><h1 class="h1">Raio-X</h1></div><a class="btn" href="#redacao">Redação e discursiva</a></header><p class="muted">Só aparece o que foi registrado. Onde faltam dados, o painel mostra um traço e diz que não sabe.</p><div class="tabs">'+tabs.map(function(t){return '<button type="button" class="sw" data-rx="'+t[0]+'" aria-pressed="'+(cur===t[0])+'">'+t[1]+(t[0]==='erros'&&ab?' ('+ab+')':'')+'</button>'}).join('')+'</div>'+(cur==='erros'?rxErros():rxGeral())+'</div>'}
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Diagnóstico</p><h1 class="h1">Raio-X</h1></div><a class="btn" href="#redacao">Redação</a></header><p class="muted">Só aparece o que foi registrado. Onde faltam dados, o painel mostra um traço e diz que não sabe.</p><div class="tabs">'+tabs.map(function(t){return '<button type="button" class="sw" data-rx="'+t[0]+'" aria-pressed="'+(cur===t[0])+'">'+t[1]+(t[0]==='erros'&&ab?' ('+ab+')':'')+'</button>'}).join('')+'</div>'+(cur==='erros'?rxErros():rxGeral())+'</div>'}
 
 function edital(){
  var regs=CONT.discs().map(function(x,ri){
@@ -788,7 +886,7 @@ window.addEventListener('hashchange',function(){render(false)});
 window.addEventListener('resize',function(){});
 
 function recAtivo(){return !!S.recall&&route()==='sessao'}
-function zerarMissao(manter){if(S.done&&!manter)S.miss=null;S.recall=!!(S.miss&&S.miss.rodada>0);S.step=0;S.vf={i:0,res:[]};S.cd={i:0,flip:false,rated:0,fila:null};S.sim={i:0,pick:[],calc:false};S.done=false;S.started=false;S.why='';S.plan='';S.chk={};S.opened={};S.area=-1}
+function zerarMissao(manter){S.redDia=null;if(S.done&&!manter)S.miss=null;S.recall=!!(S.miss&&S.miss.rodada>0);S.step=0;S.vf={i:0,res:[]};S.cd={i:0,flip:false,rated:0,fila:null};S.sim={i:0,pick:[],calc:false};S.done=false;S.started=false;S.why='';S.plan='';S.chk={};S.opened={};S.area=-1}
 function nextStep(){
  emit('etapa_concluida',{etapa:S.step,passo:passoK()});
  var ult=S.step>=passos().length-1;
@@ -814,7 +912,7 @@ function concluirMissao(){
 document.addEventListener('click',function(ev){
  var t=ev.target.closest('button,[data-rv]');if(!t)return;
  if(t.id==='start'){if(S.done){S.started=true;S.step=passos().length;go('sessao');return}if(missPronta()){S.started=true;go('sessao');return}prepararMissao();return}
- if(t.id==='disc-hoje'){var Rd=redUI(),tp=CONT.topico(missTid());Rd.modo='tecnica';Rd.did=tp?tp.disciplina_id:'';Rd.tid=missTid()||'';go('redacao');return}
+ if(t.id==='disc-hoje'){var Rd=redUI(),fh=redFeitaHoje();Rd.tela='';Rd.msg='';Rd.erro=false;Rd.ver=(!S.red&&fh)?fh.id:'';go('redacao');if(!S.red&&!fh&&navigator.onLine&&iaPronta())redGerar();return}
  if(t.dataset.mapa!==undefined){S.mapaVer=t.dataset.mapa;go('mapa');return}
  if(t.id==='net'||t.id==='sync-now'){SYNC.enviar();toast(navigator.onLine?'Sincronizando':'Sem rede, fica na fila');return}
  if(t.id==='reauth'){try{localStorage.removeItem('aprovacao-sefaz-acesso');localStorage.removeItem('aprovacao-sefaz-token')}catch(e){}location.reload();return}
@@ -836,7 +934,10 @@ document.addEventListener('click',function(ev){
  if(t.dataset.cx){var a=t.dataset.cx.split(':'),er=erroPorId(a[0]);if(er){er.caixa=er.caixa===a[1]?null:a[1];if(er.caixa!=='banca')er.truque=null;emit('erro_classificado',{id:er.id,caixa:er.caixa,truque:er.truque});render(true)}return}
  if(t.dataset.tq){var b=t.dataset.tq.split(':'),e2=erroPorId(b[0]);if(e2){e2.truque=e2.truque===b[1]?null:b[1];emit('erro_classificado',{id:e2.id,caixa:e2.caixa,truque:e2.truque});render(true)}return}
  if(t.dataset.res){var e3=erroPorId(t.dataset.res);if(e3){e3.resolvido=!e3.resolvido;emit('erro_classificado',{id:e3.id,caixa:e3.caixa,truque:e3.truque,resolvido:e3.resolvido});render(true)}return}
- if(t.dataset.redmodo){var Rm=redUI();Rm.modo=t.dataset.redmodo;Rm.msg='';Rm.erro=false;render(true);return}
+ if(t.id==='red-melhorar'){var Im=redUI().ver&&S.redacoes.filter(function(x){return x.id===redUI().ver})[0];if(Im)redMelhorar(Im);return}
+ if(t.id==='red-refazer'){var Ir=S.redacoes.filter(function(x){return x.id===redUI().ver})[0];if(Ir)redMelhorar(Ir,true);return}
+ if(t.id==='red-voltar-corr'){var Rv=redUI();Rv.tela='';Rv.msg='';Rv.erro=false;render(false);return}
+ if(t.dataset.redVv){redUI().vv=t.dataset.redVv;render(true);return}
  if(t.id==='red-gerar'){redGerar();return}
  if(t.id==='red-enviar'){redEnviar();return}
  if(t.id==='red-desc'){UI.modal={t:'conf',titulo:'Descartar rascunho',texto:'Descartar a proposta e o texto escrito? Isso não pode ser desfeito.',ok:'Descartar',toast:'Rascunho descartado',fn:function(){S.red=null;redUI().msg=''}};UI.erro='';render(true);return}
@@ -845,7 +946,7 @@ document.addEventListener('click',function(ev){
  if(t.id==='red-cron0'){redUI().cron={acum:0,ini:0};render(true);return}
  if(t.dataset.redHist!==undefined){var Rh=redUI();Rh.tela='hist';Rh.ver='';render(false);return}
  if(t.dataset.redAbrir){var Rb=redUI();Rb.ver=t.dataset.redAbrir;Rb.tela='';render(false);return}
- if(t.id==='red-nova'){var Rn=redUI();Rn.ver='';Rn.tela='';Rn.msg='';render(false);return}
+ if(t.id==='red-nova'){var Rn=redUI();Rn.ver='';Rn.tela='';Rn.msg='';Rn.erro=false;render(false);return}
  if(t.id==='prep-todos'){cargaPreparada(todosPendentesPrep());return}
  if(t.id==='prep-topico'){cargaPreparada(pendentesPrep(t.dataset.topico));return}
  if(t.id==='ger-cartoes'){gerarCartoes(t.dataset.topico);return}
@@ -854,7 +955,7 @@ document.addEventListener('click',function(ev){
  if(t.id==='ap-todos'){var ids=S.pend.filter(function(x){return x.topico_id===t.dataset.topico}).map(function(x){return x.id}),n=0;ids.reduce(function(pr,id){return pr.then(function(){return aprovarCartao(id).then(function(ok){if(ok)n++})})},Promise.resolve()).then(function(){toast(n+(n===1?' cartão aprovado':' cartões aprovados'));render(true)});return}
  if(t.dataset.rx){S.rx=t.dataset.rx;render(true);return}
  if(t.dataset.fx){S.fx=t.dataset.fx;render(true);return}
- if(t.id==='descanso'){if(S.descansos.indexOf(hoje())<0){S.descansos.push(hoje());emit('dia_descanso',{dia:hoje()})}toast('Descanso registrado. Nada foi zerado.');render(true);return}
+ if(t.id==='descanso'){if(S.descansos.indexOf(hoje())<0){S.descansos.push(hoje());if(!S.started)S.redDia=null;emit('dia_descanso',{dia:hoje()})}toast('Descanso registrado. Nada foi zerado.');render(true);return}
  if(t.id==='calc'){S.sim.calc=!S.sim.calc;render(true);return}
  if(t.id==='next'){
   var s=S.step,k=passoK();
@@ -891,8 +992,6 @@ document.addEventListener('input',function(ev){
 });
 document.addEventListener('change',function(ev){
  var t=ev.target;
-if(t.id==='red-disc'){var Rd=redUI();Rd.did=t.value;Rd.tid='';render(true)}
- if(t.id==='red-top'){redUI().tid=t.value;render(true)}
 if(t.id==='mod-p')IA.p=t.value;
  if(t.id==='mod-f')IA.f=t.value;
  if(t.id==='hrs'){S.hrs=Math.max(10,+t.value||120);render(true)}

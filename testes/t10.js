@@ -79,13 +79,9 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
    if(i===0)ok(/Errado, o texto não diz isso/.test(t)&&/Fonte:/.test(t),'questão errada mostra o porquê de cada alternativa e a fonte');
    await pg.click('#next');await sleep(100);
   }
-  // discursiva liga ao tópico de hoje
-  await pg.waitForSelector('#disc-hoje');
-  ok(/Lógica proposicional/.test(await txt()),'discursiva do dia é do tópico de hoje');
-  await pg.click('#disc-hoje');await pg.waitForSelector('#red-top');
-  ok((await pg.$eval('#red-top',e=>e.value))===LOGICA&&await pg.$eval('[data-redmodo=tecnica]',e=>e.getAttribute('aria-pressed')==='true'),'abre a prática técnica já no tópico de hoje');
-  await pg.goto(B+'/#sessao');await pg.waitForSelector('#next');await pg.click('#next');
+  // primeiro dia: sem redação (ela é espaçada), a missão termina no simulado
   await pg.waitForSelector('.stamp');
+  ok(!(await pg.$('#disc-hoje')),'primeiro dia de estudo: não há fase de redação');
   await sleep(500);let e1=await est();
   ok(e1.cob[LOGICA].j===1&&e1.erros.length>=3&&e1.erros.every(x=>x.topico===LOGICA),'parte 1 concluída e erros ligados ao tópico real ('+e1.erros.length+' erros)');
   // Edital: mapa guardado no tópico
