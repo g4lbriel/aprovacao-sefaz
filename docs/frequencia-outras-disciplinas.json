@@ -1,0 +1,988 @@
+{
+ "versao": 1,
+ "fonte": "Analista 2: 12 concursos do zip de provas (Cesgranrio e uma da FGV), questões objetivas das disciplinas que não são TI/Informática, cadernos duplicados contados uma vez, classificação feita à mão pelo enunciado; ver docs/frequencia-outras-disciplinas.md",
+ "provas_analisadas": [
+  {
+   "arquivo": "administracao_tributaria",
+   "concurso": "Sefaz-BA 2022 (FGV)",
+   "banca": "FGV",
+   "ano": 2022,
+   "questoes": 40
+  },
+  {
+   "arquivo": "tecnologia_da_informacao",
+   "concurso": "Sefaz-BA 2022 (FGV)",
+   "banca": "FGV",
+   "ano": 2022,
+   "questoes": 15
+  },
+  {
+   "arquivo": "administracao",
+   "concurso": "Transpetro 2023",
+   "banca": "Cesgranrio",
+   "ano": 2023,
+   "questoes": 39
+  },
+  {
+   "arquivo": "analise_de_sistema_processos_de_negocios",
+   "concurso": "Transpetro 2023",
+   "banca": "Cesgranrio",
+   "ano": 2023,
+   "questoes": 4
+  },
+  {
+   "arquivo": "analise_de_sistema_infraestrutura",
+   "concurso": "Transpetro 2023",
+   "banca": "Cesgranrio",
+   "ano": 2023,
+   "questoes": 3
+  },
+  {
+   "arquivo": "analise_de_sistema_financas_e_contabilidade",
+   "concurso": "Transpetro 2023",
+   "banca": "Cesgranrio",
+   "ano": 2023,
+   "questoes": 1
+  },
+  {
+   "arquivo": "prova_3_analista_analise_de_sistemas_suporte_a_comunicacao_e_a_rede",
+   "concurso": "IBGE 2013",
+   "banca": "Cesgranrio",
+   "ano": 2013,
+   "questoes": 25
+  },
+  {
+   "arquivo": "prova_5_administracao",
+   "concurso": "CHESF 2012",
+   "banca": "Cesgranrio",
+   "ano": 2012,
+   "questoes": 36
+  },
+  {
+   "arquivo": "prova_objetiva",
+   "concurso": "BNDES 2012",
+   "banca": "Cesgranrio",
+   "ano": 2012,
+   "questoes": 45
+  },
+  {
+   "arquivo": "19",
+   "concurso": "Prova 19 (EPE?) 2006",
+   "banca": "Cesgranrio",
+   "ano": 2006,
+   "questoes": 10
+  },
+  {
+   "arquivo": "cesgranrio-2016-transpetro-auditor-junior-prova",
+   "concurso": "Transpetro 2016",
+   "banca": "Cesgranrio",
+   "ano": 2016,
+   "questoes": 41
+  },
+  {
+   "arquivo": "cesgranrio-2018-liquigas-profissional-junior-auditoria-prova",
+   "concurso": "Liquigás 2018",
+   "banca": "Cesgranrio",
+   "ano": 2018,
+   "questoes": 34
+  },
+  {
+   "arquivo": "cesgranrio-2022-cfc-auditor-independente-previc-prova",
+   "concurso": "CFC/Previc 2022",
+   "banca": "Cesgranrio",
+   "ano": 2022,
+   "questoes": 1
+  },
+  {
+   "arquivo": "cesgranrio-2024-banco-da-amazonia-tecnico-cientifico-tecnologia-da-informacao-prova",
+   "concurso": "Banco da Amazônia 2024",
+   "banca": "Cesgranrio",
+   "ano": 2024,
+   "questoes": 5
+  },
+  {
+   "arquivo": "cesgranrio-2024-ipea-tecnico-de-planejamento-e-pesquisa-desenvolvimento-de-sistemas-prova",
+   "concurso": "IPEA 2024",
+   "banca": "Cesgranrio",
+   "ano": 2024,
+   "questoes": 4
+  },
+  {
+   "arquivo": "cesgranrio-2024-ipea-tecnico-de-planejamento-e-pesquisa-politicas-publicas-e-desenvolvimento-prova",
+   "concurso": "IPEA 2024",
+   "banca": "Cesgranrio",
+   "ano": 2024,
+   "questoes": 8
+  },
+  {
+   "arquivo": "bloco_7_gestao_governamental_e_administracao_publica_manha (20 gerais comuns aos blocos da manhã)",
+   "concurso": "CNU 2024",
+   "banca": "Cesgranrio",
+   "ano": 2024,
+   "questoes": 16
+  },
+  {
+   "arquivo": "bloco_7_gestao_governamental_e_administracao_publica_tarde",
+   "concurso": "CNU 2024",
+   "banca": "Cesgranrio",
+   "ano": 2024,
+   "questoes": 28
+  },
+  {
+   "arquivo": "bloco_6_setores_economicos_e_regulacao_tarde",
+   "concurso": "CNU 2024",
+   "banca": "Cesgranrio",
+   "ano": 2024,
+   "questoes": 16
+  },
+  {
+   "arquivo": "bloco_1_infraestrutura_exatas_e_engenharia_tarde",
+   "concurso": "CNU 2024",
+   "banca": "Cesgranrio",
+   "ano": 2024,
+   "questoes": 14
+  },
+  {
+   "arquivo": "bloco_2_tecnologia_dados_e_informacao_tarde",
+   "concurso": "CNU 2024",
+   "banca": "Cesgranrio",
+   "ano": 2024,
+   "questoes": 18
+  }
+ ],
+ "total_questoes_classificadas": 403,
+ "questoes_fora_do_escopo": 168,
+ "topicos": [
+  {
+   "topico_id": "2b7890cd-a28d-44e9-9aa8-5e51727acfba",
+   "nome": "Licitações e contratações públicas",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 19,
+   "provas": 7,
+   "observacao": "O tópico do catálogo se chama 'Licitações'. Inclui Lei 8.666/1993, Lei 14.133/2021 e contratação de TIC. A base legal mudou em 2021; não verifiquei questão a questão qual lei cada prova cita."
+  },
+  {
+   "topico_id": "908275d8-5cc4-4f41-9084-a7a4c574469f",
+   "nome": "Comportamento organizacional",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 18,
+   "provas": 5,
+   "observacao": "Tópico do catálogo. Liderança, motivação, cultura, equipes e conflito. Aparece em 5 concursos."
+  },
+  {
+   "topico_id": null,
+   "nome": "Planejamento e estratégia competitiva",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 16,
+   "provas": 5,
+   "observacao": "Sem tópico próprio no catálogo. Planejamento estratégico, BSC, análise SWOT, cinco forças de Porter, estratégias genéricas."
+  },
+  {
+   "topico_id": "a6e6b33f-9439-4b5f-b49b-4635b2190919",
+   "nome": "Gestão de projetos",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 11,
+   "provas": 3,
+   "observacao": "O catálogo coloca este tópico em Informática; contei aqui porque nas provas não-TI ele é cobrado como Gestão Organizacional (PMBOK, ciclo de vida, EAP, cronograma)."
+  },
+  {
+   "topico_id": null,
+   "nome": "Governança corporativa, riscos e controles",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 7,
+   "provas": 3,
+   "observacao": "Sem tópico próprio no catálogo; vizinho de 'Governança de TI' (51d78806-61c6-44a1-9710-292568b53077), que é conteúdo de TI. Aqui é governança corporativa, gestão de riscos e controles internos."
+  },
+  {
+   "topico_id": null,
+   "nome": "Tomada de decisão",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 7,
+   "provas": 3,
+   "observacao": "Sem tópico próprio no catálogo. Concentra-se na Transpetro 2023."
+  },
+  {
+   "topico_id": null,
+   "nome": "Gestão de pessoas",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 5,
+   "provas": 3,
+   "observacao": "Sem tópico próprio no catálogo (o catálogo só tem Comportamento organizacional). Recrutamento, treinamento, avaliação de desempenho, remuneração."
+  },
+  {
+   "topico_id": "2471e0a6-f3de-41e5-ae3d-5869e0a40e7f",
+   "nome": "Estrutura organizacional",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 5,
+   "provas": 4,
+   "observacao": "Tópico do catálogo. Poucas questões isoladas; muitas vêm junto de departamentalização, cadeia de comando e centralização."
+  },
+  {
+   "topico_id": null,
+   "nome": "Gestão da qualidade",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 4,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Teorias da administração",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 3,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": "66b9e1b5-f8b8-47ad-808b-78545f065be4",
+   "nome": "Processos e BPMN",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 3,
+   "provas": 1,
+   "observacao": "O catálogo coloca este tópico em Informática. Só entrou a contagem do CNU 2024; BPMN nos cadernos de TI é do Analista 1."
+  },
+  {
+   "topico_id": null,
+   "nome": "Gestão do conhecimento e mudança organizacional",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 2,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Sistemas de informação gerenciais",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 2,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": "9d5f019f-703b-4b5d-a758-250a8cda859d",
+   "nome": "Língua Portuguesa",
+   "disciplina": "Língua Portuguesa",
+   "questoes": 92,
+   "provas": 9,
+   "observacao": "Aparece em 9 dos 12 concursos. Interpretação de texto é o maior bloco. Em Cesgranrio, cerca de 1 em 4 questões começa com 'Considere o Texto I' (24 de 85 nos meus dados) e o texto-base fica fora do enunciado extraído; contei só pelo enunciado.",
+   "subtopicos": [
+    {
+     "nome": "Interpretação e compreensão de texto",
+     "questoes": 24,
+     "provas": 8
+    },
+    {
+     "nome": "Coesão e coerência (conectivos e referenciação)",
+     "questoes": 11,
+     "provas": 5
+    },
+    {
+     "nome": "Morfologia: classes de palavras e verbos",
+     "questoes": 11,
+     "provas": 8
+    },
+    {
+     "nome": "Regência e crase",
+     "questoes": 7,
+     "provas": 5
+    },
+    {
+     "nome": "Concordância verbal e nominal",
+     "questoes": 7,
+     "provas": 4
+    },
+    {
+     "nome": "Sintaxe e posição dos termos",
+     "questoes": 6,
+     "provas": 5
+    },
+    {
+     "nome": "Pontuação",
+     "questoes": 6,
+     "provas": 5
+    },
+    {
+     "nome": "Ortografia, acentuação e formação de palavras",
+     "questoes": 4,
+     "provas": 2
+    },
+    {
+     "nome": "Argumentação e raciocínio (falácias, posição do enunciador)",
+     "questoes": 4,
+     "provas": 1
+    },
+    {
+     "nome": "Colocação pronominal",
+     "questoes": 3,
+     "provas": 3
+    },
+    {
+     "nome": "Semântica e vocabulário",
+     "questoes": 3,
+     "provas": 3
+    },
+    {
+     "nome": "Reescrita e equivalência de sentido",
+     "questoes": 2,
+     "provas": 2
+    },
+    {
+     "nome": "Variação linguística e figuras de linguagem",
+     "questoes": 2,
+     "provas": 2
+    },
+    {
+     "nome": "Redação oficial",
+     "questoes": 1,
+     "provas": 1
+    },
+    {
+     "nome": "Gêneros e tipologia textual",
+     "questoes": 1,
+     "provas": 1
+    }
+   ]
+  },
+  {
+   "topico_id": null,
+   "nome": "Orçamento público (PPA, LDO, LOA, execução)",
+   "disciplina": "Economia e Finanças Públicas",
+   "questoes": 20,
+   "provas": 3,
+   "observacao": "O maior bloco de Economia e Finanças Públicas. 13 das 20 questões vêm de um só concurso (CNU 2024 Cesgranrio), então a frequência real entre concursos é menor do que o número sugere: 3 concursos."
+  },
+  {
+   "topico_id": null,
+   "nome": "Política econômica e macroeconomia",
+   "disciplina": "Economia e Finanças Públicas",
+   "questoes": 10,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Responsabilidade fiscal (LRF)",
+   "disciplina": "Economia e Finanças Públicas",
+   "questoes": 5,
+   "provas": 3,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Microeconomia",
+   "disciplina": "Economia e Finanças Públicas",
+   "questoes": 3,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Funções econômicas do Estado",
+   "disciplina": "Economia e Finanças Públicas",
+   "questoes": 2,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": "c469ce1c-f529-4732-b26e-3d2e3901c9b3",
+   "nome": "Lógica proposicional",
+   "disciplina": "Raciocínio Lógico-Matemático",
+   "questoes": 9,
+   "provas": 4,
+   "observacao": "Tópico do catálogo. A maior frequência de Raciocínio Lógico. Vem em Transpetro 2023 (5 questões) e na Sefaz-BA 2022."
+  },
+  {
+   "topico_id": null,
+   "nome": "Problemas de lógica (associação e verdade/mentira)",
+   "disciplina": "Raciocínio Lógico-Matemático",
+   "questoes": 6,
+   "provas": 4,
+   "observacao": ""
+  },
+  {
+   "topico_id": "b51e0f93-043c-41b9-803a-b7f6ef3cd64e",
+   "nome": "Conjuntos e porcentagem",
+   "disciplina": "Raciocínio Lógico-Matemático",
+   "questoes": 6,
+   "provas": 4,
+   "observacao": "Tópico do catálogo. Inclui diagramas de conjuntos e porcentagem em problemas."
+  },
+  {
+   "topico_id": "cb0c933a-de5a-425e-abaa-3bc4a57f9f76",
+   "nome": "Contagem e probabilidade",
+   "disciplina": "Raciocínio Lógico-Matemático",
+   "questoes": 5,
+   "provas": 5,
+   "observacao": "Tópico do catálogo. Aparece em 5 concursos, quase sempre 1 questão por prova."
+  },
+  {
+   "topico_id": null,
+   "nome": "Proporcionalidade e regra de três",
+   "disciplina": "Raciocínio Lógico-Matemático",
+   "questoes": 3,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Sequências e padrões",
+   "disciplina": "Raciocínio Lógico-Matemático",
+   "questoes": 2,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Geometria plana (perímetro e área)",
+   "disciplina": "Raciocínio Lógico-Matemático",
+   "questoes": 2,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Funções e equações",
+   "disciplina": "Raciocínio Lógico-Matemático",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Problemas de lógica e paridade",
+   "disciplina": "Raciocínio Lógico-Matemático",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Proporção e razão em problemas",
+   "disciplina": "Raciocínio Lógico-Matemático",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Transparência, acesso à informação e governo digital",
+   "disciplina": "Direito Administrativo",
+   "questoes": 10,
+   "provas": 1,
+   "observacao": "As 10 questões vêm todas do CNU 2024 (gerais da manhã e provas da tarde dos blocos 1, 2, 6 e 7), de um só concurso. É peculiaridade do CNU, não prova de que outras bancas cobrem o tema com essa frequência."
+  },
+  {
+   "topico_id": null,
+   "nome": "Controle da Administração",
+   "disciplina": "Direito Administrativo",
+   "questoes": 7,
+   "provas": 2,
+   "observacao": "6 das 7 vêm da Liquigás 2018 (TCU, controle interno e externo). Classificação limítrofe com Auditoria."
+  },
+  {
+   "topico_id": null,
+   "nome": "Agentes públicos",
+   "disciplina": "Direito Administrativo",
+   "questoes": 4,
+   "provas": 3,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Improbidade administrativa e anticorrupção",
+   "disciplina": "Direito Administrativo",
+   "questoes": 4,
+   "provas": 3,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Serviços públicos, concessão e licitação",
+   "disciplina": "Direito Administrativo",
+   "questoes": 3,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Atos administrativos",
+   "disciplina": "Direito Administrativo",
+   "questoes": 2,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Poderes e princípios da Administração",
+   "disciplina": "Direito Administrativo",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Administração indireta, estatais e consórcios",
+   "disciplina": "Direito Administrativo",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Organização administrativa (DL 200/1967)",
+   "disciplina": "Direito Administrativo",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Administração indireta e estatais",
+   "disciplina": "Direito Administrativo",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": "04e5fd1d-28a3-4952-aca4-db7b0201d859",
+   "nome": "Contabilidade Geral",
+   "disciplina": "Contabilidade Geral",
+   "questoes": 27,
+   "provas": 7,
+   "observacao": "Vem quase toda de provas de auditoria (Transpetro 2016, Liquigás 2018) e de Administração (BNDES, CHESF). Contabilidade Pública foi separada em entrada própria. Auditoria contábil ficou fora do escopo.",
+   "subtopicos": [
+    {
+     "nome": "Análise das demonstrações contábeis (índices)",
+     "questoes": 5,
+     "provas": 3
+    },
+    {
+     "nome": "Demonstrações contábeis (estrutura e regime de competência)",
+     "questoes": 5,
+     "provas": 4
+    },
+    {
+     "nome": "Ativo imobilizado (CPC 27)",
+     "questoes": 3,
+     "provas": 2
+    },
+    {
+     "nome": "Demonstração dos fluxos de caixa (CPC 03)",
+     "questoes": 3,
+     "provas": 1
+    },
+    {
+     "nome": "Estoques e custo das mercadorias vendidas",
+     "questoes": 2,
+     "provas": 2
+    },
+    {
+     "nome": "Patrimônio líquido, reservas e destinação do resultado",
+     "questoes": 2,
+     "provas": 2
+    },
+    {
+     "nome": "Investimentos, combinações de negócios e consolidação",
+     "questoes": 2,
+     "provas": 1
+    },
+    {
+     "nome": "Patrimônio e balanço patrimonial (conceitos)",
+     "questoes": 1,
+     "provas": 1
+    },
+    {
+     "nome": "Provisões, passivos e ativos contingentes (CPC 25)",
+     "questoes": 1,
+     "provas": 1
+    },
+    {
+     "nome": "Ajuste a valor presente (CPC 12)",
+     "questoes": 1,
+     "provas": 1
+    },
+    {
+     "nome": "Receita de contrato com cliente (CPC 47)",
+     "questoes": 1,
+     "provas": 1
+    },
+    {
+     "nome": "Correção monetária e inflação",
+     "questoes": 1,
+     "provas": 1
+    }
+   ]
+  },
+  {
+   "topico_id": null,
+   "nome": "Contabilidade Pública (setor público)",
+   "disciplina": "Contabilidade Pública",
+   "questoes": 2,
+   "provas": 1,
+   "observacao": "Só 2 questões do CNU 2024. Sem tópico no catálogo."
+  },
+  {
+   "topico_id": null,
+   "nome": "Estatística descritiva (média, mediana, moda, dispersão)",
+   "disciplina": "Estatística",
+   "questoes": 9,
+   "provas": 5,
+   "observacao": "O bloco mais frequente de Estatística, presente em 5 concursos."
+  },
+  {
+   "topico_id": null,
+   "nome": "Amostragem e estimadores",
+   "disciplina": "Estatística",
+   "questoes": 6,
+   "provas": 3,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Intervalos de confiança e inferência",
+   "disciplina": "Estatística",
+   "questoes": 3,
+   "provas": 3,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Testes de hipóteses",
+   "disciplina": "Estatística",
+   "questoes": 2,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Distribuição normal",
+   "disciplina": "Estatística",
+   "questoes": 2,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Variáveis aleatórias e esperança",
+   "disciplina": "Estatística",
+   "questoes": 2,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Distribuições discretas (binomial)",
+   "disciplina": "Estatística",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": "812cc6e2-5910-483e-a004-a0aebd1cffe1",
+   "nome": "Direito Tributário",
+   "disciplina": "Direito Tributário",
+   "questoes": 13,
+   "provas": 4,
+   "observacao": "Amostra pequena: só 4 concursos trazem a matéria, e o corpus quase não tem prova fiscal (a única é a Sefaz-BA 2022 da FGV). Contei só tributário geral (CTN, princípios, impostos); ICMS-BA, Simples, IPVA, ITCMD e CONSEF de Administração Tributária ficaram fora.",
+   "subtopicos": [
+    {
+     "nome": "Impostos em espécie e base de cálculo",
+     "questoes": 6,
+     "provas": 3
+    },
+    {
+     "nome": "Princípios constitucionais tributários",
+     "questoes": 2,
+     "provas": 2
+    },
+    {
+     "nome": "Administração tributária, fiscalização e dívida ativa",
+     "questoes": 1,
+     "provas": 1
+    },
+    {
+     "nome": "Crédito tributário e lançamento",
+     "questoes": 1,
+     "provas": 1
+    },
+    {
+     "nome": "Interpretação e integração da legislação tributária",
+     "questoes": 1,
+     "provas": 1
+    },
+    {
+     "nome": "Obrigação tributária e fato gerador",
+     "questoes": 1,
+     "provas": 1
+    },
+    {
+     "nome": "Espécies tributárias (contribuições, taxas) e partilha",
+     "questoes": 1,
+     "provas": 1
+    }
+   ]
+  },
+  {
+   "topico_id": null,
+   "nome": "Juros e taxas (simples, composto, real)",
+   "disciplina": "Matemática Financeira e Finanças",
+   "questoes": 5,
+   "provas": 3,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Administração financeira (risco e retorno)",
+   "disciplina": "Matemática Financeira e Finanças",
+   "questoes": 4,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Análise de investimentos (VPL, TIR)",
+   "disciplina": "Matemática Financeira e Finanças",
+   "questoes": 2,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Juros e amortização",
+   "disciplina": "Matemática Financeira e Finanças",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Povos indígenas, diversidade e direitos humanos",
+   "disciplina": "Noções de Igualdade Racial e direitos humanos",
+   "questoes": 4,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Gênero e desigualdades",
+   "disciplina": "Noções de Igualdade Racial e direitos humanos",
+   "questoes": 3,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Estatuto da Pessoa Idosa e discriminação",
+   "disciplina": "Noções de Igualdade Racial e direitos humanos",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Estatuto da Igualdade Racial",
+   "disciplina": "Noções de Igualdade Racial e direitos humanos",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Violência doméstica (Lei Maria da Penha)",
+   "disciplina": "Noções de Igualdade Racial e direitos humanos",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Crime de tortura (Lei 9.455/1997)",
+   "disciplina": "Noções de Igualdade Racial e direitos humanos",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Organização dos Poderes e separação dos Poderes",
+   "disciplina": "Direito Constitucional",
+   "questoes": 3,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Direitos e garantias fundamentais",
+   "disciplina": "Direito Constitucional",
+   "questoes": 2,
+   "provas": 2,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Direitos políticos e nacionalidade",
+   "disciplina": "Direito Constitucional",
+   "questoes": 2,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Organização do Estado e repartição de competências",
+   "disciplina": "Direito Constitucional",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  },
+  {
+   "topico_id": null,
+   "nome": "Ordem social (família e seguridade)",
+   "disciplina": "Direito Constitucional",
+   "questoes": 1,
+   "provas": 1,
+   "observacao": ""
+  }
+ ],
+ "fora_do_escopo": [
+  {
+   "nome": "Outros conhecimentos específicos do cargo",
+   "questoes": 38,
+   "concursos": {
+    "CNU24": 38
+   }
+  },
+  {
+   "nome": "Auditoria e controle interno",
+   "questoes": 30,
+   "concursos": {
+    "CHESF12": 1,
+    "LIQ18": 15,
+    "TRP16": 14
+   }
+  },
+  {
+   "nome": "Logística e operações",
+   "questoes": 18,
+   "concursos": {
+    "CNU24": 6,
+    "TRP16": 4,
+    "TRP23": 8
+   }
+  },
+  {
+   "nome": "LGPD, arquivologia e comunicação pública",
+   "questoes": 17,
+   "concursos": {
+    "CNU24": 17
+   }
+  },
+  {
+   "nome": "Economia (micro, macro, comércio, desenvolvimento)",
+   "questoes": 14,
+   "concursos": {
+    "CNU24": 14
+   }
+  },
+  {
+   "nome": "Políticas públicas",
+   "questoes": 11,
+   "concursos": {
+    "CNU24": 11
+   }
+  },
+  {
+   "nome": "Marketing",
+   "questoes": 8,
+   "concursos": {
+    "TRP23": 8
+   }
+  },
+  {
+   "nome": "Sustentabilidade e responsabilidade social",
+   "questoes": 7,
+   "concursos": {
+    "BNDES12": 3,
+    "TRP23": 4
+   }
+  },
+  {
+   "nome": "Marketing, logística e operações",
+   "questoes": 5,
+   "concursos": {
+    "BNDES12": 5
+   }
+  },
+  {
+   "nome": "Direito empresarial",
+   "questoes": 4,
+   "concursos": {
+    "BNDES12": 4
+   }
+  },
+  {
+   "nome": "Custos e ponto de equilíbrio",
+   "questoes": 4,
+   "concursos": {
+    "BNDES12": 1,
+    "CHESF12": 1,
+    "TRP16": 1,
+    "TRP23": 1
+   }
+  },
+  {
+   "nome": "Ética e tecnologia (inteligência artificial)",
+   "questoes": 3,
+   "concursos": {
+    "CNU24": 3
+   }
+  },
+  {
+   "nome": "Orçamento empresarial",
+   "questoes": 2,
+   "concursos": {
+    "CHESF12": 2
+   }
+  },
+  {
+   "nome": "Propriedade industrial e inovação",
+   "questoes": 2,
+   "concursos": {
+    "CNU24": 2
+   }
+  },
+  {
+   "nome": "Ética e normas do BNDES",
+   "questoes": 1,
+   "concursos": {
+    "BNDES12": 1
+   }
+  },
+  {
+   "nome": "Mercado financeiro e de capitais",
+   "questoes": 1,
+   "concursos": {
+    "BNDES12": 1
+   }
+  },
+  {
+   "nome": "Atualidades e conhecimentos gerais",
+   "questoes": 1,
+   "concursos": {
+    "CNU24": 1
+   }
+  },
+  {
+   "nome": "Saúde pública (SUS)",
+   "questoes": 1,
+   "concursos": {
+    "CNU24": 1
+   }
+  },
+  {
+   "nome": "Seguridade social",
+   "questoes": 1,
+   "concursos": {
+    "LIQ18": 1
+   }
+  }
+ ]
+}

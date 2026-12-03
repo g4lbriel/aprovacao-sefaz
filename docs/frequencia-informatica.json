@@ -1,0 +1,631 @@
+{
+ "versao": 1,
+ "fonte": "12 provas de TI (Sefaz-BA 2022 FGV, 11 Cesgranrio de 2006 a 2024) do zip de referência, classificadas questão a questão por leitura. Provas repetidas em cadernos diferentes foram contadas uma vez. Questões fora de TI (23) foram excluídas. Ver docs/frequencia-informatica.md.",
+ "provas_analisadas": [
+  {
+   "arquivo": "tecnologia_da_informacao.pdf",
+   "banca": "FGV",
+   "ano": 2022,
+   "questoes": 20,
+   "orgao": "Sefaz-BA",
+   "cargo": "Agente de Tributos Estaduais, TI (Tipo 1 Branca), Informática Q36 a Q55",
+   "nao_ti_excluidas": 0
+  },
+  {
+   "arquivo": "administracao_tributaria.pdf",
+   "banca": "FGV",
+   "ano": 2022,
+   "questoes": 5,
+   "orgao": "Sefaz-BA",
+   "cargo": "Agente de Tributos Estaduais, Administração Tributária, apenas Informática básica Q61 a Q65",
+   "nao_ti_excluidas": 0
+  },
+  {
+   "arquivo": "19.pdf",
+   "banca": "Cesgranrio",
+   "ano": 2006,
+   "questoes": 30,
+   "orgao": "não identificado no texto",
+   "cargo": "Técnico de Nível Superior, TI (Prova 19), Q21 a Q50",
+   "nao_ti_excluidas": 0
+  },
+  {
+   "arquivo": "analise_de_sistema_infraestrutura.pdf",
+   "banca": "Cesgranrio",
+   "ano": 2023,
+   "questoes": 47,
+   "orgao": "Transpetro",
+   "cargo": "Análise de Sistemas, Infraestrutura (Prova 4), Q21 a Q70",
+   "nao_ti_excluidas": 3
+  },
+  {
+   "arquivo": "analise_de_sistema_processos_de_negocios.pdf",
+   "banca": "Cesgranrio",
+   "ano": 2023,
+   "questoes": 45,
+   "orgao": "Transpetro",
+   "cargo": "Análise de Sistemas, Processos de Negócios (Prova 6), Q21 a Q70",
+   "nao_ti_excluidas": 5
+  },
+  {
+   "arquivo": "analise_de_sistema_seguranca_cibernetica_e_da_informacao.pdf",
+   "banca": "Cesgranrio",
+   "ano": 2023,
+   "questoes": 50,
+   "orgao": "Transpetro",
+   "cargo": "Análise de Sistemas, Segurança Cibernética e da Informação (Prova 5), Q21 a Q70",
+   "nao_ti_excluidas": 0
+  },
+  {
+   "arquivo": "analise_de_sistema_financas_e_contabilidade.pdf",
+   "banca": "Cesgranrio",
+   "ano": 2023,
+   "questoes": 50,
+   "orgao": "Transpetro",
+   "cargo": "Análise de Sistemas, SAP, Finanças e Contabilidade (Prova 7), Q21 a Q70",
+   "nao_ti_excluidas": 0
+  },
+  {
+   "arquivo": "prova_3_analista_analise_de_sistemas_suporte_a_comunicacao_e_a_rede.pdf",
+   "banca": "Cesgranrio",
+   "ano": 2013,
+   "questoes": 35,
+   "orgao": "IBGE",
+   "cargo": "Analista, Análise de Sistemas, Suporte à Comunicação e à Rede (Prova 3), Q36 a Q70",
+   "nao_ti_excluidas": 0
+  },
+  {
+   "arquivo": "prova_4_analista_analise_de_sistemas_suporte_operacional.pdf",
+   "banca": "Cesgranrio",
+   "ano": 2013,
+   "questoes": 35,
+   "orgao": "IBGE",
+   "cargo": "Analista, Análise de Sistemas, Suporte Operacional (Prova 4), Q36 a Q70",
+   "nao_ti_excluidas": 0
+  },
+  {
+   "arquivo": "cesgranrio-2024-banco-da-amazonia-tecnico-cientifico-tecnologia-da-informacao-prova.pdf",
+   "banca": "Cesgranrio",
+   "ano": 2024,
+   "questoes": 40,
+   "orgao": "Banco da Amazônia",
+   "cargo": "Técnico Científico, TI (Prova B), Q31 a Q70",
+   "nao_ti_excluidas": 0
+  },
+  {
+   "arquivo": "cesgranrio-2024-ipea-tecnico-de-planejamento-e-pesquisa-desenvolvimento-de-sistemas-prova.pdf",
+   "banca": "Cesgranrio",
+   "ano": 2024,
+   "questoes": 70,
+   "orgao": "IPEA",
+   "cargo": "Técnico de Planejamento e Pesquisa, Desenvolvimento de Sistemas (Prova 17), Q1 a Q70",
+   "nao_ti_excluidas": 0
+  },
+  {
+   "arquivo": "cesgranrio-2024-cnu-bloco-2-tecnologia-dados-e-informacao-tarde-prova.pdf (idêntica a bloco_2_tecnologia_dados_e_informacao_tarde.pdf)",
+   "banca": "Cesgranrio",
+   "ano": 2024,
+   "questoes": 35,
+   "orgao": "CNU (Governo Federal)",
+   "cargo": "Bloco 2, Tecnologia, Dados e Informação, tarde (Prova 10), Eixos 1 a 5, 50 questões",
+   "nao_ti_excluidas": 15
+  }
+ ],
+ "total_questoes_classificadas": 462,
+ "topicos": [
+  {
+   "topico_id": "598b400e-212d-469f-b44d-73bc090722c0",
+   "nome": "Redes e segurança",
+   "disciplina": "Informática",
+   "questoes": 127,
+   "provas": 11,
+   "questoes_cesgranrio": 124,
+   "questoes_fgv": 3,
+   "participacao_media_por_prova_pct": 26.9,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "Ataques e ameaças (DoS, web, phishing, malware, MITRE ATT&CK, OWASP)",
+     "questoes": 29
+    },
+    {
+     "nome": "Criptografia, PKI, TLS e IPsec",
+     "questoes": 29
+    },
+    {
+     "nome": "Redes: modelos, protocolos, endereçamento, roteamento, cabeamento e gerência (SNMP)",
+     "questoes": 28
+    },
+    {
+     "nome": "Controles de segurança (firewall, IDS, autenticação, acesso, desenvolvimento seguro)",
+     "questoes": 21
+    },
+    {
+     "nome": "Normas e gestão de segurança (ISO 27001/27002/27005, privacidade, LGPD, continuidade, incidentes)",
+     "questoes": 20
+    }
+   ],
+   "observacao": "Maior tópico em todas as medidas, mas inflado pelas provas de cargo de segurança e infraestrutura da Transpetro (juntas 50 e 47 questões TI); sem as 4 provas da Transpetro continua em primeiro (61 de 270 questões, 23%)."
+  },
+  {
+   "topico_id": "2e7ab762-4231-4709-a0fb-60094beff5ee",
+   "nome": "Banco de dados",
+   "disciplina": "Informática",
+   "questoes": 53,
+   "provas": 10,
+   "questoes_cesgranrio": 49,
+   "questoes_fgv": 4,
+   "participacao_media_por_prova_pct": 13.1,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "SQL e programação no SGBD (consultas, triggers, procedures)",
+     "questoes": 12
+    },
+    {
+     "nome": "Modelagem conceitual e ER",
+     "questoes": 11
+    },
+    {
+     "nome": "Modelo relacional (chaves, restrições, álgebra, normalização, DER para tabelas)",
+     "questoes": 8
+    },
+    {
+     "nome": "Transações, concorrência e bloqueios",
+     "questoes": 6
+    },
+    {
+     "nome": "Conceitos de SGBD (independência de dados, metadados, abstração)",
+     "questoes": 4
+    },
+    {
+     "nome": "Desempenho e otimizador de consultas",
+     "questoes": 4
+    },
+    {
+     "nome": "Administração, backup e alta disponibilidade de SGBD",
+     "questoes": 4
+    },
+    {
+     "nome": "NoSQL",
+     "questoes": 4
+    }
+   ],
+   "observacao": "Presente em 10 das 12 provas. SQL e modelagem ER somam 21 das 53 questões."
+  },
+  {
+   "topico_id": null,
+   "nome": "Sistemas operacionais, virtualização e nuvem",
+   "disciplina": "Informática",
+   "questoes": 42,
+   "provas": 9,
+   "questoes_cesgranrio": 40,
+   "questoes_fgv": 2,
+   "participacao_media_por_prova_pct": 9.2,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "Linux, scripts shell e servidores web",
+     "questoes": 17
+    },
+    {
+     "nome": "Windows e Windows Server (PowerShell, Active Directory)",
+     "questoes": 13
+    },
+    {
+     "nome": "Nuvem, contêineres, virtualização e serverless",
+     "questoes": 8
+    },
+    {
+     "nome": "Fundamentos de SO (processos, escalonamento, sistemas de arquivos)",
+     "questoes": 4
+    }
+   ],
+   "observacao": "Tópico novo para o catálogo. O edital de 2022 lista Windows Server, RHEL, virtualização e Active Directory."
+  },
+  {
+   "topico_id": "c64b438b-0cb9-4b7a-ae76-463e2414ef5c",
+   "nome": "Engenharia de software",
+   "disciplina": "Informática",
+   "questoes": 39,
+   "provas": 7,
+   "questoes_cesgranrio": 37,
+   "questoes_fgv": 2,
+   "participacao_media_por_prova_pct": 7.5,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "Testes de software (inclui TDD e mock)",
+     "questoes": 12
+    },
+    {
+     "nome": "Processos de software (Processo Unificado, análise estruturada, manutenção)",
+     "questoes": 10
+    },
+    {
+     "nome": "Métodos ágeis (Scrum, Kanban, XP, SAFe, programação em pares)",
+     "questoes": 8
+    },
+    {
+     "nome": "Requisitos",
+     "questoes": 4
+    },
+    {
+     "nome": "DevOps, controle de versão e refatoração",
+     "questoes": 3
+    },
+    {
+     "nome": "Análise de pontos de função",
+     "questoes": 2
+    }
+   ],
+   "observacao": "Testes de software é o subtema mais frequente; o edital de 2022 lista testes e documentos de teste."
+  },
+  {
+   "topico_id": null,
+   "nome": "Linguagens e tecnologias de programação e web",
+   "disciplina": "Informática",
+   "questoes": 29,
+   "provas": 6,
+   "questoes_cesgranrio": 29,
+   "questoes_fgv": 0,
+   "participacao_media_por_prova_pct": 4.6,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "Java (JVM, JDBC, build)",
+     "questoes": 12
+    },
+    {
+     "nome": "XML e JSON",
+     "questoes": 4
+    },
+    {
+     "nome": "Web (JavaScript, HTML, frameworks, protocolos, CMS)",
+     "questoes": 4
+    },
+    {
+     "nome": "Python",
+     "questoes": 4
+    },
+    {
+     "nome": "Desenvolvimento mobile",
+     "questoes": 3
+    },
+    {
+     "nome": "Outras linguagens e scripts",
+     "questoes": 2
+    }
+   ],
+   "observacao": "Tópico novo. Só aparece em provas Cesgranrio e com peso grande no IPEA (16 das 29, cargo de desenvolvimento de sistemas); Banco da Amazônia tem 5 e Transpetro Infraestrutura 4. Na FGV 2022 não houve questão de linguagem em Informática."
+  },
+  {
+   "topico_id": "a6e6b33f-9439-4b5f-b49b-4635b2190919",
+   "nome": "Gestão de projetos",
+   "disciplina": "Informática",
+   "questoes": 22,
+   "provas": 8,
+   "questoes_cesgranrio": 18,
+   "questoes_fgv": 4,
+   "participacao_media_por_prova_pct": 6.3,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "Ciclo de vida, estruturas e papéis no projeto",
+     "questoes": 8
+    },
+    {
+     "nome": "PMBOK: áreas, grupos de processos, qualidade, comunicações e riscos",
+     "questoes": 8
+    },
+    {
+     "nome": "Cronograma, escopo e estimativas (EAP, Gantt, PERT, folgas)",
+     "questoes": 6
+    }
+   ],
+   "observacao": "A FGV 2022 cobrou PMBOK 6 (3 questões) e o edital lista PMBOK 5; versão a conferir no edital novo."
+  },
+  {
+   "topico_id": "a6fec585-b65d-4f35-aff6-2d4a73f60a92",
+   "nome": "Business Intelligence",
+   "disciplina": "Informática",
+   "questoes": 21,
+   "provas": 6,
+   "questoes_cesgranrio": 20,
+   "questoes_fgv": 1,
+   "participacao_media_por_prova_pct": 3.9,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "Data warehouse, ETL e modelagem multidimensional",
+     "questoes": 9
+    },
+    {
+     "nome": "Big data, governança e visualização de dados",
+     "questoes": 5
+    },
+    {
+     "nome": "OLAP",
+     "questoes": 4
+    },
+    {
+     "nome": "Mineração de dados",
+     "questoes": 3
+    }
+   ],
+   "observacao": "Edital de 2022 e discursiva de 2022 (BI e DW). Frequência moderada nas provas Cesgranrio."
+  },
+  {
+   "topico_id": null,
+   "nome": "Orientação a objetos, UML e padrões de projeto",
+   "disciplina": "Informática",
+   "questoes": 21,
+   "provas": 6,
+   "questoes_cesgranrio": 21,
+   "questoes_fgv": 0,
+   "participacao_media_por_prova_pct": 3.8,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "UML",
+     "questoes": 11
+    },
+    {
+     "nome": "Padrões de projeto e SOLID",
+     "questoes": 5
+    },
+    {
+     "nome": "Conceitos de OO (herança, polimorfismo, interfaces)",
+     "questoes": 5
+    }
+   ],
+   "observacao": "Tópico novo; UML é o subtema dominante (11 de 21)."
+  },
+  {
+   "topico_id": null,
+   "nome": "Arquitetura de computadores, armazenamento e alta disponibilidade",
+   "disciplina": "Informática",
+   "questoes": 20,
+   "provas": 7,
+   "questoes_cesgranrio": 19,
+   "questoes_fgv": 1,
+   "participacao_media_por_prova_pct": 5.6,
+   "no_edital_2022": "parcial",
+   "subtemas": [
+    {
+     "nome": "Cluster, sistemas distribuídos e disponibilidade (MTBF, MTTR)",
+     "questoes": 8
+    },
+    {
+     "nome": "Arquitetura de processador e memória (RISC, pipeline, NUMA, aritmética binária)",
+     "questoes": 6
+    },
+    {
+     "nome": "Armazenamento (RAID, NAS, SAN)",
+     "questoes": 6
+    }
+   ],
+   "observacao": "Parcial: o edital de 2022 não lista arquitetura de computadores; aparece em RAID, cluster e alta disponibilidade, relacionados a Redes e Sistemas Operacionais."
+  },
+  {
+   "topico_id": null,
+   "nome": "Sistemas de informação, ERP e SAP",
+   "disciplina": "Informática",
+   "questoes": 17,
+   "provas": 2,
+   "questoes_cesgranrio": 17,
+   "questoes_fgv": 0,
+   "participacao_media_por_prova_pct": 2.9,
+   "no_edital_2022": "não",
+   "subtemas": [
+    {
+     "nome": "SAP",
+     "questoes": 13
+    },
+    {
+     "nome": "ERP e sistemas de informação",
+     "questoes": 4
+    }
+   ],
+   "observacao": "Quase tudo da Transpetro SAP (16 de 17; cargo específico). Sem aderência ao edital de 2022. Não priorizar."
+  },
+  {
+   "topico_id": "51d78806-61c6-44a1-9710-292568b53077",
+   "nome": "Governança de TI",
+   "disciplina": "Informática",
+   "questoes": 15,
+   "provas": 7,
+   "questoes_cesgranrio": 12,
+   "questoes_fgv": 3,
+   "participacao_media_por_prova_pct": 3.2,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "COBIT",
+     "questoes": 4
+    },
+    {
+     "nome": "ITIL",
+     "questoes": 4
+    },
+    {
+     "nome": "Gestão de riscos de TI, SISP e governança em geral",
+     "questoes": 3
+    },
+    {
+     "nome": "MPS.BR e CMMI",
+     "questoes": 2
+    },
+    {
+     "nome": "BSC e indicadores de TI",
+     "questoes": 2
+    }
+   ],
+   "observacao": "ITIL, COBIT, MPS.BR e CMMI são os itens do edital de 2022; BSC aparece nas provas Cesgranrio."
+  },
+  {
+   "topico_id": null,
+   "nome": "Lógica de programação e estruturas de dados",
+   "disciplina": "Informática",
+   "questoes": 13,
+   "provas": 5,
+   "questoes_cesgranrio": 13,
+   "questoes_fgv": 0,
+   "participacao_media_por_prova_pct": 2.7,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "Estruturas de dados (pilha, lista, árvores AVL)",
+     "questoes": 8
+    },
+    {
+     "nome": "Algoritmos e lógica (ordenação, vetores, estruturas de controle, tipos)",
+     "questoes": 5
+    }
+   ],
+   "observacao": "Tópico novo; o edital de 2022 lista lógica de programação e paradigmas."
+  },
+  {
+   "topico_id": null,
+   "nome": "Arquitetura de software, SOA, web services e GED",
+   "disciplina": "Informática",
+   "questoes": 12,
+   "provas": 5,
+   "questoes_cesgranrio": 11,
+   "questoes_fgv": 1,
+   "participacao_media_por_prova_pct": 2.3,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "SOA e arquitetura orientada a eventos",
+     "questoes": 5
+    },
+    {
+     "nome": "Web services, REST e APIs",
+     "questoes": 4
+    },
+    {
+     "nome": "GED, portais corporativos e integração de dados",
+     "questoes": 3
+    }
+   ],
+   "observacao": "Tópico novo; edital de 2022 lista GED, SOA, portais e web services."
+  },
+  {
+   "topico_id": null,
+   "nome": "Interação humano-computador, usabilidade e design",
+   "disciplina": "Informática",
+   "questoes": 8,
+   "provas": 3,
+   "questoes_cesgranrio": 8,
+   "questoes_fgv": 0,
+   "participacao_media_por_prova_pct": 1.5,
+   "no_edital_2022": "não",
+   "subtemas": [
+    {
+     "nome": "Usabilidade, design thinking e prototipação",
+     "questoes": 8
+    }
+   ],
+   "observacao": "Fora do edital de 2022. Aparece em 3 provas Cesgranrio de 2023 e 2024 (Transpetro Processos 5, Banco da Amazônia 2, IPEA 1)."
+  },
+  {
+   "topico_id": null,
+   "nome": "Inteligência artificial, ciência de dados e tecnologias emergentes",
+   "disciplina": "Informática",
+   "questoes": 7,
+   "provas": 3,
+   "questoes_cesgranrio": 7,
+   "questoes_fgv": 0,
+   "participacao_media_por_prova_pct": 1.3,
+   "no_edital_2022": "não",
+   "subtemas": [
+    {
+     "nome": "Aprendizado de máquina e tecnologias emergentes",
+     "questoes": 7
+    }
+   ],
+   "observacao": "Fora do edital de 2022. Só provas Cesgranrio de 2023 e 2024 (IPEA 3, CNU 3, Transpetro Processos 1)."
+  },
+  {
+   "topico_id": "66b9e1b5-f8b8-47ad-808b-78545f065be4",
+   "nome": "Processos e BPMN",
+   "disciplina": "Informática",
+   "questoes": 6,
+   "provas": 3,
+   "questoes_cesgranrio": 3,
+   "questoes_fgv": 3,
+   "participacao_media_por_prova_pct": 1.8,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "BPMN (elementos e boas práticas)",
+     "questoes": 3
+    },
+    {
+     "nome": "Ciclo de vida do BPM e tipos de processos",
+     "questoes": 2
+    },
+    {
+     "nome": "Outras notações (EPC)",
+     "questoes": 1
+    }
+   ],
+   "observacao": "Poucas questões nas provas Cesgranrio (3) e 3 na FGV 2022 (BPMN). Sinal fraco, mas está no edital de 2022."
+  },
+  {
+   "topico_id": null,
+   "nome": "Legislação de TI e governo digital",
+   "disciplina": "Informática",
+   "questoes": 6,
+   "provas": 1,
+   "questoes_cesgranrio": 6,
+   "questoes_fgv": 0,
+   "participacao_media_por_prova_pct": 1.4,
+   "no_edital_2022": "não",
+   "subtemas": [
+    {
+     "nome": "Governo digital e Marco Civil da Internet",
+     "questoes": 6
+    }
+   ],
+   "observacao": "Só na prova do CNU 2024 (governo digital, Marco Civil). Fora do edital de 2022."
+  },
+  {
+   "topico_id": "2b7890cd-a28d-44e9-9aa8-5e51727acfba",
+   "nome": "Licitações",
+   "disciplina": "Gestão Organizacional",
+   "questoes": 3,
+   "provas": 1,
+   "questoes_cesgranrio": 3,
+   "questoes_fgv": 0,
+   "participacao_media_por_prova_pct": 0.4,
+   "no_edital_2022": "sim",
+   "subtemas": [
+    {
+     "nome": "Contratação de TIC e Lei 14.133",
+     "questoes": 3
+    }
+   ],
+   "observacao": "Contado só nas 3 questões de Licitações e contratação de TIC do IPEA 2024; as 8 de Gestão Organizacional da Sefaz 2022 ficam no arquivo md (não entram nos totais)."
+  },
+  {
+   "topico_id": null,
+   "nome": "Informática básica (arquivos, Office, sistema desktop)",
+   "disciplina": "Informática",
+   "questoes": 1,
+   "provas": 1,
+   "questoes_cesgranrio": 0,
+   "questoes_fgv": 1,
+   "participacao_media_por_prova_pct": 1.7,
+   "no_edital_2022": "não",
+   "subtemas": [
+    {
+     "nome": "Informática básica (arquivos PDF)",
+     "questoes": 1
+    }
+   ],
+   "observacao": "Uma única questão (Sefaz 2022, Administração Tributária, Informática básica)."
+  }
+ ]
+}
