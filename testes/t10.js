@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {B,sleep,LOGICA,preparar,iniciar,passarVf}=require('./lib');
+const {B,sleep,LOGICA,preparar,iniciar,passarVf,esperarAuto,tipos}=require('./lib');
 const fake=async()=>(await fetch(B+'/__fake')).json();
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 (async()=>{
@@ -31,12 +31,12 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   // 3. com token: prepara e abre a missão
   await preparar(pg,{semConteudo:true});
   t=await txt();ok(!/Cadastre o token/.test(t),'com token o aviso some');
+  ok(/Iniciar missão/.test(await txt('#start'))&&!/Preparar/.test(await txt('#start')),'o botão só diz Iniciar missão');
   await pg.click('#start');
-  await pg.waitForSelector('#m-msg');
-  ok(await pg.$eval('#start',e=>e.disabled).catch(()=>true),'enquanto prepara, o botão fica travado');
   await pg.waitForSelector('#next',{timeout:40000});
-  const cham=(await (await fetch(B+'/__ia')).json()).chamadas;
-  ok(cham.length>=3&&cham.every(x=>x==='gpt-5'),'3 pedidos à IA (mapa, questões, cartões) no modelo principal: '+cham.join(','));
+  await esperarAuto(pg);
+  const cham=(await (await fetch(B+'/__ia')).json()).chamadas,tp=await tipos();
+  ok(tp.filter(x=>x==='mapa').length===1&&tp.filter(x=>x==='questoes').length===1&&tp.includes('cartoes')&&cham.every(x=>x==='gpt-5'),'mapa e questões da missão, mais os cartões em segundo plano, no modelo principal: '+tp.join(','));
   // mapa gerado
   t=await txt();
   ok(/Mapa de teste/.test(t)&&/Lógica proposicional/.test(t),'mapa gerado: título e tópico');
@@ -60,17 +60,24 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
    if(i===0)ok(/Você acertou/.test(t)&&/Fonte:/.test(t),'acerto também traz a fonte');
    await pg.click('#next');
   }
-  // cartões: sugestões do trecho
-  await pg.waitForSelector('#ap-todos');
-  t=await txt();
-  const pfs=await pg.$$eval('[data-pf]',e=>e.map(x=>x.value));
-  ok(/2 sugestões da IA para o trecho de hoje/.test(t)&&pfs.join('|')==='Primeira pergunta, gerada?|Segunda pergunta?','cartões: sugestões do trecho de hoje para aprovar (a citação inventada e a repetida foram descartadas)');
-  await pg.click('[data-ap]');await sleep(300);
-  ok((await pg.$$('[data-pid]')).length===1,'aprovou um');
-  await pg.click('[data-ds]');await sleep(200);
+  // cartões: já entram sozinhos, sem aprovar
   await pg.waitForSelector('#flip');
-  ok(/Cartão 1 de 1 · novo/i.test(await txt()),'só o aprovado entra na revisão');
-  await pg.click('#flip');ok(/Fonte:/.test(await txt()),'cartão mostra a fonte');await pg.click('[data-r="3"]');
+  t=await txt();
+  ok(!(await pg.$('#ap-todos'))&&!(await pg.$('[data-ap]'))&&/Cartão 1 de \d+ · novo/i.test(t),'cartões do trecho de hoje direto na revisão, sem etapa de aprovar');
+  const fr=await pg.evaluate(()=>SRS.todos().map(c=>c.frente));
+  ok(fr.some(f=>/^Primeira pergunta \[\w+:0\], gerada\?$/.test(f))&&fr.some(f=>/^Segunda pergunta/.test(f))&&!fr.some(f=>/inventada|repetida/.test(f)),'cartões do trecho entraram (a citação inventada e a repetida foram descartadas)');
+  const nCart=+(t.match(/Cartão 1 de (\d+)/)||[])[1];
+  await pg.click('#flip');ok(/Fonte:/.test(await txt()),'cartão mostra a fonte');
+  ok(!!(await pg.$('.cmenu'))&&!!(await pg.$('#ced-remover'))&&!!(await pg.$('#ced-editar')),'verso tem o menu discreto de editar e remover');
+  await pg.click('.cmenu summary');await pg.click('#ced-editar');await pg.waitForSelector('#ced-f');
+  await pg.fill('#ced-f','Pergunta editada pelo usuário?');await pg.click('#ced-salvar');await pg.waitForSelector('[data-r]');
+  ok(await pg.evaluate(()=>SRS.todos().some(c=>c.frente==='Pergunta editada pelo usuário?')),'editar muda o cartão');
+  await pg.click('[data-r="3"]');await sleep(300);
+  await pg.click('#flip');await pg.waitForSelector('.cmenu');
+  await pg.click('.cmenu summary');await pg.click('#ced-remover');await sleep(300);
+  ok(await pg.evaluate(n=>+(document.body.innerText.match(/Cartão \d+ de (\d+)/)||[])[1]===n-1,nCart),'remover tira o cartão da fila ('+(nCart-1)+' restantes)');
+  ok(await pg.evaluate(()=>DB.get('estado').then(e=>e.cartRem.length===1)),'o cartão removido não volta a ser gerado');
+  for(let i=0;i<nCart-2;i++){await pg.waitForSelector('#flip');await pg.click('#flip');await pg.click('[data-r="3"]');await sleep(150)}
   // simulado
   await pg.waitForSelector('[data-o]');
   ok(/Questão 1 de 3/.test(await txt())&&(await pg.$$('[data-o]')).length===5,'3 questões de 5 alternativas');
@@ -94,18 +101,21 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok(!(await pg.$('.sheet.recall'))&&/Mapa de teste/.test(await txt()),'abrir o mapa pelo tópico mostra a versão completa');
   await pg.screenshot({path:'m-mapa-topico-'+nome+'.png'});
   // recarregar: tudo persiste e não gera de novo
+  await esperarAuto(pg,60000);
+  const est1=await est();
+  ok(!!est1.prox&&!!est1.prox.mapa&&est1.prox.vf.length>0&&est1.prox.j===1,'ao concluir, a missão do dia seguinte (parte 2) já fica preparada em segundo plano');
   const antes=(await (await fetch(B+'/__ia')).json()).chamadas.length;
-  await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');
+  await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');await esperarAuto(pg,60000);
   ok(/Rever o resumo/.test(await txt())&&(await (await fetch(B+'/__ia')).json()).chamadas.length===antes,'depois de recarregar, resumo do dia e nenhuma chamada nova à IA');
   // dia seguinte: parte 2 (ou consolidação se o tópico só tem uma parte)
   await pg.clock.setFixedTime(new Date('2026-12-04T10:00:00'));
   await pg.reload();await pg.waitForSelector('.brief');
   t=await txt();
   if(n>1){
-   ok(/parte 2 de \d+/.test(t)&&/fase de núcleo/i.test(t),'dia seguinte: planejador segue para a parte 2 (fase de núcleo)');
-   await iniciar(pg);
-   const ev=(await (await fetch(B+'/__ia')).json());
-   ok(ev.chamadas.length>=antes+3,'preparou a parte 2');
+   ok(/parte 2 de \d+/.test(t)&&/fase de núcleo/i.test(t),'dia seguinte: planejador segue para a parte 2');
+   const tp0=(await tipos()).filter(x=>x==='mapa'||x==='questoes').length;
+   await pg.click('#start');await pg.waitForSelector('#next',{timeout:20000});
+   ok((await tipos()).filter(x=>x==='mapa'||x==='questoes').length===tp0,'a parte 2 já estava pronta: nenhuma chamada nova de mapa ou questões');
    await pg.click('#next');
   }
   ok(!(await pg.evaluate(()=>/PMBOK/.test(document.body.innerText))),'sem resto de exemplo');

@@ -41,10 +41,12 @@ function avaliar(c,nota){
  cache=null;mapa[c.id]=novoC;
  return DB.cards.put(novoC).then(function(){return {cartao:novoC,evento:evento}});
 }
+// Edição opcional de um cartão (frente e verso); o agendamento não muda.
+function editar(id,frente,verso){var c=mapa[id];if(!c)return Promise.resolve(null);c.frente=frente;c.verso=verso;cache=null;return DB.cards.put(c).then(function(){return c})}
 function remover(ids){ids.forEach(function(i){delete mapa[i]});return DB.cards.apagar(ids)}
 function limpar(){mapa={};cache=null;return DB.cards.limpar()}
 // Texto do intervalo: "amanhã", "em 5 dias", "em 2 meses".
 function rotuloDias(d){if(d<=1)return 'amanhã';if(d<30)return 'em '+d+' dias';var m=Math.round(d/30);return 'em '+m+(m===1?' mês':' meses')}
 
-window.SRS={adicionar:adicionar,iniciar:iniciar,get:get,todos:todos,vencidos:vencidos,revisoesVencidas:revisoesVencidas,previa:previa,avaliar:avaliar,limpar:limpar,remover:remover,rotuloDias:rotuloDias,NOTAS:NOTAS};
+window.SRS={adicionar:adicionar,iniciar:iniciar,get:get,todos:todos,vencidos:vencidos,revisoesVencidas:revisoesVencidas,previa:previa,avaliar:avaliar,limpar:limpar,remover:remover,editar:editar,rotuloDias:rotuloDias,NOTAS:NOTAS};
 })();

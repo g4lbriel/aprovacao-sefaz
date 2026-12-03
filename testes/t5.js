@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {B,sleep,LOGICA,VF_OK,SIM_OK,txt:txt0,preparar,iniciar,passarVf,passarCartoes,passarSim}=require('./lib');
+const {B,sleep,LOGICA,VF_OK,SIM_OK,txt:txt0,preparar,iniciar,passarVf,passarCartoes,passarSim,abrirClassificador}=require('./lib');
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 (async()=>{
  const br=await chromium.launch();
@@ -33,7 +33,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   // dia 1: parte 1 do tópico, com um erro de V ou F e um de simulado
   await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');await iniciar(pg);
   const resp=VF_OK.slice();resp[0]='0'; // a primeira de propósito errada (o certo é V)
-  await passarVf(pg,resp,async i=>{if(i===0){await pg.waitForSelector('[data-cx]');await pg.click('[data-cx$=":banca"]');await pg.waitForSelector('[data-tq]');await pg.click('[data-tq$=":absoluta"]')}});
+  await passarVf(pg,resp,async i=>{if(i===0){await abrirClassificador(pg);await pg.click('[data-cx$=":banca"]');await pg.waitForSelector('[data-tq]');await pg.click('[data-tq$=":absoluta"]')}});
   await passarCartoes(pg);
   const simR=SIM_OK.slice();simR[0]=0; // primeira errada
   await passarSim(pg,simR,async i=>{if(i===0)ok(!!(await pg.$('[data-cx]')),'simulado: classificação do erro aparece')});

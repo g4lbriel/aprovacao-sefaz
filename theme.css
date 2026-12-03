@@ -311,3 +311,11 @@ mark.red-ant{background:var(--c-rose-s);color:var(--c-rose);padding:0 2px;border
 .node small.s-nucleo{color:var(--accent);border-color:rgba(217,165,72,.5);background:var(--accent-soft)}
 .node small.s-fora_do_foco{opacity:.75;border-style:dashed}
 .prio-why{margin-top:10px}
+/* Fluxo automático: itens opcionais discretos */
+details.opc>summary,.cmenu>summary{cursor:pointer;color:var(--muted);font-size:13px;list-style:none;padding:6px 0}
+details.opc>summary::-webkit-details-marker,.cmenu>summary::-webkit-details-marker{display:none}
+details.opc>summary::before,.cmenu>summary::before{content:'+ ';color:var(--muted)}
+details.opc[open]>summary::before,.cmenu[open]>summary::before{content:'- '}
+.cmenu{margin-top:10px;border-top:1px dashed var(--line);padding-top:4px}
+.ced{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+select.mover{max-width:100%;font-size:13px;min-height:36px;padding:4px 8px}
