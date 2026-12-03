@@ -280,10 +280,11 @@ function prioResumo(){
  if(!(window.PRIO&&PRIO.pronto()))return '';
  var ids=[];CONT.discs().forEach(function(d){d.t.forEach(function(t){ids.push(t[3])})});
  var r=PRIO.resumo(ids);if(!r.n)return '';
- var pd=PRIO.pontosPorDisciplina(),pts=pd.length?'<p class="src">Pontos por disciplina no edital de referência (Sefaz-BA 2022, banca FGV, 175 no total): '+pd.map(function(x){return esc(x.nome)+' '+x.pontos}).join(', ')+'.</p>':'';
+ var st=PRIO.semTopico(),pd=PRIO.pontosPorDisciplina(),pts=pd.length?'<p class="src">Pontos por disciplina no edital de referência (Sefaz-BA 2022, banca FGV, 175 no total): '+pd.map(function(x){return esc(x.nome)+' '+x.pontos}).join(', ')+'.</p>':'';
  return '<section class="card" id="prio-res"><div class="card-h"><div><p class="eyebrow">Plano por prioridade</p><h2 class="h2">O núcleo tem '+r.nucleo+' de '+r.n+(r.n===1?' tópico':' tópicos')+'</h2></div><span class="chip warn">Estimativa provisória</span></div>'+
   '<p>O sistema estuda primeiro o núcleo, os tópicos de maior peso que juntos concentram cerca de 80% do peso estimado. Depois consolida o núcleo e só então entram os complementares ('+r.complementar+'). '+(r.fora?'Fora do foco: '+r.fora+(r.fora===1?' tópico, que não entra sozinho na missão':' tópicos, que não entram sozinhos na missão')+'. ':'')+'Você não escolhe nada: a ordem sai do peso de cada tópico.</p>'+pts+
-  '<p class="src">'+esc(provisorioTxt()||'Peso estimado de cada tópico.')+' O peso vem dos pontos do edital e, quando houver, da frequência nas provas analisadas. Não é chance de cair.'+(r.semPeso?' '+r.semPeso+(r.semPeso===1?' tópico sem peso é tratado como médio.':' tópicos sem peso são tratados como médios.'):'')+'</p></section>'}
+  (st.length?'<p class="src">Nas provas analisadas, '+st.length+(st.length===1?' assunto do edital de referência tem questões e ainda não tem tópico':' assuntos do edital de referência têm questões e ainda não têm tópico')+' no catálogo, como '+st.slice(0,3).map(function(e){return esc(e.nome)+' ('+e.questoes+')'}).join(', ')+'. Eles não entram no plano até existirem como tópico.</p>':'')+
+  '<p class="src">'+esc(provisorioTxt()||'Peso estimado de cada tópico.')+' O peso vem dos pontos do edital e, quando houver, da frequência nas provas analisadas. Não é chance de cair, e o programa de 2022 não é garantia para 2026-2027.'+(r.semPeso?' '+r.semPeso+(r.semPeso===1?' tópico sem peso é tratado como médio.':' tópicos sem peso são tratados como médios.'):'')+'</p></section>'}
 function planejar(){
  var a=alvo();if(!a)return Promise.resolve(null);
  return janelasDe(a.tid).then(function(J){

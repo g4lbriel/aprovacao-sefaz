@@ -15,7 +15,8 @@ O arquivo é gerado por `node tools/gerar-prioridade.js [pasta com os frequencia
  "parametros": { "nucleo_alvo": 0.8, "cauda_fora": 0.05, "k_prior": 10 },
  "total_pontos": 175,
  "disciplinas": [ { "id", "nome", "itens", "peso_item", "pontos", "fonte", "no_catalogo" } ],
- "frequencia": { "arquivos": [], "provas_analisadas": 0, "questoes_classificadas": 0 },
+ "frequencia": { "arquivos": [], "provas_analisadas": [ { "arquivo", "provas", "questoes_classificadas", "fonte" } ] },
+ "sem_topico_no_catalogo": [ { "nome", "disciplina", "disciplina_edital", "questoes", "provas", "no_edital_2022", "fonte" } ],
  "topicos": { "<topico_id do catálogo>": { ... } }
 }
 ```
@@ -32,12 +33,18 @@ O arquivo é gerado por `node tools/gerar-prioridade.js [pasta com os frequencia
 
 1. Pontos da disciplina: fato do edital (`itens x peso_item`).
 2. Parte a priori de cada tópico dentro da disciplina: `prior = itens_do_topico / soma_dos_itens_dos_tópicos_da_disciplina_no_catálogo`. Os itens são os assuntos listados no Anexo I que o tópico cobre, contados à mão (estimativa, confiança baixa).
-3. Se houver frequência observada: `share = (K x prior + q) / (K + Q)`, em que `q` são as questões classificadas no tópico (campo `questoes` dos arquivos `docs/frequencia-*.json`, casando pelo `topico_id`), `Q` é a soma de `q` dos tópicos da mesma disciplina no catálogo e `K = 10` (o a priori vale como 10 questões observadas). Sem frequência, `share = prior`. Os `share` de uma disciplina somam 1.
+3. Frequência observada (arquivos `docs/frequencia-*.json`):
+   - `q` do tópico = questões das entradas com o `topico_id` dele. Entradas com a mesma chave (assunto + disciplina da prova) em dois arquivos contam uma vez (vale o maior valor, porque os escopos se sobrepõem); chaves diferentes somam (ex.: Gestão de projetos aparece como Informática e como Gestão Organizacional).
+   - `Q` da disciplina = soma de `q` dos tópicos dela no catálogo + questões de assuntos do edital que ainda NÃO têm tópico no catálogo (`topico_id` nulo, disciplina conhecida). Assunto cuja observação diz "fora do edital" ou "sem aderência ao edital" (ERP/SAP, IHC, IA, governo digital) e disciplinas que não são do cargo (economia, matemática financeira, contabilidade pública) ficam fora da conta.
+   - `share = (K x prior + q) / (K + Q)`, com `K = 10` (o a priori vale como 10 questões observadas). Sem frequência, `Q = 0` e `share = prior`. Os `share` dos tópicos do catálogo somam menos de 1 quando há questões sem tópico no catálogo: o resto são pontos que o plano não consegue agendar (`questoes_sem_topico_no_catalogo` na disciplina).
 4. `pontos_do_topico = pontos_da_disciplina x share`.
 5. `peso = 100 x pontos_do_topico / maior_pontos_entre_todos_os_tópicos`, com uma casa decimal.
-6. `confianca`: `baixa` sem frequência; `media` com `Q >= 30` na disciplina; `alta` com `Q >= 100` e pelo menos 8 provas analisadas.
+6. `confianca`: `baixa` com menos de 30 questões na disciplina; `media` a partir de 30. Nunca `alta`: só existe uma prova do cargo-alvo (Sefaz-BA TI 2022, FGV) e o resto é de outros cargos da Cesgranrio.
+7. Regra da prova do cargo-alvo: tópico que teve questão nela (tabela `NA_PROVA_ALVO` em `tools/gerar-prioridade.js`) nunca fica fora do foco; se a cauda o pegar, o gerador grava `forcar: "complementar"` e diz isso no `motivo`.
 
-Questões da frequência cujo `topico_id` é nulo (assunto que não tem tópico no catálogo) ficam fora do cálculo e aparecem só como aviso do gerador.
+`sem_topico_no_catalogo` no JSON lista os assuntos com questões que não têm tópico (nome, disciplina, questões, provas, `no_edital_2022`). O app só mostra os maiores no Edital; nenhum tópico é criado sozinho. Quem decidir criar um tópico novo precisa dar-lhe UUID fixo, acrescentá-lo em `TOP` no gerador e criar o conteúdo.
+
+O edital de 2022 (PMBOK 5, ITIL v4, COBIT 5) não pode ser assumido para 2026-2027: versões e blocos podem mudar.
 
 ## Núcleo, complementar e fora do foco
 
@@ -48,7 +55,7 @@ Calculado em `PRIO.classificar` a partir de `peso`:
 
 ## Como outros agentes atualizam quando chegarem mais provas
 
-1. Gere ou atualize `docs/frequencia-informatica.json` e `docs/frequencia-outras-disciplinas.json` (campos `topico_id`, `questoes`, `provas`, e no topo `provas_analisadas` e `total_questoes_classificadas`). Use sempre o `topico_id` do catálogo; sem ele, a contagem não entra no peso.
+1. Gere ou atualize `docs/frequencia-informatica.json` e `docs/frequencia-outras-disciplinas.json` (campos `topico_id`, `questoes`, `provas`, `disciplina`, `observacao`, e no topo `provas_analisadas` e `total_questoes_classificadas`). Use o `topico_id` do catálogo quando existir; sem ele, a contagem entra só como assunto sem tópico.
 2. Rode `node tools/gerar-prioridade.js` na raiz do repositório e revise o `git diff` de `prioridade.json` (confira quais tópicos mudaram de classe).
 3. Rode `PORT=4400 ./testes/rodar.sh t5 t11` e, se mudou a lista de tópicos ou o catálogo, a suíte inteira.
 4. Quando sair o edital de 2026: troque a tabela `DISC` e a contagem de itens `TOP` em `tools/gerar-prioridade.js` e ponha `provisorio: false` somente se os pontos vierem do edital novo.

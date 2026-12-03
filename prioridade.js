@@ -17,6 +17,7 @@ function normalizar(j){
  if(!j||typeof j!=='object'||!j.topicos||typeof j.topicos!=='object')return null;
  var p=j.parametros||{},a=num(p.nucleo_alvo),c=num(p.cauda_fora);
  var out={versao:j.versao||1,provisorio:j.provisorio!==false,atualizado_em:String(j.atualizado_em||''),referencia:j.referencia||{},disciplinas:Array.isArray(j.disciplinas)?j.disciplinas:[],
+  semTopico:Array.isArray(j.sem_topico_no_catalogo)?j.sem_topico_no_catalogo.filter(function(e){return e&&e.nome&&e.no_edital_2022&&num(e.questoes)>0}).map(function(e){return {nome:String(e.nome),disciplina:String(e.disciplina||''),questoes:+e.questoes}}).sort(function(a,b){return b.questoes-a.questoes}):[],
   parametros:{nucleo_alvo:(a!==null&&a>=0.3&&a<=0.99)?a:ALVO,cauda_fora:(c!==null&&c>=0&&c<=0.3)?c:CAUDA},topicos:{}};
  Object.keys(j.topicos).forEach(function(k){
   var t=j.topicos[k],pe=t&&num(t.peso);
@@ -81,6 +82,8 @@ function resumo(tids){
  tids.forEach(function(id){var i=info(id);r.n++;if(!i.conhecido)r.semPeso++;if(i.classe==='nucleo')r.nucleo++;else if(i.classe==='fora_do_foco')r.fora++;else r.complementar++});
  return r;
 }
+/* Assuntos com questões nas provas analisadas (e no edital de referência) que ainda não têm tópico no catálogo. Só informa; nada é criado sozinho. */
+function semTopico(){return D?D.semTopico.slice():[]}
 /* Fatos do edital de referência: pontos por disciplina. Só devolve o que está no arquivo. */
 function pontosPorDisciplina(){
  if(!D)return [];
@@ -147,6 +150,6 @@ function carregar(url){
  return CARREGANDO;
 }
 
-var API={ALVO:ALVO,CAUDA:CAUDA,CLASSES:CLASSES,ROTULO:ROTULO,normalizar:normalizar,classificar:classificar,configurar:configurar,limpar:limpar,pronto:pronto,dados:dados,info:info,resumo:resumo,pontosPorDisciplina:pontosPorDisciplina,escolher:escolher,carregar:carregar};
+var API={ALVO:ALVO,CAUDA:CAUDA,CLASSES:CLASSES,ROTULO:ROTULO,normalizar:normalizar,classificar:classificar,configurar:configurar,limpar:limpar,pronto:pronto,dados:dados,info:info,resumo:resumo,semTopico:semTopico,pontosPorDisciplina:pontosPorDisciplina,escolher:escolher,carregar:carregar};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else raiz.PRIO=API;
 })(typeof window!=='undefined'?window:globalThis);
