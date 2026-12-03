@@ -262,10 +262,28 @@ function topicosComTexto(){
 /* Planejador: o sistema decide o assunto de hoje. Cobertura: lê os tópicos em ordem, uma parte por dia. Quando tudo foi lido, consolidação: volta ao tópico mais fraco. */
 function alvo(){
  var l=topicosComTexto();if(!l.length)return null;
+ if(window.PRIO&&PRIO.pronto()){var pr=PRIO.escolher(l,S.cob,domTop);if(pr!==undefined)return pr}   // por prioridade (prioridade.js); sem prioridade carregada, vale a lógica abaixo
  for(var i=0;i<l.length;i++){var c=S.cob[l[i].tid];if(!c||!c.fim)return {tid:l[i].tid,nome:l[i].nome,disc:l[i].disc,fase:'cobertura',rodada:c?(c.rodada||0):0}}
  var pior=l.slice().sort(function(a,b){var da=domTop(a.tid),db=domTop(b.tid);if(da!==db)return da-db;return String((S.cob[a.tid]||{}).ult||'').localeCompare(String((S.cob[b.tid]||{}).ult||''))})[0];
  return {tid:pior.tid,nome:pior.nome,disc:pior.disc,fase:'consolidacao',rodada:((S.cob[pior.tid]||{}).rodada||0)+1,reinicia:true};
 }
+/* Prioridade (Pareto): textos e selos que explicam o plano. Só mostram fatos do edital de referência e contagens de tópicos, nunca chance de cair. */
+function faseRot(f){return {nucleo:'fase de núcleo',consolidacao:'fase de consolidação',complementar:'fase de complementares'}[f]||'fase de cobertura'}
+function provisorioTxt(){var d=window.PRIO&&PRIO.dados();return d&&d.provisorio?'Estimativa provisória (edital de 2022 como referência).':''}
+function porqueHtml(m,al){
+ var t=m?m.motivo:(al?al.motivo:'');if(!t)return '';
+ return '<p class="src prio-why">'+esc(t)+' '+esc(provisorioTxt())+'</p>'}
+function seloPrio(tid){
+ var i=window.PRIO&&PRIO.pronto()?PRIO.info(tid):null;if(!i)return '';
+ return '<small class="selo s-'+i.classe+'" title="'+esc(i.motivo||'')+'">'+i.rotulo+'</small>'}
+function prioResumo(){
+ if(!(window.PRIO&&PRIO.pronto()))return '';
+ var ids=[];CONT.discs().forEach(function(d){d.t.forEach(function(t){ids.push(t[3])})});
+ var r=PRIO.resumo(ids);if(!r.n)return '';
+ var pd=PRIO.pontosPorDisciplina(),pts=pd.length?'<p class="src">Pontos por disciplina no edital de referência (Sefaz-BA 2022, banca FGV, 175 no total): '+pd.map(function(x){return esc(x.nome)+' '+x.pontos}).join(', ')+'.</p>':'';
+ return '<section class="card" id="prio-res"><div class="card-h"><div><p class="eyebrow">Plano por prioridade</p><h2 class="h2">O núcleo tem '+r.nucleo+' de '+r.n+(r.n===1?' tópico':' tópicos')+'</h2></div><span class="chip warn">Estimativa provisória</span></div>'+
+  '<p>O sistema estuda primeiro o núcleo, os tópicos de maior peso que juntos concentram cerca de 80% do peso estimado. Depois consolida o núcleo e só então entram os complementares ('+r.complementar+'). '+(r.fora?'Fora do foco: '+r.fora+(r.fora===1?' tópico, que não entra sozinho na missão':' tópicos, que não entram sozinhos na missão')+'. ':'')+'Você não escolhe nada: a ordem sai do peso de cada tópico.</p>'+pts+
+  '<p class="src">'+esc(provisorioTxt()||'Peso estimado de cada tópico.')+' O peso vem dos pontos do edital e, quando houver, da frequência nas provas analisadas. Não é chance de cair.'+(r.semPeso?' '+r.semPeso+(r.semPeso===1?' tópico sem peso é tratado como médio.':' tópicos sem peso são tratados como médios.'):'')+'</p></section>'}
 function planejar(){
  var a=alvo();if(!a)return Promise.resolve(null);
  return janelasDe(a.tid).then(function(J){
@@ -273,7 +291,7 @@ function planejar(){
   var c=S.cob[a.tid];
   if(a.reinicia||!c)c=S.cob[a.tid]={j:0,fim:false,rodada:a.rodada};
   var j=Math.min(c.j||0,J.js.length-1);
-  return {tid:a.tid,tn:a.nome,dn:a.disc,fase:a.fase,rodada:c.rodada||0,j:j,n:J.js.length,mapa:null,vf:null,sim:null,cart:null,concluida:false};
+  return {tid:a.tid,tn:a.nome,dn:a.disc,fase:a.fase,motivo:a.motivo||'',rodada:c.rodada||0,j:j,n:J.js.length,mapa:null,vf:null,sim:null,cart:null,concluida:false};
  });
 }
 function evitarLista(tid){
@@ -445,10 +463,10 @@ function briefing(){
  var prep=mm?'<p class="src" id="m-msg" role="status">'+esc(mm)+'</p>':'';
  if(UI.mst&&!missPronta())prep+='<ul class="clean mst-l"><li>Mapa: '+esc(stt.mapa||'-')+'</li><li>Questões: '+esc(stt.q||'-')+'</li><li>Cartões: '+esc(stt.cart||'-')+'</li></ul>';
  var miolo='<div><ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button"'+(UI.mbusy?' disabled':'')+'>'+ic(S.done?'check':'play')+(UI.mbusy?'Preparando...':btn)+'</button>'+prep+'</div>';
- var cab=(!m&&!al)?'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Sem conteúdo</p><h2 class="brief-t">Nada para estudar ainda</h2><p class="brief-o">A missão do dia sai do texto dos seus arquivos. Envie um PDF, TXT ou MD em um tópico do Edital, ou carregue o conteúdo preparado.</p><div class="reg-a" style="margin-top:14px"><a class="btn primary" href="#disciplinas">Abrir o Edital</a></div></div>':'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">'+esc(dn)+'</p><h2 class="brief-t">'+esc(tn)+'</h2><p class="brief-o"><b>Hoje:</b> parte '+(jn+1)+(nn?' de '+nn:'')+' deste tópico, lida direto dos seus arquivos. O mapa, as questões e os cartões saem desse trecho, e cada um traz a fonte.</p><div class="brief-m"><span>'+ic('hour')+minutos()+' min</span><span>'+P.length+' fases</span></div></div>';
+ var cab=(!m&&!al)?'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Sem conteúdo</p><h2 class="brief-t">Nada para estudar ainda</h2><p class="brief-o">A missão do dia sai do texto dos seus arquivos. Envie um PDF, TXT ou MD em um tópico do Edital, ou carregue o conteúdo preparado.</p><div class="reg-a" style="margin-top:14px"><a class="btn primary" href="#disciplinas">Abrir o Edital</a></div></div>':'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">'+esc(dn)+'</p><h2 class="brief-t">'+esc(tn)+'</h2><p class="brief-o"><b>Hoje:</b> parte '+(jn+1)+(nn?' de '+nn:'')+' deste tópico, lida direto dos seus arquivos. O mapa, as questões e os cartões saem desse trecho, e cada um traz a fonte.</p>'+porqueHtml(m,al)+'<div class="brief-m"><span>'+ic('hour')+minutos()+' min</span><span>'+P.length+' fases</span></div></div>';
  if(!m&&!al)miolo='';
  return '<div class="page">'+
- '<header class="page-head"><div><p class="eyebrow">'+dt+' · fase de '+(fase==='consolidacao'?'consolidação':'cobertura')+'</p><h1 class="h1">Missão de hoje</h1></div><span class="chip rank">'+pt.n+' · '+S.xp+' XP</span></header>'+
+ '<header class="page-head"><div><p class="eyebrow">'+dt+' · '+faseRot(fase)+'</p><h1 class="h1">Missão de hoje</h1></div><span class="chip rank">'+pt.n+' · '+S.xp+' XP</span></header>'+
  '<section class="card brief">'+cab+miolo+'</section>'+
  '<section class="grid cols-2"><div class="card"><div class="card-h"><h2 class="h2">Patente</h2></div><p><b>'+pt.n+'</b>'+(pt.next?' · faltam <b class="num">'+pt.falta+' XP</b> para '+pt.next:'')+'</p><div class="bar" style="margin-top:10px"><i style="width:'+pt.pct+'%"></i></div><p class="src" style="margin-top:10px">XP vem das suas respostas. A patente nunca desce.</p></div>'+
  '<div class="card"><div class="card-h"><h2 class="h2">Edital dominado</h2></div><div style="display:flex;gap:18px;align-items:center">'+ring(conq,112,11,'Edital dominado')+'<p style="font-size:14px">'+(rt.visto?'<b>'+rt.dom+'</b> de '+rt.n+' tópicos dominados. Revisados: <b>'+rt.rev+'</b>. Só estudados: <b>'+rt.est+'</b>.':'Nenhum tópico com registro ainda. O painel mostra um traço até você concluir uma missão.')+'</p></div></div></section>'+
@@ -713,10 +731,10 @@ function edital(){
  var regs=CONT.discs().map(function(x,ri){
   var rs=CONT.resumoDisc(x.id),nc=SRS.todos().filter(function(c){return c.disciplina===x.n}).length;
   var nodes=x.t.map(function(t){var ds_=domTop(t[3]),st=['off','est','rev','on'][ds_],nf=CONT.arquivosDe(t[3]).length,sel=S.topSel===t[3];
-   return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+rotuloTop(t[3],ds_)+(nf?' · '+nf+(nf===1?' arquivo':' arquivos'):'')+'</span></div></button>'}).join('');
+   return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+rotuloTop(t[3],ds_)+(nf?' · '+nf+(nf===1?' arquivo':' arquivos'):'')+'</span>'+seloPrio(t[3])+'</div></button>'}).join('');
   return '<section class="card region d'+(ri%6)+'"><div class="reg-h">'+ring(pctDisc(x),68,7,x.n)+'<div class="grow"><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+x.q+' na prova · '+x.t.length+(x.t.length===1?' tópico':' tópicos')+'</span></div></div><div class="nodes">'+nodes+(x.t.length?'':'<p class="muted" style="grid-column:1/-1">Nenhum tópico ainda.</p>')+'</div><div class="reg-a"><button class="btn" type="button" data-novo-top="'+x.id+'">'+ic('plus')+'Novo tópico</button><button class="btn ghost" type="button" data-rem-disc="'+x.id+'">Remover disciplina</button></div><p class="src">Conteúdo enviado: '+rs.arquivos+(rs.arquivos===1?' arquivo':' arquivos')+', '+rs.trechos+(rs.trechos===1?' trecho de texto':' trechos de texto')+', '+nc+(nc===1?' cartão':' cartões')+'. Nenhuma pergunta aparece em dois modos.</p></section>'}).join('');
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende pelo que você registra. Azul: estudado, com todas as partes do tópico lidas nas missões. Violeta: revisado, com um cartão lembrado depois de aprendido. Verde: dominado, com questão acertada depois de revisar. Apagado: sem registro. Toque em um tópico para enviar e ver os arquivos.</p>'+
- prepGlobal()+(regs||'<section class="card"><p class="muted">Nenhuma disciplina cadastrada. Toque em Nova disciplina.</p></section>')+painelTopico()+mapaCard()+'</div>'}
+ prioResumo()+prepGlobal()+(regs||'<section class="card"><p class="muted">Nenhuma disciplina cadastrada. Toque em Nova disciplina.</p></section>')+painelTopico()+mapaCard()+'</div>'}
 
 var UI={mbusy:false,mmsg:'',mst:null,modal:null,erro:'',msg:{},gmsg:{},gbusy:'',prepMsg:'',prepBusy:false};
 function painelTopico(){
@@ -932,5 +950,5 @@ DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
  lastSaved=mudou?'':JSON.stringify(snapshot());
  if(migrado||mudou){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
  return SYNC.iniciar();
-}).then(function(){return SRS.iniciar([])}).then(function(){return SRS.remover(DEMO_CARDS)}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){render(false);if(route()==='disciplinas')prepCarregar();if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar()});
+}).then(function(){return SRS.iniciar([])}).then(function(){return SRS.remover(DEMO_CARDS)}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){return window.PRIO?PRIO.carregar():null}).catch(function(){}).then(function(){render(false);if(route()==='disciplinas')prepCarregar();if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar()});
 })();
