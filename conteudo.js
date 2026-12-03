@@ -4,6 +4,8 @@
 var D={},T={},A={};            // id -> registro
 var TAM_MAX=50*1024*1024,TEXTO_MAX=3000000,TRECHO=2500;
 var TIPOS={pdf:1,txt:1,md:1};
+// Grupo fixo para arquivos que o sistema ainda não soube classificar (criado só quando precisa, escondido enquanto vazio).
+var SEM_D='00000000-0000-4000-8000-0000000005e1',SEM_T='00000000-0000-4000-8000-0000000005e2';
 var pdfjs=null;
 var SEMENTE=[
   ['76c0d034-8003-45da-82b7-14d6e4f193fc','Informática',46,20,[
@@ -63,7 +65,7 @@ function porOrdem(a,b){return (a.ordem||0)-(b.ordem||0)||String(a.nome).localeCo
 function topicosDe(did){return ativos(T).filter(function(t){return t.disciplina_id===did}).sort(porOrdem)}
 function arquivosDe(tid){return ativos(A).filter(function(a){return a.topico_id===tid}).sort(function(a,b){return String(a.criado).localeCompare(String(b.criado))})}
 function discs(){
- return ativos(D).sort(porOrdem).map(function(d){
+ return ativos(D).filter(function(d){return d.id!==SEM_D||arquivosDe(SEM_T).length}).sort(porOrdem).map(function(d){
   var ts=topicosDe(d.id);
   return {id:d.id,n:d.nome,p:d.progresso,questoes:d.questoes,q:d.questoes?d.questoes+' questões':'sem número de questões',t:ts.map(function(t){return [t.nome,t.progresso,t.situacao,t.id]})};
  });
@@ -109,6 +111,24 @@ function removerDisciplina(id){
  var d=D[id];if(!d)return Promise.resolve();
  var ts=topicosDe(id);d.removido=true;
  return ts.reduce(function(p,t){return p.then(function(){return removerTopico(t.id)})},Promise.resolve()).then(function(){return col('disciplinas').put(d)}).then(function(){return enviarEventos([['disciplina_salva',pDisc(d,true)]])});
+}
+
+
+/* ---- Grupo "Sem tópico" e movimentação de arquivos ---- */
+function semTopico(){
+ var d=D[SEM_D],t=T[SEM_T],ev=[],ps=[];
+ if(!d||d.removido){d=D[SEM_D]=Object.assign(d||{id:SEM_D,nome:'Arquivos sem tópico',progresso:0,questoes:null,ordem:9999},{removido:false});ps.push(col('disciplinas').put(d));ev.push(['disciplina_salva',pDisc(d)])}
+ if(!t||t.removido){t=T[SEM_T]=Object.assign(t||{id:SEM_T,disciplina_id:SEM_D,nome:'Sem tópico',progresso:0,situacao:'Não iniciado',ordem:0},{removido:false});ps.push(col('topicos').put(t));ev.push(['topico_salvo',pTop(t)])}
+ return Promise.all(ps).then(function(){return ev.length?enviarEventos(ev):0}).then(function(){return t});
+}
+function jaEnviado(nome,tam){return ativos(A).filter(function(a){return a.nome===nome&&a.tamanho===tam})[0]||null}
+function arquivo(id){return A[id]&&!A[id].removido?A[id]:null}
+// Campos só locais (estado da classificação automática); não vão para o servidor.
+function atualizarArquivo(id,campos){var a=A[id];if(!a)return Promise.resolve(null);Object.keys(campos).forEach(function(k){a[k]=campos[k]});return col('arquivos').put(a).then(function(){return a})}
+function moverArquivo(id,tid,como){
+ var a=arquivo(id);if(!a||!topico(tid))return Promise.resolve(false);
+ a.topico_id=tid;a.classif=como||'manual';
+ return col('arquivos').put(a).then(function(){return enviarEventos([['arquivo_salvo',pArq(a)]])}).then(function(){return true});
 }
 
 /* ---- Extração de texto ---- */
@@ -170,8 +190,19 @@ function lerPdf(file,cb){
  });
 }
 
+function hashTexto(trechos){
+ var t=trechos.map(function(x){return x.texto}).join('\n');
+ if(!t)return Promise.resolve(null);
+ if(window.crypto&&crypto.subtle&&window.TextEncoder){
+  return crypto.subtle.digest('SHA-1',new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')},function(){return simples(t)});
+ }
+ return Promise.resolve(simples(t));
+}
+function simples(t){var h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return 's'+(h>>>0).toString(16)+':'+t.length}
+
 /* ---- Importação ---- */
-function importar(file,tid,cb){
+function importar(file,tid,cb,opts){
+ opts=opts||{};
  var tipo=ext(file.name);
  if(!tipo)return Promise.reject(new Error(file.name+': formato não aceito. Use PDF, TXT ou MD.'));
  if(!topico(tid))return Promise.reject(new Error('Escolha um tópico.'));
@@ -182,10 +213,15 @@ function importar(file,tid,cb){
  A[a.id]=a;
  function desfaz(){delete A[a.id];return col('blobs').del(a.id)}
  return col('blobs').put({id:a.id,blob:file}).then(function(){return tipo==='pdf'?lerPdf(file,cb):lerTexto(file)}).then(function(res){
+  return hashTexto(res.trechos).then(function(h){
+  var dup=h&&ativos(A).filter(function(x){return x.id!==a.id&&x.hash===h})[0];
+  if(dup)throw new Error('já enviado, mesmo conteúdo de "'+dup.nome+'"');
+  a.hash=h;if(opts.classif)a.classif=opts.classif;
   a.paginas=res.paginas;a.total_trechos=res.trechos.length;a.sem_texto=!res.trechos.length;a.status=a.sem_texto?'sem_texto':'ok';
   var regs=res.trechos.map(function(t){return {id:a.id+':'+t.n,arquivo_id:a.id,n:t.n,pagina:t.pagina,texto:t.texto}});
   var ev=[['arquivo_salvo',pArq(a)]].concat(res.trechos.map(function(t){return ['arquivo_trecho',{arquivo_id:a.id,n:t.n,pagina:t.pagina,texto:t.texto}]}));
-  return col('trechos').putVarios(regs).then(function(){return col('arquivos').put(a)}).then(function(){return enviarEventos(ev)}).then(function(){return a});
+  return col('trechos').putVarios(regs).then(function(){return col('arquivos').put(a)}).then(function(){return enviarEventos(ev)}).then(function(){if(window.AUTO&&AUTO.arquivoPronto&&!opts.classif)AUTO.arquivoPronto(a);return a});
+  });
  }).catch(function(e){
   var msg=e&&e.name==='PasswordException'?'protegido por senha':(e&&e.name==='InvalidPDFException'?'PDF inválido ou corrompido':(e&&e.message)||'falha na leitura');
   return desfaz().then(function(){throw new Error(file.name+': '+msg+'.')});
@@ -224,5 +260,5 @@ function pendentesEnvio(){return ativos(A).filter(function(a){return !a.enviado&
 
 window.CONT={iniciar:iniciar,discs:discs,disciplina:disciplina,topico:topico,topicosDe:topicosDe,arquivosDe:arquivosDe,resumoDisc:resumoDisc,trechosDe:trechosDe,
  addDisciplina:addDisciplina,addTopico:addTopico,removerArquivo:removerArquivo,removerTopico:removerTopico,removerDisciplina:removerDisciplina,
- importar:importar,enviarPendentes:enviarPendentes,pendentesEnvio:pendentesEnvio,dividir:dividir,ext:ext};
+ importar:importar,semTopico:semTopico,moverArquivo:moverArquivo,atualizarArquivo:atualizarArquivo,arquivo:arquivo,jaEnviado:jaEnviado,SEM_TOPICO:SEM_T,SEM_DISC:SEM_D,enviarPendentes:enviarPendentes,pendentesEnvio:pendentesEnvio,dividir:dividir,ext:ext};
 })();
