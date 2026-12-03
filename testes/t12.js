@@ -56,6 +56,7 @@ const iaCfg=(k,v)=>fetch(B+'/__'+k+'?'+v);
 
   // 2. a missão fica pronta sozinha e um toque em Iniciar basta
   await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');
+  await esperarAuto(pg,60000);   // se chegou um tópico de prioridade maior, o segundo plano refaz a missão antes do toque
   const pronta=await pg.evaluate(()=>DB.get('estado').then(e=>!!(e.miss&&e.miss.mapa&&e.miss.vf&&e.miss.vf.length&&e.miss.sim&&e.miss.sim.length)));
   ok(pronta,'a missão do dia foi preparada em segundo plano, antes de qualquer toque');
   ok(/Iniciar missão/.test(await txt('#start'))&&!/Preparar/.test(await txt('.brief')),'o Início só mostra Iniciar missão');

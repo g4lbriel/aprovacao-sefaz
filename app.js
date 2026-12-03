@@ -336,10 +336,16 @@ function preencherMissao(m,mostrar){
 function rerenderSeguro(){if(UI.modal)return;var r=route();if(r==='inicio'||r==='disciplinas')render(true)}
 /* Prepara a missão de hoje. Sem argumento (ou com auto:false) é o toque em Iniciar: mostra o progresso e entra sozinho no mapa quando ficar pronta.
    Com auto:true roda em segundo plano, em silêncio. */
+// Chegou texto de um tópico de prioridade maior antes de a missão do dia começar: a missão preparada é descartada e o planejador escolhe de novo.
+function reavaliarMissao(){
+ var m=S.miss;if(!m||S.started||m.concluida||UI.mprom||S.done)return;
+ var a=alvo();if(a&&a.tid!==m.tid){S.miss=null;S.recall=false;if(window.AUTO)AUTO.tick(300)}
+}
 function prepararMissao(op){
  op=op||{};var auto=!!op.auto;
  if(!auto){UI.entrar=true;UI.mmsg=''}
  if(S.done)return Promise.resolve();
+ reavaliarMissao();
  if(missPronta()){if(UI.entrar&&!auto)entrarMissao();return Promise.resolve()}
  if(UI.mprom){if(!auto)render(true);return UI.mprom}
  UI.mprom=garantirIA().then(function(){
@@ -490,6 +496,7 @@ var RANKS=[['Aspirante',0],['Analista',500],['Agente',1500],['Agente pleno',3000
 function patente(){var i=0;for(var k=0;k<RANKS.length;k++){if(S.xp>=RANKS[k][1])i=k}var nx=RANKS[i+1];return {n:RANKS[i][0],next:nx?nx[0]:null,pct:nx?Math.round((S.xp-RANKS[i][1])/(nx[1]-RANKS[i][1])*100):100,falta:nx?nx[1]-S.xp:0}}
 function briefing(){
  var rv=SRS.revisoesVencidas(),dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),pt=patente();
+ reavaliarMissao();
  var P=passos(),inprog=S.started&&!S.done;
  var m=S.miss,al=m?null:alvo();
  if(al){var jk=al.tid+sigTopico(al.tid);if(!JANp[jk]){JANp[jk]=1;janelasDe(al.tid).then(function(){missRender()})}}

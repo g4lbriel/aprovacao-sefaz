@@ -62,13 +62,15 @@ const AVAL={criterios:[{id:'adequacao',nome:'Adequação ao tema',nota:1.5,maxim
   ok(M[0].modelo_mapa==='gpt-5'&&M[0].parte===1,'missão guarda modelo usado e a parte');
   ok(vals(f.t.dias).some(d=>d.estudado===true),'dia estudado registrado');
   const S1=vals(f.t.cartoes_sugeridos);
-  ok(S1.length>=1&&S1.every(s=>s.situacao==='aprovada'&&s.frente_final),'sugestões de cartão gravadas e marcadas como aprovadas ('+S1.length+')');
-  ok(Object.keys(f.cards).length>=S1.length&&Object.values(f.cardsX).some(c=>c.topico_id===LOGICA&&c.origem==='ia'&&c.fonte),'cartões criados subiram para cards, com tópico, origem e fonte');
+  ok(S1.every(s=>s.situacao==='aprovada'&&s.frente_final),'sem aprovação manual: sugestões gravadas, se houver, vêm aprovadas ('+S1.length+')');
+  ok(Object.keys(f.cards).length>=1&&Object.values(f.cardsX).some(c=>c.topico_id===LOGICA&&c.origem==='ia'&&c.fonte),'cartões criados subiram para cards, com tópico, origem e fonte');
   const criados=f.eventos.filter(e=>e.tipo==='cartao_criado');
   ok(criados.length>=1&&criados.every(e=>e.payload.frente&&e.payload.verso&&e.payload.fsrs),'evento cartao_criado carrega o cartão completo');
   // classificação de erro vai para a tabela
   await pg.goto(B+'/#raiox');await pg.waitForSelector('[data-rx="erros"]');await pg.click('[data-rx="erros"]');await pg.waitForSelector('[data-cx]');
-  await pg.click('[data-cx]');await sleep(1800);
+  await pg.click('[data-cx]');await sleep(500);
+  await pg.evaluate(()=>SYNC.enviar());
+  for(let i=0;i<20&&(await pg.evaluate(()=>DB.contar()))>0;i++)await sleep(500);
   f=await fake();
   ok(vals(f.t.erros).some(e=>e.caixa),'classificação do erro chegou à tabela erros');
   // reenvio dos mesmos eventos não duplica

@@ -2,7 +2,7 @@
 // Proposta, rascunho, envio, nota em 5 critérios, regras de zero, "Ver como esta redação pode melhorar" (viável e texto fraco),
 // contrato dos eventos, espaçamento por dia (pg.clock) e a fase de redação dentro da missão.
 const {chromium}=require('playwright');
-const {B,sleep,TOK,SIM_OK,VF_OK,preparar,iniciar,passarVf,passarCartoes}=require('./lib');
+const {B,sleep,TOK,SIM_OK,VF_OK,preparar,iniciar,passarVf,passarCartoes,esperarAuto}=require('./lib');
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 const TOPICO='51d78806-61c6-44a1-9710-292568b53077';
 const PAR=i=>'Parágrafo '+i+' do meu texto sobre transparência pública, com argumentos e exemplos concretos para sustentar a tese defendida, que ocupa várias linhas.';
@@ -63,6 +63,7 @@ const fases=pg=>pg.$$eval('.fase',e=>e.length);
   ok(/Treinar uma redação extra/.test(c)&&/Modelo provisório|provisório/i.test(c)&&!/técnica/i.test(c),'fora do plano: botão de redação extra, aviso de provisório, nada de técnica');
   ok(/parte do conteúdo dos seus arquivos \(Governança de TI\)/.test(c),'diz que o tema parte dos arquivos do tópico');
   // ---- proposta
+  await esperarAuto(pg);   // o segundo plano (cartões, missão) não pode ser a última chamada à IA
   await pg.click('#red-gerar');await pg.waitForSelector('#red-texto',{timeout:30000});
   const u=(await ia()).ultimo.messages[1].content;
   ok(/TRECHOS \(base do tema\)/.test(u)&&/Governança de TI/.test(u),'o pedido ao servidor leva trechos do tópico dos arquivos');
