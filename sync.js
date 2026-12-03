@@ -40,7 +40,11 @@ function enviar(){
   });
  }).then(function(r){
   S.online=true;S.erro='';espera=0;if(!(r&&r.vazio))S.ultimo=new Date();
-  S.enviando=false;return DB.contar().then(function(n){S.fila=n;notificar();if(r&&r.mais)return enviar()});
+  S.enviando=false;return DB.contar().then(function(n){
+   S.fila=n;notificar();
+   if(r&&r.mais)return enviar();
+   if(n===0&&window.CONT)return CONT.enviarPendentes().then(function(){notificar()},function(){S.erro=navigator.onLine?'falha':'';espera=Math.min(espera?espera*2:5000,300000);agendar(espera);notificar()});
+  });
  }).catch(function(e){
   S.enviando=false;
   if(S.erro!=='nao_autorizado')S.erro=navigator.onLine?'falha':'';
@@ -52,17 +56,18 @@ function enviar(){
 }
 function agendar(ms){clearTimeout(timer);timer=setTimeout(enviar,ms)}
 
+function acordar(){agendar(400)}
 function registrar(tipo,payload){return DB.enfileirar(tipo,payload).then(function(){agendar(400)})}
 function estadoMudou(){marcarEstado();agendar(1500)}
 
 window.addEventListener('online',function(){S.online=true;espera=0;notificar();agendar(300)});
 window.addEventListener('offline',function(){S.online=false;notificar()});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')agendar(500)});
-setInterval(function(){if(S.fila>0||S.sujo)enviar()},60000);
+setInterval(function(){if(S.fila>0||S.sujo||(window.CONT&&CONT.pendentesEnvio()))enviar()},60000);
 
-window.SYNC={estado:S,onMudou:onMudou,registrar:registrar,estadoMudou:estadoMudou,enviar:enviar,
+window.SYNC={acordar:acordar,estado:S,onMudou:onMudou,registrar:registrar,estadoMudou:estadoMudou,enviar:enviar,
  iniciar:function(){
   DB.onFila(function(n){S.fila=n;notificar()});
-  return DB.pronto.then(function(){return Promise.all([DB.contar(),DB.get('estado_sujo')])}).then(function(a){S.fila=a[0];S.sujo=!!a[1];notificar();if(S.fila||S.sujo)agendar(800)});
+  return DB.pronto.then(function(){return Promise.all([DB.contar(),DB.get('estado_sujo')])}).then(function(a){S.fila=a[0];S.sujo=!!a[1];notificar();if(S.fila||S.sujo||(window.CONT&&CONT.pendentesEnvio()))agendar(800)});
  }};
 })();

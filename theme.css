@@ -164,3 +164,18 @@ p,li,.stmt,.detail,.calc,.fb p,.opt span,.flip .q,.flip .a,.src,.mst,.pn-n,.mt t
 .sym svg .msgc{fill:var(--bg);stroke:var(--muted);stroke-width:1.6}
 .sym b{display:block;font-size:14px}
 .sym span{font-size:13.5px;color:var(--muted);text-align:justify}
+
+/* Catálogo, arquivos e diálogo */
+button.node{width:100%;text-align:left;color:inherit;font:inherit;min-height:56px}
+button.node.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.reg-a{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.reg-h .grow{flex:1;min-width:0}
+.row.arq{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row.arq .grow{flex:1;min-width:180px}
+.row.arq b{overflow-wrap:anywhere}
+.texto-ver{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.err{color:var(--warn);font-size:14px;font-weight:600}
+.dlg{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--r);padding:20px;width:min(440px,calc(100vw - 32px))}
+.dlg::backdrop{background:rgba(0,0,0,.6)}
+.dlg form{display:flex;flex-direction:column;gap:14px}
+.dlg-a{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}

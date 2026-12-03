@@ -1,7 +1,7 @@
 /* Banco local (IndexedDB) e fila de eventos. Tudo que o app grava passa por aqui. */
 (function(){
 'use strict';
-var NOME='aprovacao-sefaz',VERSAO=2,db=null,mem={},memCards={};
+var NOME='aprovacao-sefaz',VERSAO=3,db=null,mem={},memCards={},memCol={};
 var ST={persistente:null,idb:true};
 
 function uuid(){
@@ -20,6 +20,8 @@ function abrir(){
    if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');
    if(!d.objectStoreNames.contains('fila')){var f=d.createObjectStore('fila',{keyPath:'id'});f.createIndex('ts','ts')}
    if(!d.objectStoreNames.contains('cards')){var c=d.createObjectStore('cards',{keyPath:'id'});c.createIndex('due','due')}
+   ['disciplinas','topicos','arquivos','blobs'].forEach(function(n){if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});
+   if(!d.objectStoreNames.contains('trechos')){var t=d.createObjectStore('trechos',{keyPath:'id'});t.createIndex('arquivo_id','arquivo_id')}
   };
   rq.onsuccess=function(){db=rq.result;db.onversionchange=function(){db.close()};ok(db)};
   rq.onerror=function(){ST.idb=false;ok(null)};
@@ -55,10 +57,15 @@ function contar(){
  if(!db)return Promise.resolve(filaMem.length);
  return new Promise(function(ok,err){var r=db.transaction('fila').objectStore('fila').count();r.onsuccess=function(){ok(r.result)};r.onerror=function(){err(r.error)}});
 }
-function enfileirar(tipo,payload){
- var e={id:uuid(),tipo:tipo,payload:payload||{},ts:new Date().toISOString(),tentativas:0};
- var p=db?tx('fila','readwrite',function(s){s.put(e)}):(filaMem.push(e),Promise.resolve());
- return p.then(function(){avisar();return e});
+var ultimoTs=0;
+// Cada evento ganha um instante maior que o anterior, para a ordem de envio ser a ordem de criação.
+function proximoTs(){var t=Math.max(Date.now(),ultimoTs+1);ultimoTs=t;return new Date(t).toISOString()}
+function novoEvento(tipo,payload){return {id:uuid(),tipo:tipo,payload:payload||{},ts:proximoTs(),tentativas:0}}
+function enfileirar(tipo,payload){return enfileirarLote([[tipo,payload]]).then(function(l){return l[0]})}
+function enfileirarLote(itens){
+ var es=itens.map(function(i){return novoEvento(i[0],i[1])});
+ var p=db?tx('fila','readwrite',function(s){es.forEach(function(e){s.put(e)})}):(es.forEach(function(e){filaMem.push(e)}),Promise.resolve());
+ return p.then(function(){avisar();return es});
 }
 function lote(max){
  if(!db)return Promise.resolve(filaMem.slice(0,max));
@@ -72,6 +79,38 @@ function remover(ids){
  if(!ids.length)return Promise.resolve();
  if(!db){filaMem=filaMem.filter(function(e){return ids.indexOf(e.id)<0});avisar();return Promise.resolve()}
  return tx('fila','readwrite',function(s){ids.forEach(function(i){s.delete(i)})}).then(avisar);
+}
+
+/* ---- Coleções genéricas (catálogo, arquivos, trechos, blobs) ---- */
+function col(nome){
+ var m=function(){return memCol[nome]||(memCol[nome]={})};
+ return {
+  todos:function(){
+   if(!db)return Promise.resolve(Object.keys(m()).map(function(k){return m()[k]}));
+   return new Promise(function(ok,err){var r=db.transaction(nome).objectStore(nome).getAll();r.onsuccess=function(){ok(r.result)};r.onerror=function(){err(r.error)}});
+  },
+  get:function(id){
+   if(!db)return Promise.resolve(m()[id]);
+   return new Promise(function(ok,err){var r=db.transaction(nome).objectStore(nome).get(id);r.onsuccess=function(){ok(r.result)};r.onerror=function(){err(r.error)}});
+  },
+  porIndice:function(idx,valor){
+   if(!db)return Promise.resolve(Object.keys(m()).map(function(k){return m()[k]}).filter(function(x){return x[idx]===valor}));
+   return new Promise(function(ok,err){var r=db.transaction(nome).objectStore(nome).index(idx).getAll(valor);r.onsuccess=function(){ok(r.result)};r.onerror=function(){err(r.error)}});
+  },
+  put:function(v){return this.putVarios([v])},
+  putVarios:function(vs){
+   if(!db){vs.forEach(function(v){m()[v.id]=v});return Promise.resolve()}
+   return tx(nome,'readwrite',function(s){vs.forEach(function(v){s.put(v)})});
+  },
+  del:function(id){
+   if(!db){delete m()[id];return Promise.resolve()}
+   return tx(nome,'readwrite',function(s){s.delete(id)});
+  },
+  limpar:function(){
+   if(!db){memCol[nome]={};return Promise.resolve()}
+   return tx(nome,'readwrite',function(s){s.clear()});
+  }
+ };
 }
 
 /* ---- Cartões (agendamento FSRS) ---- */
@@ -112,7 +151,7 @@ function dispositivo(){
 window.DB={
  pronto:null,estado:ST,uuid:uuid,get:get,set:set,del:del,
  enfileirar:enfileirar,lote:lote,remover:remover,contar:contar,onFila:onFila,
- cards:cards,persistencia:persistencia,uso:uso,dispositivo:dispositivo
+ cards:cards,col:col,enfileirarLote:enfileirarLote,persistencia:persistencia,uso:uso,dispositivo:dispositivo
 };
 window.DB.pronto=abrir().then(function(){return persistencia()}).then(function(){return contar()});
 })();

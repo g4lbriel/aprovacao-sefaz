@@ -20,6 +20,44 @@ function cartaoDoEvento(l) {
   return { p_id: String(c.id).toLowerCase(), p_disciplina: disciplina, p_topico: texto(c.topico, 200), p_frente: frente, p_verso: verso, p_fsrs: f, p_ts: l.ocorrido_em };
 }
 
+const INT = (v, min, max, pad) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) && n >= min && n <= max ? n : pad; };
+const ID = (v) => (typeof v === 'string' && UUID.test(v) ? v.toLowerCase() : null);
+
+// Eventos do catálogo viram linhas das tabelas. Dentro do lote vale o evento mais recente de cada id.
+function entidades(linhas) {
+  const disc = new Map(), top = new Map(), arq = new Map(), tre = new Map(), env = new Map();
+  for (const l of linhas) {
+    const p = l.payload || {};
+    const rem = p.removido === true ? l.ocorrido_em : null;
+    if (l.tipo === 'disciplina_salva') {
+      const id = ID(p.id), nome = texto(p.nome, 200);
+      if (id && nome) disc.set(id, { id, nome, questoes: INT(p.questoes, 0, 1000, null), ordem: INT(p.ordem, 0, 100000, 0), progresso: INT(p.progresso, 0, 100, 0), removido_em: rem, atualizado_em: l.ocorrido_em });
+    } else if (l.tipo === 'topico_salvo') {
+      const id = ID(p.id), did = ID(p.disciplina_id), nome = texto(p.nome, 200);
+      if (id && did && nome) top.set(id, { id, disciplina_id: did, nome, ordem: INT(p.ordem, 0, 100000, 0), progresso: INT(p.progresso, 0, 100, 0), situacao: texto(p.situacao, 40) || 'Não iniciado', removido_em: rem, atualizado_em: l.ocorrido_em });
+    } else if (l.tipo === 'arquivo_salvo') {
+      const id = ID(p.id), tid = ID(p.topico_id), nome = texto(p.nome, 300);
+      if (id && tid && nome && ['pdf', 'txt', 'md'].includes(p.tipo)) arq.set(id, { id, topico_id: tid, nome, tipo: p.tipo, tamanho: INT(p.tamanho, 0, 1e10, 0), paginas: INT(p.paginas, 0, 100000, null), total_trechos: INT(p.total_trechos, 0, 1e6, 0), sem_texto: p.sem_texto === true, removido_em: rem, atualizado_em: l.ocorrido_em });
+    } else if (l.tipo === 'arquivo_trecho') {
+      const aid = ID(p.arquivo_id), n = INT(p.n, 0, 1e6, null), t = texto(p.texto, 12000);
+      if (aid && n !== null && t) tre.set(aid + ':' + n, { arquivo_id: aid, n, pagina: INT(p.pagina, 0, 100000, null), texto: t });
+    } else if (l.tipo === 'arquivo_enviado') {
+      const id = ID(p.id), c = texto(p.caminho, 400);
+      if (id && c && c.startsWith(id + '/')) env.set(id, { caminho: c, enviado_em: l.ocorrido_em });
+    }
+  }
+  return { disc: [...disc.values()], top: [...top.values()], arq: [...arq.values()], tre: [...tre.values()], env };
+}
+
+async function gravarEntidades(e) {
+  const up = (tab, rows) => rows.length ? rest(tab + '?on_conflict=id', { body: rows, prefer: 'resolution=merge-duplicates,return=minimal' }) : null;
+  await up('disciplinas', e.disc);
+  await up('topicos', e.top);
+  await up('arquivos', e.arq);
+  if (e.tre.length) await rest('trechos?on_conflict=arquivo_id,n', { body: e.tre, prefer: 'resolution=ignore-duplicates,return=minimal' });
+  for (const [id, v] of e.env) await rest('arquivos?id=eq.' + id, { method: 'PATCH', body: v, prefer: 'return=minimal' });
+}
+
 function dataValida(v) {
   const t = Date.parse(v);
   return Number.isFinite(t) ? new Date(t).toISOString() : null;
@@ -57,6 +95,7 @@ module.exports = async function handler(req, res) {
     if (linhas.length) {
       await rest('eventos?on_conflict=id', { body: linhas, prefer: 'resolution=ignore-duplicates,return=minimal' });
     }
+    await gravarEntidades(entidades(linhas));
     // Agendamento FSRS: o último avaliado de cada cartão vence (a função SQL ainda confere a data).
     const porCartao = new Map();
     for (const l of linhas) {

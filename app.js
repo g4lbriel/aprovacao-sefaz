@@ -17,7 +17,8 @@ var IC={
  check:'<path d="M5 12l5 5 9-10"/>',
  play:'<path d="M7 5l12 7-12 7z"/>',
  upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
- hour:'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>'
+ hour:'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>'
 };
 function ic(n){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[n]+'</svg>'}
 
@@ -45,12 +46,6 @@ var SIM=[
 var TEMA='Explique a relação entre os grupos de processos e as áreas de conhecimento do PMBOK e cite dois documentos produzidos no planejamento.';
 var AREAS=[['Integração','Coordena todas as demais. Inclui o termo de abertura e o plano de gerenciamento.'],['Escopo','Define e controla o que está no projeto. Inclui a EAP.'],['Tempo','Cronograma: atividades, durações e caminho crítico.'],['Custos','Estimativas, orçamento e controle de custos.'],['Qualidade','Planejar, garantir e controlar a qualidade.'],['Recursos Humanos','Montar e desenvolver a equipe.'],['Comunicações','Quem recebe qual informação, quando e como.'],['Riscos','Identificar, analisar e responder a riscos.'],['Aquisições','Contratar bens e serviços externos.'],['Partes Interessadas','Identificar e engajar quem afeta ou é afetado. Nova na 5ª edição.']];
 
-var DISC=[
- {id:'inf',n:'Informática',p:46,q:'20 questões',t:[['Gestão de projetos',40,'Em andamento'],['Processos e BPMN',0,'Não iniciado'],['Governança de TI',55,'Em revisão'],['Engenharia de software',70,'Em revisão'],['Banco de dados',62,'Em revisão'],['Redes e segurança',48,'Em andamento'],['Business Intelligence',20,'Em andamento']],bank:[24,19,9]},
- {id:'ges',n:'Gestão Organizacional',p:22,q:'8 questões',t:[['Estrutura organizacional',35,'Em andamento'],['Comportamento organizacional',20,'Em andamento'],['Licitações',10,'Em andamento']],bank:[10,8,3]},
- {id:'rlm',n:'Raciocínio Lógico-Matemático',p:31,q:'7 questões',t:[['Lógica proposicional',50,'Em revisão'],['Conjuntos e porcentagem',30,'Em andamento'],['Contagem e probabilidade',12,'Em andamento']],bank:[14,11,6]},
- {id:'ger',n:'Conhecimentos gerais',p:19,q:'35 questões',t:[['Língua Portuguesa',30,'Em andamento'],['Direito Tributário',15,'Em andamento'],['Contabilidade Geral',12,'Em andamento']],bank:[18,14,5]}
-];
 var STEPS=[{k:'mapa',t:'Mapa do assunto',m:6},{k:'vf',t:'Pré-teste V ou F',m:5},{k:'cards',t:'Cartões',m:5},{k:'sim',t:'Simulado mini',m:6},{k:'disc',t:'Discursiva',m:12}];
 
 /* ---------- Estado ---------- */
@@ -69,6 +64,28 @@ function flushSave(){
 function save(){if(!saveT)saveT=setTimeout(flushSave,200)}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&saveT){clearTimeout(saveT);flushSave()}});
 window.addEventListener('pagehide',function(){if(saveT){clearTimeout(saveT);flushSave()}});
+function A_(id){var t=S.topSel,l=t?CONT.arquivosDe(t):[];return l.filter(function(a){return a.id===id})[0]}
+function verTexto(id){
+ var a=A_(id);if(!a)return;
+ CONT.trechosDe(id).then(function(l){
+  var mostra=l.slice(0,6).map(function(t){return (t.pagina?'<p class="src"><b>Página '+t.pagina+'</b></p>':'')+'<p>'+esc(t.texto)+'</p>'}).join('');
+  UI.ver={topico:a.topico_id,nome:a.nome,html:(mostra||'<p class="muted">Sem texto.</p>')+(l.length>6?'<p class="src">Mostrando 6 de '+l.length+' trechos.</p>':'')};
+  render(true);var e=$('#texto-ver');if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'});
+ });
+}
+function importarVarios(tid,lista){
+ var n=lista.length,erros=[],ok=0;
+ function msg(t){UI.msg[tid]=t;var e=$('#imp-msg');if(e)e.textContent=t}
+ function um(i){
+  if(i>=n)return;
+  msg('Arquivo '+(i+1)+' de '+n+': '+lista[i].name+'...');
+  return CONT.importar(lista[i],tid,function(t){msg('Arquivo '+(i+1)+' de '+n+': '+t)}).then(function(){ok++},function(e){erros.push(e.message)}).then(function(){return um(i+1)});
+ }
+ return Promise.resolve(um(0)).then(function(){
+  msg((ok?ok+(ok===1?' arquivo lido e guardado. ':' arquivos lidos e guardados. '):'')+erros.join(' '));
+  render(true);
+ });
+}
 function emit(tipo,payload){SYNC.registrar(tipo,payload)}
 function route(){return (location.hash||'#inicio').slice(1)||'inicio'}
 function go(h){if(location.hash==='#'+h){render(true)}else{location.hash=h}}
@@ -113,35 +130,9 @@ function shell(inner,focus){
  '<main class="main" id="main"><div id="bn" data-h="'+esc(bannerRede())+'">'+bannerRede()+'</div>'+inner+'</main><nav class="tabbar" aria-label="Principal">'+tab+'</nav></div>'}
 
 /* ---------- Páginas ---------- */
-function inicio(){
- var d=new Date(2026,11,2),dt=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
- var inprog=S.started&&!S.done,lab=S.done?'Estudo de hoje concluído':(inprog?'Continuar o estudo de hoje':'Iniciar o estudo de hoje');
- var sub=S.done?'Boa. As afirmações erradas já entraram na fila de revisão.':(inprog?'Você parou no passo '+(S.step+1)+' de 5: '+STEPS[S.step].t+'.':'Gestão de projetos, em 5 passos curtos. Cerca de 34 minutos.');
- var dots='<div class="steps-mini">'+STEPS.map(function(_,i){return '<i class="'+((S.done||i<S.step)?'d':'')+'"></i>'}).join('')+'</div>';
- var lab7=[],mins=[35,60,0,45,80,50,25];
- for(var i=6;i>=0;i--){var x=new Date(2026,11,2-i);lab7.push(x.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','').slice(0,3))}
- var bars=mins.map(function(m,i){var h=Math.max(4,Math.round(m/90*100));return '<div class="'+(m>=45?'hit':'')+'"><b>'+(m||'')+'</b><i style="height:'+h+'%"></i><span>'+lab7[i]+'</span></div>'}).join('');
- var rings=DISC.map(function(x){return '<div class="rg">'+ring(x.p,92,9,x.n)+'<span>'+esc(x.n)+'<small>'+x.q+'</small></span></div>'}).join('');
- return '<div class="page">'+
- '<header class="page-head"><div><p class="eyebrow">'+dt+'</p><h1 class="h1">Bom estudo, Gabriel</h1></div><span class="chip">Nível '+nivel()+' · '+S.xp+' XP</span></header>'+
- '<section class="card hero"><div><p class="eyebrow">Estudo de hoje</p><h2 class="h2">'+lab+'</h2><p class="muted" style="margin-top:6px">'+sub+'</p>'+dots+'</div><button class="btn primary big" id="start" type="button">'+ic(S.done?'check':'play')+(S.done?'Rever o resumo':(inprog?'Continuar':'Começar'))+'</button></section>'+
- '<section class="grid kpis"><div class="card kpi"><span class="kpi-n">12<small style="font-size:.45em;color:var(--muted)">/30</small></span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">'+(S.done?19:14)+'</span><span class="kpi-l">Questões hoje</span><span class="kpi-d">meta 10</span></div><div class="card kpi"><span class="kpi-n">71%</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">+4 pontos</span></div><div class="card kpi"><span class="kpi-n">9</span><span class="kpi-l">Revisões vencidas</span><span class="kpi-d" style="color:var(--warn)">cerca de 12 min</span></div></section>'+
- '<section class="grid cols-2"><div class="card"><div class="card-h"><h2 class="h2">Edital coberto</h2><span class="chip warn">Dados de exemplo</span></div><div style="display:flex;gap:20px;align-items:center">'+ring(38,132,13,'Edital coberto')+'<div><p><b>38%</b> dos tópicos já vistos pelo menos uma vez.</p><p class="muted" style="margin-top:6px;font-size:14px">Estimativa pelo edital de 2022. Pesos reais saem do edital novo.</p></div></div></div>'+
- '<div class="card"><div class="card-h"><h2 class="h2">Por disciplina</h2></div><div class="rings">'+rings+'</div></div></section>'+
- '<section class="card"><div class="card-h"><h2 class="h2">Últimos 7 dias</h2><span class="muted" style="font-size:13px">minutos · destaque a partir de 45</span></div><div class="bars">'+bars+'</div></section>'+
- '</div>'}
-
 function estudo(){
  var items=STEPS.map(function(s,i){var st=S.done||i<S.step?'ok':(i===S.step&&S.started?'':'mute');return '<div class="row"><div><b>'+(i+1)+'. '+s.t+'</b><div class="muted" style="font-size:13px">'+s.m+' min</div></div><span class="chip '+(st==='ok'?'ok':(st===''?'':'mute'))+'">'+(st==='ok'?'Feito':(st===''?'Em andamento':'Pendente'))+'</span></div>'}).join('');
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Hoje</p><h1 class="h1">Estudo do dia</h1></div></header><section class="card"><h2 class="h2" style="margin-bottom:6px">Gestão de projetos, PMBOK 5ª edição</h2><p class="muted">Você não escolhe a próxima etapa. Ao começar, o sistema leva de um passo ao seguinte e registra cada um.</p><div class="list" style="margin-top:12px">'+items+'</div><div style="margin-top:16px"><button class="btn primary big" id="start" type="button">'+ic('play')+(S.started&&!S.done?'Continuar de onde parou':'Começar')+'</button></div></section></div>'}
-
-function disciplinas(){
- var cards=DISC.map(function(x){var o=S.openD===x.id;
-  var tp=x.t.map(function(t){return '<div class="row"><div><b>'+esc(t[0])+'</b></div><span class="chip '+(t[2]==='Em revisão'?'ok':(t[2]==='Não iniciado'?'mute':''))+'">'+t[2]+'</span><div class="bar"><i style="width:'+t[1]+'%"></i></div></div>'}).join('');
-  return '<section class="card disc"><button class="disc-h" type="button" data-d="'+x.id+'" aria-expanded="'+o+'">'+ring(x.p,64,7,x.n)+'<span class="grow"><b style="font-size:17px">'+esc(x.n)+'</b><span class="muted" style="display:block;font-size:13px">'+x.q+' na prova · '+x.t.length+' tópicos</span></span><span class="chip mute">'+(o?'Fechar':'Abrir')+'</span></button>'+
-  (o?'<div class="disc-b">'+tp+'<p class="src" style="margin-top:10px">Banco de perguntas únicas deste assunto: '+x.bank[0]+' em V ou F, '+x.bank[1]+' em cartões, '+x.bank[2]+' em simulados. Nenhuma pergunta aparece em dois modos.</p></div>':'')+'</section>'}).join('');
- return '<div class="page"><header class="page-head"><div><p class="eyebrow">Conteúdo</p><h1 class="h1">Disciplinas</h1></div><button class="btn primary" type="button" id="add">Nova disciplina</button></header>'+cards+
- '<section class="card"><h2 class="h2" style="margin-bottom:10px">Enviar conteúdo</h2><label class="drop" style="display:block;cursor:pointer">'+ic('upload')+'<p style="margin-top:6px"><b>PDF, TXT ou MD</b>, vários de uma vez</p><p style="font-size:13px">Cada arquivo vira um tópico, com mapa, afirmações e cartões gerados e conferidos com o texto.</p><input type="file" id="files" multiple accept=".pdf,.txt,.md" class="sr"></label><p class="src" id="fl" style="margin-top:8px"></p></section></div>'}
 
 function plano(){
  var dias=Math.ceil(S.hrs/S.day),fim=new Date(2026,11,2+dias).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
@@ -319,7 +310,7 @@ function briefing(){
  var inprog=S.started&&!S.done;
  var fases=STEPS.map(function(x,i){var st=(S.done||i<S.step)?'ok':((inprog&&i===S.step)||(!S.started&&i===0)?'now':'next');return '<li class="fase '+st+'"><i>'+(st==='ok'?ic('check'):(i+1))+'</i><span><b>'+x.t+'</b><small>'+x.m+' min</small></span><em>'+(st==='ok'?'Concluída':(st==='now'?(inprog?'Você parou aqui':'Primeira fase'):'Bloqueada'))+'</em></li>'}).join('');
  var btn=S.done?'Rever o resumo':(inprog?'Continuar: fase '+(S.step+1)+' de 5':'Iniciar missão');
- var rings=DISC.map(function(x){return '<div class="rg">'+ring(x.p,84,8,x.n)+'<span>'+esc(x.n)+'<small>'+x.q+'</small></span></div>'}).join('');
+ var rings=CONT.discs().map(function(x){return '<div class="rg">'+ring(x.p,84,8,x.n)+'<span>'+esc(x.n)+'<small>'+x.q+'</small></span></div>'}).join('');
  return '<div class="page">'+
  '<header class="page-head"><div><p class="eyebrow">'+dt+' · fase de cobertura</p><h1 class="h1">Missão de hoje</h1></div><span class="chip rank">'+pt.n+' · '+S.xp+' XP</span></header>'+
  '<section class="card brief"><div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Missão 13 · Informática</p><h2 class="brief-t">Gestão de projetos</h2><p class="brief-o"><b>Objetivo:</b> fixar os 5 grupos de processos, as 10 áreas e os documentos que mais caem no PMBOK.</p><div class="brief-m"><span>'+ic('hour')+'34 min</span><span>5 fases</span><span>Recompensa: +60 XP</span></div></div>'+
@@ -330,11 +321,37 @@ function briefing(){
  '<section class="card"><div class="card-h"><h2 class="h2">Por disciplina</h2></div><div class="rings">'+rings+'</div></section></div>'}
 
 function edital(){
- var regs=DISC.map(function(x){
-  var nodes=x.t.map(function(t){var st=t[1]>=50?'on':(t[1]>0?'part':'off');return '<div class="node '+st+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+t[2]+' · '+t[1]+'%</span></div></div>'}).join('');
-  return '<section class="card region"><div class="reg-h">'+ring(x.p,68,7,x.n)+'<div><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+x.q+' na prova · '+x.t.length+' tópicos</span></div></div><div class="nodes">'+nodes+'</div><p class="src">Banco de perguntas únicas: '+x.bank[0]+' em V ou F, '+x.bank[1]+' em cartões, '+x.bank[2]+' em simulados. Nenhuma pergunta aparece em dois modos.</p></section>'}).join('');
- return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">Nova disciplina</button></header><p class="muted">Cada ponto acende conforme você conclui missões. Verde: já visto. Âmbar: em andamento. Apagado: não iniciado.</p>'+regs+
- '<section class="card"><h2 class="h2" style="margin-bottom:10px">Enviar conteúdo</h2><label class="drop" style="display:block;cursor:pointer">'+ic('upload')+'<p style="margin-top:6px"><b>PDF, TXT ou MD</b>, vários de uma vez</p><p style="font-size:13px">Cada arquivo vira uma missão, com mapa, afirmações e cartões gerados e conferidos com o texto.</p><input type="file" id="files" multiple accept=".pdf,.txt,.md" class="sr"></label><p class="src" id="fl" style="margin-top:8px"></p></section></div>'}
+ var regs=CONT.discs().map(function(x){
+  var rs=CONT.resumoDisc(x.id),nc=SRS.todos().filter(function(c){return c.disciplina===x.n}).length;
+  var nodes=x.t.map(function(t){var st=t[1]>=50?'on':(t[1]>0?'part':'off'),nf=CONT.arquivosDe(t[3]).length,sel=S.topSel===t[3];
+   return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+t[2]+' · '+t[1]+'%'+(nf?' · '+nf+(nf===1?' arquivo':' arquivos'):'')+'</span></div></button>'}).join('');
+  return '<section class="card region"><div class="reg-h">'+ring(x.p,68,7,x.n)+'<div class="grow"><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+x.q+' na prova · '+x.t.length+(x.t.length===1?' tópico':' tópicos')+'</span></div></div><div class="nodes">'+nodes+(x.t.length?'':'<p class="muted" style="grid-column:1/-1">Nenhum tópico ainda.</p>')+'</div><div class="reg-a"><button class="btn" type="button" data-novo-top="'+x.id+'">'+ic('plus')+'Novo tópico</button><button class="btn ghost" type="button" data-rem-disc="'+x.id+'">Remover disciplina</button></div><p class="src">Conteúdo enviado: '+rs.arquivos+(rs.arquivos===1?' arquivo':' arquivos')+', '+rs.trechos+(rs.trechos===1?' trecho de texto':' trechos de texto')+', '+nc+(nc===1?' cartão':' cartões')+'. Nenhuma pergunta aparece em dois modos.</p></section>'}).join('');
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende conforme você conclui missões. Verde: já visto. Âmbar: em andamento. Apagado: não iniciado. Toque em um tópico para enviar e ver os arquivos.</p>'+
+ (regs||'<section class="card"><p class="muted">Nenhuma disciplina cadastrada. Toque em Nova disciplina.</p></section>')+painelTopico()+'</div>'}
+
+var UI={modal:null,erro:'',msg:{}};
+function painelTopico(){
+ var t=S.topSel&&CONT.topico(S.topSel);
+ if(!t)return '<section class="card" id="painel"><h2 class="h2" style="margin-bottom:6px">Arquivos do tópico</h2><p class="muted">Escolha um tópico acima para enviar PDF, TXT ou MD e ver o que já foi enviado.</p></section>';
+ var d=CONT.disciplina(t.disciplina_id),fs=CONT.arquivosDe(t.id);
+ var rows=fs.map(function(a){
+  var st=a.status==='extraindo'?['Lendo','']:(a.sem_texto?['Sem texto','warn']:(a.enviado?['Guardado','ok']:['Envio pendente','']));
+  var det=(a.tipo.toUpperCase())+' · '+tamanho(a.tamanho)+(a.paginas?' · '+a.paginas+(a.paginas===1?' página':' páginas'):'')+' · '+a.total_trechos+(a.total_trechos===1?' trecho':' trechos');
+  return '<div class="row arq"><div class="grow"><b>'+esc(a.nome)+'</b><div class="muted" style="font-size:13px">'+det+'</div>'+(a.sem_texto?'<div class="muted" style="font-size:13px">Nenhum texto foi encontrado. Provavelmente é um PDF escaneado, e ainda não há leitura de imagem.</div>':'')+'</div><span class="chip '+st[1]+'">'+st[0]+'</span><button class="btn ghost" type="button" data-ver-arq="'+a.id+'">Ver texto</button><button class="btn ghost" type="button" data-rem-arq="'+a.id+'" aria-label="Remover '+esc(a.nome)+'">Remover</button></div>'}).join('');
+ return '<section class="card" id="painel"><div class="card-h"><div><p class="eyebrow">'+esc(d?d.nome:'')+'</p><h2 class="h2">'+esc(t.nome)+'</h2></div><button class="btn ghost" type="button" data-rem-top="'+t.id+'">Remover tópico</button></div>'+
+ '<label class="drop" style="display:block;cursor:pointer">'+ic('upload')+'<p style="margin-top:6px"><b>PDF, TXT ou MD</b>, vários de uma vez</p><p style="font-size:13px">O texto é extraído neste aparelho, guardado e enviado quando houver rede. Até 50 MB por arquivo.</p><input type="file" id="files" data-topico="'+t.id+'" multiple accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" class="sr"></label>'+
+ '<p class="src" id="imp-msg" role="status" style="margin-top:8px">'+esc(UI.msg[t.id]||'')+'</p>'+
+ (rows?'<div class="list" style="margin-top:8px">'+rows+'</div>':'<p class="muted" style="margin-top:8px">Nenhum arquivo enviado neste tópico.</p>')+
+ (UI.ver&&UI.ver.topico===t.id?'<div class="texto-ver" id="texto-ver"><div class="card-h"><h3 class="h2">'+esc(UI.ver.nome)+'</h3><button class="btn ghost" type="button" id="fechar-ver">Fechar</button></div>'+UI.ver.html+'</div>':'')+'</section>'}
+function tamanho(b){return b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB'}
+function dialogo(){
+ var m=UI.modal;if(!m)return '';
+ var err=UI.erro?'<p class="err" role="alert">'+esc(UI.erro)+'</p>':'';
+ var corpo='',tit='',ok='Salvar';
+ if(m.t==='disc'){tit='Nova disciplina';corpo='<div class="field"><label for="d-nome">Nome</label><input id="d-nome" name="nome" class="input" maxlength="200" required autocomplete="off"></div><div class="field"><label for="d-q">Questões na prova (opcional)</label><input id="d-q" name="q" class="input" type="number" min="1" max="1000" inputmode="numeric"></div>'}
+ else if(m.t==='top'){var d=CONT.disciplina(m.id);tit='Novo tópico em '+(d?d.nome:'');corpo='<div class="field"><label for="t-nome">Nome do tópico</label><input id="t-nome" name="nome" class="input" maxlength="200" required autocomplete="off"></div>'}
+ else{tit=m.titulo;corpo='<p>'+esc(m.texto)+'</p>';ok='Remover'}
+ return '<dialog id="dlg" class="dlg" aria-labelledby="dlg-t"><form method="dialog" id="dlg-f"><h2 class="h2" id="dlg-t">'+esc(tit)+'</h2>'+corpo+err+'<div class="dlg-a"><button class="btn" type="button" id="dlg-c">Cancelar</button><button class="btn primary" type="submit">'+ok+'</button></div></form></dialog>'}
 
 function fimOps(){
  var ok=S.vf.res.filter(Boolean).length,sk=SIM.filter(function(q,i){return S.sim.pick[i]===q.r}).length;
@@ -347,7 +364,8 @@ function render(keep){
  var views={inicio:briefing,estudo:estudo,disciplinas:edital,mapas:mapasPage,plano:plano,ajustes:ajustes,sessao:sessao};
  if(!views[r])r='inicio';
  if(r==='sessao'){S.started=true}
- app.innerHTML=shell(views[r](),r==='sessao');
+ app.innerHTML=shell(views[r](),r==='sessao')+dialogo();
+ var dl=$('#dlg');if(dl&&!dl.open){try{dl.showModal();var f=$('input',dl);if(f)f.focus()}catch(e){}}
  window.scrollTo(0,keep?y:0);save();
 }
 window.addEventListener('hashchange',function(){render(false)});
@@ -384,7 +402,15 @@ document.addEventListener('click',function(ev){
  }
  if(t.dataset.mic){mic(t);return}
  if(t.id==='reset'){clearTimeout(saveT);saveT=null;DB.del('estado').then(function(){return DB.del('estado_ts')}).then(function(){return SRS.limpar()}).then(function(){location.hash='#inicio';location.reload()});return}
- if(t.id==='add'){toast('No site real, abre o cadastro de disciplina');return}
+ if(t.id==='add'){UI.modal={t:'disc'};UI.erro='';render(true);return}
+ if(t.dataset.novoTop){UI.modal={t:'top',id:t.dataset.novoTop};UI.erro='';render(true);return}
+ if(t.dataset.top){S.topSel=S.topSel===t.dataset.top?null:t.dataset.top;UI.ver=null;render(true);var pn=$('#painel');if(S.topSel&&pn)pn.scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(t.dataset.remDisc){var dd=CONT.disciplina(t.dataset.remDisc);UI.modal={t:'conf',titulo:'Remover disciplina',texto:'Remover "'+(dd?dd.nome:'')+'" com todos os tópicos e arquivos? O texto guardado neste aparelho será apagado.',fn:function(){return CONT.removerDisciplina(dd.id)}};UI.erro='';render(true);return}
+ if(t.dataset.remTop){var tt=CONT.topico(t.dataset.remTop);UI.modal={t:'conf',titulo:'Remover tópico',texto:'Remover "'+(tt?tt.nome:'')+'" com todos os arquivos? O texto guardado neste aparelho será apagado.',fn:function(){S.topSel=null;return CONT.removerTopico(tt.id)}};UI.erro='';render(true);return}
+ if(t.dataset.remArq){var aa=A_(t.dataset.remArq);UI.modal={t:'conf',titulo:'Remover arquivo',texto:'Remover "'+(aa?aa.nome:'')+'"? O texto guardado neste aparelho será apagado.',fn:function(){UI.ver=null;return CONT.removerArquivo(aa.id)}};UI.erro='';render(true);return}
+ if(t.dataset.verArq){verTexto(t.dataset.verArq);return}
+ if(t.id==='fechar-ver'){UI.ver=null;render(true);return}
+ if(t.id==='dlg-c'){UI.modal=null;UI.erro='';render(true);return}
 });
 document.addEventListener('input',function(ev){
  var t=ev.target;
@@ -395,8 +421,21 @@ document.addEventListener('change',function(ev){
  var t=ev.target;
  if(t.id==='hrs'){S.hrs=Math.max(10,+t.value||120);render(true)}
  if(t.id==='day'){S.day=Math.max(.5,+t.value||1.5);render(true)}
- if(t.id==='files'){var n=Array.prototype.map.call(t.files,function(f){return f.name});$('#fl').textContent=n.length?n.length+' arquivo(s) selecionado(s): '+n.join(', ')+'. Simulação, nada é enviado.':''}
+ if(t.id==='files'){var fl=Array.prototype.slice.call(t.files),tid=t.dataset.topico;t.value='';if(fl.length)importarVarios(tid,fl)}
 });
+document.addEventListener('submit',function(ev){
+ if(ev.target.id!=='dlg-f')return;
+ ev.preventDefault();
+ var m=UI.modal,f=ev.target,pe=$('.err',f);
+ function erro(msg){UI.erro=msg;if(pe){pe.textContent=msg}else{var p=document.createElement('p');p.className='err';p.setAttribute('role','alert');p.textContent=msg;f.insertBefore(p,$('.dlg-a',f))}}
+ function pronto(t){UI.modal=null;UI.erro='';render(true);if(t)toast(t)}
+ if(!m)return;
+ var ac=m.t==='disc'?CONT.addDisciplina(f.elements.nome.value,f.elements.q.value).then(function(){return 'Disciplina criada'})
+  :m.t==='top'?CONT.addTopico(m.id,f.elements.nome.value).then(function(t){S.topSel=t.id;return 'Tópico criado'})
+  :Promise.resolve(m.fn()).then(function(){return 'Removido'});
+ ac.then(pronto,function(e){erro(e.message||'Não foi possível salvar.')});
+});
+document.addEventListener('close',function(ev){if(ev.target.id==='dlg'&&UI.modal){UI.modal=null;UI.erro=''}},true);
 var recT=null;
 function mic(b){
  var id=b.dataset.mic,st=$('#mst-'+id),ta=$('#'+id);
@@ -412,7 +451,7 @@ function preencherArmazenamento(){
  if(!el('st-pers'))return;
  var o=SYNC.estado,i=redeInfo();
  el('st-rede').textContent=i.t;
- el('st-fila').textContent=(o.fila?o.fila+' evento(s) aguardando envio.':'Nada pendente.')+(o.ultimo?' Último envio às '+o.ultimo.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':'');
+ el('st-fila').textContent=(o.fila?o.fila+' evento(s) aguardando envio.':'Nada pendente.')+(CONT.pendentesEnvio()?' '+CONT.pendentesEnvio()+' arquivo(s) para enviar.':'')+(o.ultimo?' Último envio às '+o.ultimo.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':'');
  var p=DB.estado.persistente;
  el('st-pers').textContent=p===true?'Garantido. O navegador não apaga seus dados sozinho.':(p===false?'Não concedido pelo navegador. Instalar o app na tela inicial aumenta a chance de ser concedido.':'Este navegador não informa.');
  DB.uso().then(function(u){var e=el('st-uso');if(e)e.textContent=u?(u.usado/1048576).toFixed(1).replace('.',',')+' MB de '+(u.cota/1048576/1024).toFixed(1).replace('.',',')+' GB disponíveis':'Este navegador não informa.'});
@@ -429,5 +468,5 @@ DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
  lastSaved=JSON.stringify(snapshot());
  if(migrado){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
  return SYNC.iniciar();
-}).then(function(){return SRS.iniciar(CARDS)}).catch(function(){}).then(function(){render(false);if(route()==='ajustes')preencherArmazenamento()});
+}).then(function(){return SRS.iniciar(CARDS)}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){render(false);if(route()==='ajustes')preencherArmazenamento()});
 })();
