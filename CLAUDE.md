@@ -27,6 +27,13 @@ Plataforma de estudo pessoal do Gabriel para o concurso Sefaz-BA 2026-2027, carg
 - Os privilégios da `service_role` nas tabelas são concedidos por migration (`grants_service_role`); tabela nova precisa de GRANT próprio, senão `/api/sync` falha com 403.
 - `supabase/migrations/`: versões iguais às aplicadas no projeto (conferir com `list_migrations`).
 
+## Nova rodada (pedido do Gabriel, em andamento com agentes em paralelo)
+- Pareto: ele quer estudar o que mais cai, não tudo. O planejador passa a seguir prioridade por tópico (arquivo `prioridade.json`, provisório, derivado do edital de referência e da frequência nas provas). Sem seletor manual.
+- Redação: a prática discursiva é sempre redação (sem escolher entre técnica e redação), espaçada (não é todo dia), com textos de apoio, informações e comando, nota de 0 a 10 em 5 critérios de 0 a 2,0, correção completa (ortografia, gramática, coerência, citações, como enriquecer) e botão "Ver como esta redação pode melhorar" (ajusta o texto dele sem trocar a base; diz quando o texto está fraco demais). Tudo salvo, inclusive as versões melhoradas.
+- Fluxo sem ações demais: o Gabriel só sobe arquivos e estuda. Cartões entram sem aprovação, geração e preparo da missão em segundo plano, envio global que classifica o arquivo no tópico.
+- Tudo que ele responder vai para o banco, e há uma aba Histórico (missões, respostas, mapas, redações com versões melhoradas).
+- Material de referência recebido (zip de provas): o edital Sefaz-BA 2022 (banca FGV, mesma área TI: 70 questões, discursiva técnica de 25 pontos com mínimo 13) e provas Cesgranrio (CNU 2024, IPEA, Banco da Amazônia, BNDES 2012 discursiva, Transpetro, Liquigás, CFC). Texto extraído fora do repositório; análises em `docs/` (não publicada: `.vercelignore`). `testes/` guarda a suíte de ponta a ponta (rodar com `PORT=<porta> ./testes/rodar.sh [testes]`); também não é publicada.
+
 ## Decisões já tomadas
 - Acesso por código na primeira visita, sem login. Barreira leve. Dados protegidos por RLS.
 - IA atrás de uma camada trocável, começando por GPT. Token cadastrado em Ajustes e guardado no servidor, nunca no navegador. Sem limite mensal no app (o limite vale na própria conta da OpenAI). Dois modelos escolhidos em Ajustes: principal e reserva (fallback), listados a partir da conta.
