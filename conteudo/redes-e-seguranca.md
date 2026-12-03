@@ -4,7 +4,7 @@
 Este texto é a parte 1 de 8 do tópico Redes e Segurança. As partes 2 a 8 tratam, em ordem, de protocolos de aplicação e transporte; roteamento, comutação e redes sem fio; VPN, firewalls e fundamentos de segurança; ameaças, autenticação e controle de acesso; criptografia e certificação digital; gestão de riscos, normas ISO e LGPD; e, por fim, incidentes, backup e continuidade. A parte 1 trata dos modelos em camadas e do endereçamento IP.
 
 ## Por que existem modelos em camadas
-Um modelo em camadas divide a comunicação entre computadores em partes menores, cada uma com uma função bem definida e uma interface com as camadas vizinhas. Cada camada presta serviço à camada de cima e usa o serviço da camada de baixo. A vantagem é a modularidade: é possível trocar a tecnologia de uma camada (por exemplo, passar de cabo para Wi-Fi) sem alterar as demais. Dois modelos aparecem em prova: o modelo de referência OSI e o modelo (ou arquitetura) TCP/IP.
+Um modelo em camadas divide a comunicação entre computadores em partes menores, cada uma com uma função bem definida e uma interface com as camadas vizinhas. Cada camada presta serviço à camada de cima e usa o serviço da camada de baixo. Dois modelos aparecem em prova: o modelo de referência OSI e o modelo (ou arquitetura) TCP/IP.
 
 ## O modelo OSI
 OSI significa Open Systems Interconnection (Interconexão de Sistemas Abertos). É um modelo de referência da ISO com sete camadas, numeradas de baixo para cima. É um modelo conceitual, usado para ensino e para classificar protocolos, e não a pilha que a Internet realmente usa.
@@ -85,7 +85,7 @@ A configuração automática ocorre por SLAAC (Stateless Address Autoconfigurati
 Provas com cinco alternativas costumam pedir: a camada em que atua determinado protocolo ou equipamento (por exemplo, "o roteador opera na camada de rede"); a correspondência entre OSI e TCP/IP; o cálculo do endereço de rede, de broadcast ou do número de hosts de uma sub-rede; a identificação de um endereço como privado ou público; a abreviação correta de um endereço IPv6; e as diferenças entre IPv4 e IPv6. Questões de cálculo costumam dar um endereço com máscara ou prefixo e pedir a faixa de hosts úteis. Outro padrão frequente é perguntar qual a máscara necessária para atender a um número mínimo de hosts.
 
 ## Pegadinhas comuns
-Trocar a camada de um equipamento: o switch comum atua no enlace, e o roteador na rede. Afirmar que o número de hosts de uma sub-rede é 2^h, esquecendo-se de subtrair os endereços de rede e de broadcast. Considerar 172.32.x.x como privado. Dizer que o IPv6 tem broadcast. Usar "::" duas vezes no mesmo endereço IPv6. Afirmar que o TCP/IP tem sete camadas. Afirmar que o OSI é a pilha efetivamente implementada na Internet. Dizer que a máscara /26 é 255.255.255.224 (esta é a /27).
+Trocar a camada de um equipamento: o switch comum atua no enlace, e o roteador na rede. Afirmar que o número de hosts de uma sub-rede é 2^h, esquecendo-se de subtrair os endereços de rede e de broadcast. Considerar 172.32.x.x como privado. Dizer que o IPv6 tem broadcast. Usar "::" duas vezes no mesmo endereço IPv6. Afirmar que o TCP/IP tem sete camadas. Dizer que a máscara /26 é 255.255.255.224 (esta é a /27).
 
 ## Resumo para revisão
 - OSI tem 7 camadas: Física, Enlace, Rede, Transporte, Sessão, Apresentação, Aplicação (de baixo para cima).
