@@ -1,15 +1,11 @@
 const { tokenValido, lerJson, responder } = require('./_lib/auth');
 const { rest } = require('./_lib/supabase');
-const { cifrar, decifrar } = require('./_lib/segredo');
+const { cifrar } = require('./_lib/segredo');
+const { lerConfig, tokenSalvo } = require('./_lib/ia/config');
 
 const PROVEDORES = { openai: require('./_lib/ia/openai') };
 const MODELO = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/;
 
-async function lerConfig() {
-  const r = await rest('config_ia?id=eq.principal&select=provedor,token_cifrado,token_final,modelo_principal,modelo_fallback', { method: 'GET' });
-  const l = await r.json();
-  return l[0] || null;
-}
 async function gravar(campos) {
   await rest('config_ia?on_conflict=id', { body: [Object.assign({ id: 'principal', atualizado_em: new Date().toISOString() }, campos)], prefer: 'resolution=merge-duplicates,return=minimal' });
 }
@@ -17,10 +13,6 @@ async function gravar(campos) {
 function publico(c) {
   return { provedor: (c && c.provedor) || 'openai', configurado: !!(c && c.token_cifrado), final: c && c.token_final || null, modelo_principal: c && c.modelo_principal || null, modelo_fallback: c && c.modelo_fallback || null };
 }
-function tokenSalvo(c) {
-  try { return decifrar(c.token_cifrado); } catch (e) { return null; }
-}
-
 // POST /api/ia  { acao: 'estado' | 'testar' | 'modelos' | 'salvar_modelos' | 'remover_token', ... }
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return responder(res, 405, { ok: false });

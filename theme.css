@@ -252,3 +252,8 @@ body{background:radial-gradient(900px 420px at 92% -8%,rgba(123,166,227,.09),tra
 .erro .trio p{font-size:14px;margin-top:2px}
 .erro .lbl{font:600 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--c-teal)}
 .erro .stmt{font-size:16px}
+/* Sugestões de cartões da IA */
+.pends{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.pend{display:flex;flex-direction:column;gap:10px;border-left:3px solid var(--c-teal)}
+.pend textarea.input{min-height:64px;font-family:'Literata',Georgia,serif}
+.pend .cit{border-left:2px solid var(--c-teal);padding-left:10px}

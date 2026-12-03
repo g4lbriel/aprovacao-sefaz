@@ -26,4 +26,27 @@ async function listarModelos(token) {
   return { ok: true, modelos };
 }
 
-module.exports = { listarModelos };
+// Uma conversa que devolve JSON. `recuperavel` diz se vale tentar o modelo de reserva.
+async function gerarJson(token, modelo, sistema, usuario, limiteMs) {
+  let r;
+  try {
+    r = await fetch(BASE + '/chat/completions', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+      body: JSON.stringify({ model: modelo, messages: [{ role: 'system', content: sistema }, { role: 'user', content: usuario }], response_format: { type: 'json_object' } }),
+      signal: AbortSignal.timeout(limiteMs || 40000),
+    });
+  } catch (e) {
+    return { ok: false, recuperavel: true, erro: 'sem_resposta', mensagem: 'A OpenAI não respondeu a tempo.' };
+  }
+  if (r.status === 401) return { ok: false, recuperavel: false, erro: 'token_recusado', mensagem: 'A OpenAI recusou o token. Cadastre-o de novo em Ajustes.' };
+  if (!r.ok) return { ok: false, recuperavel: true, erro: 'falha_openai', mensagem: 'A OpenAI respondeu com erro ' + r.status + '.' };
+  const j = await r.json().catch(() => null);
+  const txt = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  let dados = null;
+  try { dados = JSON.parse(txt); } catch (e) { /* cai abaixo */ }
+  if (!dados || typeof dados !== 'object') return { ok: false, recuperavel: true, erro: 'resposta_invalida', mensagem: 'A resposta do modelo veio em formato inesperado.' };
+  return { ok: true, dados };
+}
+
+module.exports = { listarModelos, gerarJson };
