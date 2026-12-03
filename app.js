@@ -41,7 +41,7 @@ function rotuloDe(l,k){for(var i=0;i<l.length;i++){if(l[i][0]===k)return l[i][1]
 
 /* ---------- Estado ---------- */
 var KEY='aprovacao-proto-'+(document.body.dataset.tema||'x');
-var S={limpo:1,miss:null,cob:{},mapas:{},vistos:{},step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0,fila:null},sim:{i:0,pick:[],calc:false},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],ger:{},red:null,redacoes:[],gerD:{}};
+var S={limpo:1,miss:null,cob:{},mapas:{},vistos:{},step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0,fila:null},sim:{i:0,pick:[],calc:false},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],cartRem:[],prox:null,gen:{},ger:{},red:null,redacoes:[],gerD:{}};
 var lastSaved='',saveT=null;
 function snapshot(){return JSON.parse(JSON.stringify(S))}
 function flushSave(){
@@ -74,7 +74,7 @@ function importarVarios(tid,lista){
  }
  return Promise.resolve(um(0)).then(function(){
   msg((ok?ok+(ok===1?' arquivo lido e guardado. ':' arquivos lidos e guardados. '):'')+erros.join(' '));
-  render(true);
+  render(true);AUTO.tick(500);
  });
 }
 function emit(tipo,payload){SYNC.registrar(tipo,payload)}
@@ -170,7 +170,7 @@ function iaAplicar(j){
 function iaCarregar(){
  if(IA.carregou||!navigator.onLine||!tokenApp())return;
  IA.carregou=true;
- iaChamar({acao:'estado'}).then(function(j){
+ return iaChamar({acao:'estado'}).then(function(j){
   if(!j.ok){IA.carregou=false;return}
   iaAplicar(j);
   if(IA.est.configurado)return iaChamar({acao:'modelos'}).then(function(m){if(m.ok)iaAplicar(m);else{IA.msg=m.mensagem||'';IA.erro=true}});
@@ -205,7 +205,7 @@ function iaAgir(acao){
   if(!j.ok){IA.msg=j.mensagem||'Não deu certo.';IA.erro=true;render(true);return}
   iaAplicar(j);IA.erro=false;
   if(acao==='testar'){IA.msg=(j.salvou?'Token válido e salvo (termina em '+j.final+'). ':'Token válido. ')+(j.modelos.length?j.modelos.length+' modelos disponíveis. Escolha o principal e o de reserva.':'Nenhum modelo de texto encontrado nesta conta.');IA.tok=''}
-  else if(acao==='salvar')IA.msg='Modelos salvos.';
+  else if(acao==='salvar'){IA.msg='Modelos salvos.';AUTO.tick(800)}
   else if(acao==='atualizar')IA.msg='Lista atualizada.';
   else if(acao==='remover'){IA.est={configurado:false};IA.modelos=null;IA.p='';IA.f='';IA.msg='Token removido do servidor.'}
   render(true);
@@ -281,34 +281,66 @@ function evitarLista(tid){
  return l.slice(-300);
 }
 function missRender(){if(route()==='inicio')render(true)}
-function preMissao(){if(missPronta()||S.done)return '';if(!navigator.onLine)return 'Sem rede. Preparar a missão precisa de internet, e só é preciso uma vez por parte.';if(!IA.est)return '';if(!iaPronta())return 'Cadastre o token e escolha os dois modelos em Ajustes para preparar a missão.';return ''}
-function prepararMissao(jaTentou){
- if(UI.mbusy)return;
- if(missPronta()){S.started=true;go('sessao');return}
- if(!IA.est&&!jaTentou&&navigator.onLine&&tokenApp()){UI.mbusy=true;render(true);iaChamar({acao:'estado'}).then(function(j){if(j.ok)iaAplicar(j);UI.mbusy=false;prepararMissao(true)});return}
- if(preMissao()){render(true);return}
- UI.mbusy=true;UI.mmsg='Escolhendo o assunto de hoje e lendo o texto.';UI.mst={mapa:'',q:'',cart:''};render(true);
- var p=S.miss?Promise.resolve(S.miss):planejar().then(function(m){if(m){S.miss=m;S.recall=m.rodada>0}return m});
- p.then(function(m){
-  if(!m){UI.mbusy=false;UI.mmsg='Nenhum arquivo com texto para estudar. Envie um no Edital.';render(true);return}
-  return janelasDe(m.tid).then(function(J){
-   var jn=J.js[Math.min(m.j,J.js.length-1)],lista=J.tudo.slice(jn[0],jn[1]);
-   var base={disciplina:m.dn,topico:m.tn,trechos:lista,parte:{n:m.j+1,total:m.n}},ev=evitarLista(m.tid),tarefas=[];
-   UI.mmsg='Preparando o mapa, as questões e os cartões. Pode levar até um minuto.';
-   if(!m.mapa){UI.mst.mapa='Preparando';tarefas.push(iaChamar(Object.assign({acao:'mapa'},base),'/api/missao').then(function(j){
-    if(j.ok&&j.mapa){m.mapa=j.mapa;m.modelo_mapa=j.modelo;UI.mst.mapa='Pronto'}else{UI.mst.mapa='Falhou: '+(j.mensagem||'sem detalhe')}missRender()}))}else{UI.mst.mapa='Pronto'}
-   if(!(m.vf&&m.vf.length&&m.sim&&m.sim.length)){UI.mst.q='Preparando';tarefas.push(iaChamar(Object.assign({acao:'questoes',evitar:ev},base),'/api/missao').then(function(j){
-    if(j.ok&&j.vf&&j.sim){m.vf=j.vf;m.sim=j.sim;m.modelo_q=j.modelo;UI.mst.q='Pronto'}else{UI.mst.q='Falhou: '+(j.mensagem||'sem detalhe')}missRender()}))}else{UI.mst.q='Pronto'}
-   if(m.cart===null){UI.mst.cart='Preparando';tarefas.push(iaChamar({acao:'cartoes',disciplina:m.dn,topico:m.tn,trechos:lista,existentes:ev,quantidade:8},'/api/gerar').then(function(j){
-    if(j.ok&&j.cartoes){var agora=new Date().toISOString();j.cartoes.forEach(function(c){S.pend.push({id:uuid(),topico_id:m.tid,frente:c.frente,verso:c.verso,citacao:c.citacao,arquivo:c.arquivo,pagina:c.pagina,gerado_em:agora})});m.cart=true;UI.mst.cart=j.cartoes.length+(j.cartoes.length===1?' sugestão':' sugestões')}else{m.cart=false;UI.mst.cart='Sem sugestões hoje'}missRender()}))}else{UI.mst.cart='Pronto'}
-   render(true);
-   return Promise.all(tarefas);
+function prontaDe(m){return !!(m&&m.mapa&&m.vf&&m.vf.length&&m.sim&&m.sim.length)}
+function preMissao(){if(missPronta()||S.done)return '';if(!navigator.onLine)return 'Sem rede. A missão é preparada sozinha assim que a conexão voltar.';if(!IA.est)return '';if(!iaPronta())return 'Cadastre o token e escolha os dois modelos em Ajustes para a missão ser preparada sozinha.';return ''}
+function garantirIA(){
+ if(IA.est||!navigator.onLine||!tokenApp())return Promise.resolve();
+ return iaChamar({acao:'estado'}).then(function(j){if(j.ok)iaAplicar(j)});
+}
+/* Preenche mapa e questões de uma missão (a de hoje ou a de amanhã). Os cartões saem do gerador em segundo plano (auto.js). */
+function preencherMissao(m,mostrar){
+ return janelasDe(m.tid).then(function(J){
+  var jn=J.js[Math.min(m.j,J.js.length-1)],lista=J.tudo.slice(jn[0],jn[1]);
+  var base={disciplina:m.dn,topico:m.tn,trechos:lista,parte:{n:m.j+1,total:m.n}},ev=evitarLista(m.tid),tarefas=[],st=mostrar?(UI.mst||(UI.mst={})):{};
+  if(mostrar)UI.mmsg='Preparando o mapa e as questões. Pode levar até um minuto.';
+  if(!m.mapa){st.mapa='Preparando';tarefas.push(iaChamar(Object.assign({acao:'mapa'},base),'/api/missao').then(function(j){
+   if(j.ok&&j.mapa){m.mapa=j.mapa;m.modelo_mapa=j.modelo;st.mapa='Pronto'}else{st.mapa='Falhou: '+(j.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.mapa='Pronto'}
+  if(!(m.vf&&m.vf.length&&m.sim&&m.sim.length)){st.q='Preparando';tarefas.push(iaChamar(Object.assign({acao:'questoes',evitar:ev},base),'/api/missao').then(function(j){
+   if(j.ok&&j.vf&&j.sim){m.vf=j.vf;m.sim=j.sim;m.modelo_q=j.modelo;st.q='Pronto'}else{st.q='Falhou: '+(j.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.q='Pronto'}
+  if(mostrar)render(true);
+  return Promise.all(tarefas);
+ });
+}
+function rerenderSeguro(){if(UI.modal)return;var r=route();if(r==='inicio'||r==='disciplinas')render(true)}
+/* Prepara a missão de hoje. Sem argumento (ou com auto:false) é o toque em Iniciar: mostra o progresso e entra sozinho no mapa quando ficar pronta.
+   Com auto:true roda em segundo plano, em silêncio. */
+function prepararMissao(op){
+ op=op||{};var auto=!!op.auto;
+ if(!auto){UI.entrar=true;UI.mmsg=''}
+ if(S.done)return Promise.resolve();
+ if(missPronta()){if(UI.entrar&&!auto)entrarMissao();return Promise.resolve()}
+ if(UI.mprom){if(!auto)render(true);return UI.mprom}
+ UI.mprom=garantirIA().then(function(){
+  var motivo=preMissao();
+  if(motivo){if(!auto){UI.mmsg=motivo;UI.entrar=false;render(true)}else missRender();return false}
+  UI.mbusy=true;UI.mst={mapa:'',q:''};
+  if(!auto)UI.mmsg='Escolhendo o assunto de hoje e lendo o texto.';
+  missRender();
+  var p=S.miss?Promise.resolve(S.miss):planejar().then(function(m){
+   if(!m)return null;
+   var px=S.prox;
+   if(px&&px.tid===m.tid&&px.j===m.j&&(px.rodada||0)===(m.rodada||0))m=px;   // a missão preparada ontem continua valendo
+   S.prox=null;S.miss=m;S.recall=m.rodada>0;return m});
+  return p.then(function(m){
+   if(!m){UI.mbusy=false;UI.mmsg=auto?'':'Nenhum arquivo com texto para estudar. Envie um no Edital.';UI.entrar=false;missRender();return false}
+   return preencherMissao(m,true).then(function(){return true});
   });
- }).then(function(){
-  UI.mbusy=false;
-  if(missPronta()){UI.mmsg='';S.started=true;go('sessao');render(false)}
-  else{UI.mmsg=UI.mmsg||'Faltou uma parte da missão. Toque para tentar de novo, só o que faltou é refeito.';missRender()}
- }).catch(function(){UI.mbusy=false;UI.mmsg='Não foi possível preparar a missão agora.';missRender()});
+ }).then(function(rodou){
+  UI.mbusy=false;UI.mprom=null;
+  if(!rodou){return}
+  if(missPronta()){UI.mmsg='';UI.mfalha=null;if(UI.entrar)entrarMissao();else{missRender();if(window.AUTO)AUTO.tick(300)}}
+  else{UI.mmsg=UI.entrar?'Faltou uma parte da missão. Toque para tentar de novo, só o que faltou é refeito.':'';UI.mfalha={ate:Date.now()+60000};UI.entrar=false;missRender()}
+ }).catch(function(){UI.mbusy=false;UI.mprom=null;UI.mmsg=UI.entrar?'Não foi possível preparar a missão agora.':'';UI.mfalha={ate:Date.now()+60000};UI.entrar=false;missRender()});
+ return UI.mprom;
+}
+// O usuário tocou em Iniciar antes da missão ficar pronta: entra sozinho no mapa, se ainda estiver no Início.
+function entrarMissao(){
+ UI.entrar=false;
+ if(route()==='inicio'){S.started=true;go('sessao');render(false)}else{toast('A missão de hoje está pronta');missRender()}
+}
+function virarDia(){
+ if(S.diaMissao===hoje()||route()==='sessao')return;
+ zerarMissao();S.diaMissao=hoje();save();rerenderSeguro();
 }
 
 /* ---------- Mapa gerado: composição montada a partir dos tipos de caixa ---------- */
@@ -361,47 +393,45 @@ function mapaTopico(){
 function rotuloTop(tid,d){var c=S.cob[tid];if(d===0&&c&&c.j>0&&!c.fim)return 'Em estudo, '+c.j+(c.j===1?' parte lida':' partes lidas');return ['Sem registro','Estudado','Revisado','Dominado'][d]}
 
 function micBox(id,ph,val){return '<div class="mic-row"><textarea id="'+id+'" class="input" aria-label="'+esc(ph)+'" placeholder="'+esc(ph)+'">'+esc(val||'')+'</textarea><div><button type="button" class="mic" data-mic="'+id+'" aria-label="Gravar áudio">'+ic('mic')+'</button><div class="mst" id="mst-'+id+'">Voz</div></div></div>'}
-function classificador(id){
+function classificador(id,compacto){
  var e=id&&erroPorId(id);if(!e)return '';
  var cx=CAIXAS.map(function(c){return '<button type="button" class="sw sm" data-cx="'+id+':'+c[0]+'" aria-pressed="'+(e.caixa===c[0])+'">'+c[1]+'</button>'}).join('');
  var tr=e.caixa==='banca'?'<p class="src" style="margin-top:10px">Qual foi o truque?</p><div class="tabs">'+TRUQUES.map(function(t){return '<button type="button" class="sw sm" data-tq="'+id+':'+t[0]+'" aria-pressed="'+(e.truque===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>':'';
+ if(compacto)return '<details class="clf opc"'+(UI.clfAberto[id]?' open':'')+'><summary data-opc="clf:'+id+'">Por que errou? (opcional)</summary><div class="tabs" style="margin-top:6px">'+cx+'</div>'+tr+'</details>';
  return '<div class="clf"><p class="eyebrow">Por que errou? (opcional)</p><div class="tabs">'+cx+'</div>'+tr+'</div>'}
 function vfStep(){
  var i=S.vf.i,q=S.miss.vf[i],r=S.vf.res[i];
  var tq=(r!==undefined&&!q.gabarito&&q.truque)?'<p class="src">Truque da banca: '+esc(rotuloDe(TRUQUES,q.truque))+'.</p>':'';
  var fb=r===undefined?'':'<div class="fb '+(r?'ok':'bad')+'"><b>'+(r?'Você acertou':'Você errou')+'</b><p>'+esc(q.comentario)+'</p>'+tq+fonteLinha(q.fonte)+'</div>';
  return '<p class="eyebrow">Afirmação '+(i+1)+' de '+nVf()+'</p><div class="stmt">'+esc(q.afirmacao)+'</div>'+
- (r===undefined?'<div class="vf-row"><button class="btn" data-v="1" type="button">Verdadeiro</button><button class="btn" data-v="0" type="button">Falso</button></div>':fb+(r===false?classificador(S.vf.err&&S.vf.err[i]):''))+
- '<div class="field" style="margin-top:6px"><label>Explique por quê (opcional)</label>'+micBox('why','Fale ou escreva em uma frase',S.why)+'</div><p class="src">Simulação: no site real o áudio é transcrito e o texto aparece para você corrigir antes de enviar.</p>'}
+ (r===undefined?'<div class="vf-row"><button class="btn" data-v="1" type="button">Verdadeiro</button><button class="btn" data-v="0" type="button">Falso</button></div>':fb+(r===false?classificador(S.vf.err&&S.vf.err[i],true):''))+
+ '<details class="opc" style="margin-top:10px"'+(UI.optAberto.why?' open':'')+'><summary data-opc="why">Explicar por quê (opcional)</summary><div class="field" style="margin-top:6px">'+micBox('why','Fale ou escreva em uma frase',S.why)+'</div><p class="src">Simulação: no site real o áudio é transcrito e o texto aparece para você corrigir antes de enviar.</p></details>'}
 function filaCartoes(){
- if(!S.cd.fila)S.cd.fila=SRS.vencidos().map(function(c){return c.id});
+ if(!S.cd.fila||!S.cd.fila.length)S.cd.fila=AUTO.montarFila(missTid());
  return S.cd.fila;
 }
 function cardAtual(){var f=filaCartoes();return S.cd.i<f.length?SRS.get(f[S.cd.i]):null}
-function pendHoje(){var t=missTid();return t?S.pend.filter(function(p){return p.topico_id===t}):[]}
-function pendLista(pend){
- return pend.map(function(p){
-  return '<article class="card pend" data-pid="'+p.id+'"><div class="card-h"><p class="eyebrow">Sugestão da IA</p><span class="chip teal">'+esc(p.arquivo||'arquivo')+(p.pagina?', página '+p.pagina:'')+'</span></div>'+
-  '<div class="field"><label for="pf-'+p.id+'">Frente</label><textarea id="pf-'+p.id+'" class="input" data-pf="'+p.id+'" rows="2">'+esc(p.frente)+'</textarea></div>'+
-  '<div class="field"><label for="pv-'+p.id+'">Verso</label><textarea id="pv-'+p.id+'" class="input" data-pv="'+p.id+'" rows="3">'+esc(p.verso)+'</textarea></div>'+
-  '<p class="src cit">Trecho do arquivo que sustenta o verso: “'+esc(p.citacao)+'”</p>'+
-  '<div class="reg-a"><button class="btn primary" type="button" data-ap="'+p.id+'">Aprovar</button><button class="btn ghost" type="button" data-ds="'+p.id+'">Descartar</button></div></article>'}).join('');
+function cartaoMenu(c){
+ var ed=UI.edCard&&UI.edCard.id===c.id;
+ if(ed)return '<div class="ced"><div class="field"><label for="ced-f">Frente</label><textarea id="ced-f" class="input" data-cef rows="2">'+esc(UI.edCard.frente)+'</textarea></div><div class="field"><label for="ced-v">Verso</label><textarea id="ced-v" class="input" data-cev rows="3">'+esc(UI.edCard.verso)+'</textarea></div><div class="reg-a"><button class="btn primary" type="button" id="ced-salvar">Salvar</button><button class="btn ghost" type="button" id="ced-cancelar">Cancelar</button></div></div>';
+ return '<details class="cmenu"><summary>Opções do cartão</summary><div class="reg-a"><button class="btn ghost" type="button" id="ced-editar">Editar</button><button class="btn ghost" type="button" id="ced-remover">Remover este cartão</button></div></details>';
 }
 function cardStep(){
- var ph=pendHoje();
- if(ph.length&&!S.cd.aprovOk)return '<p class="eyebrow">Cartões de hoje</p><div class="stmt">'+ph.length+(ph.length===1?' sugestão':' sugestões')+' da IA para o trecho de hoje</div><p class="muted">Edite, aprove ou descarte. Só o que você aprovar entra na revisão, e cada cartão traz a fonte. As revisões que já venceram vêm logo depois.</p><div class="reg-a" style="margin:10px 0"><button class="btn" type="button" id="ap-todos" data-topico="'+missTid()+'">Aprovar todas</button></div><div class="pends">'+pendLista(ph)+'</div>';
  var f=filaCartoes(),c=cardAtual();
- if(!c)return '<p class="eyebrow">Cartões</p><div class="stmt">Nenhum cartão vencido hoje.</div><p class="muted">Quando houver revisões marcadas para hoje, elas aparecem aqui.</p>';
+ if(!c){
+  if(AUTO.gerando())return '<p class="eyebrow">Cartões</p><div class="stmt">Gerando os cartões de hoje.</div><p class="muted">Eles aparecem aqui sozinhos. Se preferir, siga para o simulado.</p>';
+  return '<p class="eyebrow">Cartões</p><div class="stmt">Nenhum cartão vencido hoje.</div><p class="muted">Quando houver revisões marcadas para hoje, elas aparecem aqui.</p>';
+ }
  var i=S.cd.i,novo=c.fsrs.reps===0;
  var op=S.cd.flip?SRS.previa(c):[];
  var btns=op.map(function(o){return '<button class="btn'+(o.nota===3?' primary':'')+'" data-r="'+o.nota+'" type="button">'+o.rotulo+'<small>'+SRS.rotuloDias(o.dias)+'</small></button>'}).join('');
  return '<p class="eyebrow">Cartão '+(i+1)+' de '+f.length+' · '+(novo?'novo':'revisão')+'</p><button type="button" class="flip" id="flip" aria-label="Virar o cartão">'+(S.cd.flip?'<div><span class="lbl">Resposta</span><div class="a">'+esc(c.verso)+'</div></div>':'<div><span class="lbl">Pergunta</span><div class="q">'+esc(c.frente)+'</div><p class="muted" style="margin-top:14px;font-size:14px">Tente responder em voz alta e toque para conferir</p></div>')+'</button>'+
- (S.cd.flip?(c.fonte?'<p class="src">Fonte: '+esc(c.fonte.arquivo||'arquivo')+(c.fonte.pagina?', página '+c.fonte.pagina:'')+'. “'+esc(c.fonte.citacao||'')+'”</p>':'')+'<div class="rate rate4">'+btns+'</div><p class="src">O intervalo vem da repetição espaçada (FSRS): quanto mais fácil, mais tarde o cartão volta.</p>':'')}
+ (S.cd.flip?(c.fonte?'<p class="src">Fonte: '+esc(c.fonte.arquivo||'arquivo')+(c.fonte.pagina?', página '+c.fonte.pagina:'')+'. “'+esc(c.fonte.citacao||'')+'”</p>':'')+'<div class="rate rate4">'+btns+'</div><p class="src">O intervalo vem da repetição espaçada (FSRS): quanto mais fácil, mais tarde o cartão volta.</p>'+cartaoMenu(c):'')}
 function simStep(){
  var i=S.sim.i,q=S.miss.sim[i],p=S.sim.pick[i],d=p!==undefined;
  var opts=q.alternativas.map(function(o,k){var cl=d?(k===q.correta?' right':(k===p?' wrong':'')):'';return '<button type="button" class="opt'+cl+'" data-o="'+k+'"'+(d?' disabled':'')+'><b>'+'ABCDE'[k]+'</b><span>'+esc(o)+(d?'<small>'+esc(q.porques[k])+'</small>':'')+'</span></button>'}).join('');
  return '<p class="eyebrow">Questão '+(i+1)+' de '+nSim()+'</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(q.enunciado)+'</div><div style="display:flex;flex-direction:column;gap:8px">'+opts+'</div>'+
- (d?fonteLinha(q.fonte):'')+(d&&p!==q.correta?classificador(S.sim.err&&S.sim.err[i]):'')+(d?'<p class="src">As questões não repetem as perguntas dos passos anteriores. O erro vai para o Caderno de erros.</p>':'')}
+ (d?fonteLinha(q.fonte):'')+(d&&p!==q.correta?classificador(S.sim.err&&S.sim.err[i],true):'')+(d?'<p class="src">As questões não repetem as perguntas dos passos anteriores. O erro vai para o Caderno de erros.</p>':'')}
 function discStep(){
  var m=S.miss;
  return '<p class="eyebrow">Discursiva técnica</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(m?m.tn:'')+'</div><p class="muted">Escreva uma resposta técnica sobre o tópico de hoje, sem microfone, como na prova. A questão sai dos seus arquivos e a correção dá nota por critério. Concluir a missão não exige enviar o texto hoje.</p><div class="reg-a"><button class="btn primary" type="button" id="disc-hoje">Fazer a discursiva técnica de hoje</button></div>'}
@@ -416,8 +446,7 @@ function sessao(){
  if(fim){lab='Voltar ao início'}
  else if(k==='mapa'){lab=fimLab}
  else if(k==='vf'){var r=S.vf.res[S.vf.i];dis=r===undefined;lab=dis?'Responda para continuar':(S.vf.i<nVf()-1?'Próxima afirmação':fimLab);hint='Afirmação '+(S.vf.i+1)+' de '+nVf()}
- else if(k==='cards'&&pendHoje().length&&!S.cd.aprovOk){dis=false;lab='Continuar para a revisão';hint=pendHoje().length+(pendHoje().length===1?' sugestão':' sugestões')+' para decidir'}
- else if(k==='cards'){var fl=filaCartoes();if(!fl.length){dis=false;lab=fimLab;hint='Sem cartões hoje'}else{dis=true;lab=S.cd.flip?'Avalie o cartão':'Toque no cartão';hint='Cartão '+(S.cd.i+1)+' de '+fl.length}}
+ else if(k==='cards'){var fl=filaCartoes();if(!fl.length){dis=false;lab=fimLab;hint=AUTO.gerando()?'Gerando cartões':'Sem cartões hoje'}else{dis=true;lab=S.cd.flip?'Avalie o cartão':'Toque no cartão';hint='Cartão '+(S.cd.i+1)+' de '+fl.length}}
  else if(k==='sim'){var p=S.sim.pick[S.sim.i];dis=p===undefined;lab=dis?'Escolha uma alternativa':(S.sim.i<nSim()-1?'Próxima questão':fimLab);hint='Questão '+(S.sim.i+1)+' de '+nSim()}
  else if(k==='disc'){lab='Concluir a missão';hint='Última fase'}
  var top='<header class="study-top"><div class="study-top-in"><div class="study-row"><button class="x" id="exit" type="button" aria-label="Sair, progresso salvo">'+ic('x')+'</button>'+seg+'</div><div class="study-t"><span>'+(fim?'Resumo':'Fase '+(s+1)+' de '+passos().length+': '+passos()[s].t)+'</span><span>Ponto de controle salvo</span></div></div></header>';
@@ -435,17 +464,19 @@ function briefing(){
  var tn=m?m.tn:(al?al.nome:''),dn=m?m.dn:(al?al.disc:''),fase=m?m.fase:(al?al.fase:'cobertura');
  var jn=m?m.j:((al&&S.cob[al.tid]&&!al.reinicia)?S.cob[al.tid].j:0),nn=m?m.n:((al&&JAN[al.tid])?JAN[al.tid].val.js.length:null);
  var fases=P.map(function(x,i){var st=(S.done||i<S.step)?'ok':((inprog&&i===S.step)||(!S.started&&i===0)?'now':'next');return '<li class="fase '+st+'"><i>'+(st==='ok'?ic('check'):(i+1))+'</i><span><b>'+x.t+'</b><small>'+x.m+' min</small></span><em>'+(st==='ok'?'Concluída':(st==='now'?(inprog?'Você parou aqui':'Primeira fase'):'Bloqueada'))+'</em></li>'}).join('');
- var btn=S.done?'Rever o resumo':(inprog&&S.step>0?'Continuar: fase '+(S.step+1)+' de '+P.length:(missPronta()?'Iniciar missão':'Preparar e iniciar a missão'));
+ var btn=S.done?'Rever o resumo':(inprog&&S.step>0?'Continuar: fase '+(S.step+1)+' de '+P.length:'Iniciar missão');
  var ds=CONT.discs(),todos=[];ds.forEach(function(d){todos=todos.concat(d.t)});
  var rt=resumoDom(todos),conq=rt.visto?Math.round(rt.dom/rt.n*100):null;
  var rings=ds.map(function(x,i){var pc=pctDisc(x);return '<div class="rg d'+(i%6)+'">'+ring(pc,84,8,x.n)+'<span>'+esc(x.n)+'<small>'+x.q+'</small></span></div>'}).join('');
  var mes=hoje().slice(0,7),nd=S.dias.filter(function(x){return x.slice(0,7)===mes}).length;
  var lim=Date.now()-7*864e5,rw=S.resp.filter(function(x){return Date.parse(x.t)>=lim}),ac=rw.length?Math.round(rw.filter(function(x){return x.ok}).length/rw.length*100):null;
- var stt=UI.mst||{},mm=UI.mmsg||preMissao();
- var prep=mm?'<p class="src" id="m-msg" role="status">'+esc(mm)+'</p>':'';
- if(UI.mst&&!missPronta())prep+='<ul class="clean mst-l"><li>Mapa: '+esc(stt.mapa||'-')+'</li><li>Questões: '+esc(stt.q||'-')+'</li><li>Cartões: '+esc(stt.cart||'-')+'</li></ul>';
- var miolo='<div><ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button"'+(UI.mbusy?' disabled':'')+'>'+ic(S.done?'check':'play')+(UI.mbusy?'Preparando...':btn)+'</button>'+prep+'</div>';
- var cab=(!m&&!al)?'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Sem conteúdo</p><h2 class="brief-t">Nada para estudar ainda</h2><p class="brief-o">A missão do dia sai do texto dos seus arquivos. Envie um PDF, TXT ou MD em um tópico do Edital, ou carregue o conteúdo preparado.</p><div class="reg-a" style="margin-top:14px"><a class="btn primary" href="#disciplinas">Abrir o Edital</a></div></div>':'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">'+esc(dn)+'</p><h2 class="brief-t">'+esc(tn)+'</h2><p class="brief-o"><b>Hoje:</b> parte '+(jn+1)+(nn?' de '+nn:'')+' deste tópico, lida direto dos seus arquivos. O mapa, as questões e os cartões saem desse trecho, e cada um traz a fonte.</p><div class="brief-m"><span>'+ic('hour')+minutos()+' min</span><span>'+P.length+' fases</span></div></div>';
+ var stt=UI.mst||{},mm=UI.mmsg||preMissao(),espera=UI.entrar&&UI.mbusy;
+ var prep=mm?'<p class="src" id="m-msg" role="status">'+esc(mm)+(/Ajustes/.test(mm)?' <a href="#ajustes">Abrir Ajustes</a>':'')+'</p>':'';
+ if(UI.mbusy&&!missPronta()&&!UI.entrar)prep+='<p class="src" id="m-bg" role="status">Preparando a missão de hoje em segundo plano.</p>';
+ if(espera&&UI.mst&&!missPronta())prep+='<p class="src">A missão abre sozinha quando ficar pronta.</p><ul class="clean mst-l"><li>Mapa: '+esc(stt.mapa||'-')+'</li><li>Questões: '+esc(stt.q||'-')+'</li></ul>';
+ prep+='<p class="src" id="auto-st" role="status">'+esc(AUTO.texto())+'</p>';
+ var miolo='<div><ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button"'+(espera?' disabled':'')+'>'+ic(S.done?'check':'play')+(espera?'Preparando...':btn)+'</button>'+prep+'</div>';
+ var cab=(!m&&!al)?'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Sem conteúdo</p><h2 class="brief-t">Nada para estudar ainda</h2><p class="brief-o">A missão do dia sai do texto dos seus arquivos. Envie um PDF, TXT ou MD no Edital: o sistema lê, escolhe o tópico e prepara tudo sozinho.</p><div class="reg-a" style="margin-top:14px"><a class="btn primary" href="#disciplinas">Abrir o Edital</a></div></div>':'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">'+esc(dn)+'</p><h2 class="brief-t">'+esc(tn)+'</h2><p class="brief-o"><b>Hoje:</b> parte '+(jn+1)+(nn?' de '+nn:'')+' deste tópico, lida direto dos seus arquivos. O mapa, as questões e os cartões saem desse trecho, e cada um traz a fonte. Basta tocar em Iniciar.</p><div class="brief-m"><span>'+ic('hour')+minutos()+' min</span><span>'+P.length+' fases</span></div></div>';
  if(!m&&!al)miolo='';
  return '<div class="page">'+
  '<header class="page-head"><div><p class="eyebrow">'+dt+' · fase de '+(fase==='consolidacao'?'consolidação':'cobertura')+'</p><h1 class="h1">Missão de hoje</h1></div><span class="chip rank">'+pt.n+' · '+S.xp+' XP</span></header>'+
@@ -479,22 +510,21 @@ function cargaPreparada(lista){
    .then(function(){feitos++},function(e){falhas.push(x.arquivo+': '+(e&&e.message||'falhou'))})
    .then(function(){return um(i+1)});
  }
- Promise.resolve(um(0)).then(function(){UI.prepBusy=false;UI.prepMsg=feitos+(feitos===1?' arquivo carregado':' arquivos carregados')+(falhas.length?'. Falhas: '+falhas.join('; '):'.');render(true)});
+ Promise.resolve(um(0)).then(function(){UI.prepBusy=false;AUTO.tick(800);UI.prepMsg=feitos+(feitos===1?' arquivo carregado':' arquivos carregados')+(falhas.length?'. Falhas: '+falhas.join('; '):'.');render(true)});
 }
 function prepGlobal(){
  var l=todosPendentesPrep();
  if(!l.length&&!UI.prepMsg)return '';
  var car=l.reduce(function(a,x){return a+(x.caracteres||0)},0);
- return '<section class="card" id="prep"><div class="card-h"><div><p class="eyebrow">Conteúdo preparado</p><h2 class="h2">Textos de estudo prontos</h2></div>'+(l.length?'<button class="btn primary" type="button" id="prep-todos"'+(UI.prepBusy?' disabled':'')+'>'+(UI.prepBusy?'Carregando...':'Carregar tudo ('+l.length+')')+'</button>':'<span class="chip ok">Tudo carregado</span>')+'</div>'+
+ return '<section class="card" id="prep"><div class="card-h"><div><p class="eyebrow">Opcional</p><h2 class="h2">Textos de estudo prontos</h2></div>'+(l.length?'<button class="btn ghost" type="button" id="prep-todos"'+(UI.prepBusy?' disabled':'')+'>'+(UI.prepBusy?'Carregando...':'Carregar tudo ('+l.length+')')+'</button>':'<span class="chip ok">Tudo carregado</span>')+'</div>'+
   (l.length?'<p>Há <b>'+l.length+'</b> arquivos prontos, de cerca de '+Math.round(car/1000)+' mil caracteres, cobrindo os tópicos do edital provisório. Cada tópico recebe os seus.</p>':'')+
   '<p class="src" id="prep-msg" role="status">'+esc(UI.prepMsg||'')+'</p><p class="src">Texto de estudo elaborado para preparação, a conferir com a bibliografia. Não é o edital, e trechos marcados com [conferir na fonte] precisam de verificação antes de virar gabarito.</p></section>';
 }
 function prepCard(t){
  var l=pendentesPrep(t.id);if(!l.length)return '';
- return '<section class="card" id="prep-top"><div class="card-h"><div><p class="eyebrow">Conteúdo preparado</p><h2 class="h2">'+l.length+(l.length===1?' arquivo pronto':' arquivos prontos')+' para este tópico</h2></div><button class="btn primary" type="button" id="prep-topico" data-topico="'+t.id+'"'+(UI.prepBusy?' disabled':'')+'>'+(UI.prepBusy?'Carregando...':'Carregar')+'</button></div><p class="src">'+l.map(function(x){return esc(x.arquivo)}).join(', ')+'</p></section>';
+ return '<section class="card" id="prep-top"><div class="card-h"><div><p class="eyebrow">Conteúdo preparado</p><h2 class="h2">'+l.length+(l.length===1?' arquivo pronto':' arquivos prontos')+' para este tópico</h2></div><button class="btn ghost" type="button" id="prep-topico" data-topico="'+t.id+'"'+(UI.prepBusy?' disabled':'')+'>'+(UI.prepBusy?'Carregando...':'Carregar')+'</button></div><p class="src">'+l.map(function(x){return esc(x.arquivo)}).join(', ')+'</p></section>';
 }
 function normT(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
-function pendPorId(id){for(var i=0;i<S.pend.length;i++){if(S.pend[i].id===id)return S.pend[i]}return null}
 function iaPronta(){return !!(IA.est&&IA.est.configurado&&IA.est.modelo_principal&&IA.est.modelo_fallback)}
 // Janela de texto para a IA: uns 10 mil caracteres por vez, continuando de onde a última geração parou.
 function janelaTrechos(tid,ptr){
@@ -507,43 +537,6 @@ function janelaTrechos(tid,ptr){
   return {lista:lista,prox:(ini+k)%n,total:n,usados:k};
  });
 }
-function gerarCartoes(tid){
- var t=CONT.topico(tid),d=t&&CONT.disciplina(t.disciplina_id);if(!t||!d||UI.gbusy)return;
- if(!navigator.onLine){UI.gmsg[tid]='Sem rede. Gerar cartões precisa de internet.';render(true);return}
- UI.gbusy=tid;UI.gmsg[tid]='Lendo o texto e pedindo os cartões. Pode levar até um minuto.';render(true);
- var w;
- janelaTrechos(tid).then(function(r){
-  w=r;if(!w.lista.length)return {ok:false,mensagem:'Este tópico não tem texto para ler.'};
-  var exist=SRS.todos().map(function(c){return c.frente}).concat(S.pend.map(function(p){return p.frente})).slice(-300);
-  return iaChamar({acao:'cartoes',disciplina:d.nome,topico:t.nome,trechos:w.lista,existentes:exist,quantidade:8},'/api/gerar');
- }).then(function(j){
-  UI.gbusy='';
-  if(!j.ok){UI.gmsg[tid]=j.mensagem||'Não deu certo.';render(true);return}
-  var agora=new Date().toISOString();
-  j.cartoes.forEach(function(c){S.pend.push({id:uuid(),topico_id:tid,frente:c.frente,verso:c.verso,citacao:c.citacao,arquivo:c.arquivo,pagina:c.pagina,gerado_em:agora})});
-  S.ger[tid]=w.prox;
-  UI.gmsg[tid]=(j.cartoes.length?j.cartoes.length+(j.cartoes.length===1?' sugestão':' sugestões'):'Nenhuma sugestão nova com citação confirmada')+(j.descartados?', '+j.descartados+(j.descartados===1?' descartada':' descartadas')+' por citação não confirmada no texto ou pergunta repetida':'')+'. Modelo usado: '+j.modelo+(j.reserva?' (reserva, porque o principal falhou: '+(j.motivo_reserva||'sem detalhe')+')':'')+'. Leu '+w.usados+' de '+w.total+' trechos; a próxima geração continua dali.';
-  render(true);
- }).catch(function(){UI.gbusy='';UI.gmsg[tid]='Não foi possível gerar agora.';render(true)});
-}
-function aprovarCartao(id){
- var p=pendPorId(id);if(!p)return Promise.resolve(false);
- var t=CONT.topico(p.topico_id),d=t&&CONT.disciplina(t.disciplina_id),f=p.frente.trim(),v=p.verso.trim();
- if(!f||!v){toast('Frente e verso não podem ficar vazios');return Promise.resolve(false)}
- var nf=normT(f);
- if(SRS.todos().some(function(c){return normT(c.frente)===nf})){toast('Já existe um cartão com essa pergunta');return Promise.resolve(false)}
- return SRS.adicionar({id:p.id,disciplina:d?d.nome:'Sem disciplina',topico:t?t.nome:null,topico_id:p.topico_id,frente:f,verso:v,fonte:{arquivo:p.arquivo,pagina:p.pagina,citacao:p.citacao}}).then(function(){
-  S.pend=S.pend.filter(function(x){return x.id!==id});emit('cartao_criado',{id:p.id,topico_id:p.topico_id,origem:'ia'});return true});
-}
-function gerCard(t){
- var pend=S.pend.filter(function(p){return p.topico_id===t.id}),pronto=iaPronta(),busy=UI.gbusy===t.id;
- var tem=CONT.arquivosDe(t.id).some(function(a){return !a.sem_texto&&a.total_trechos>0&&a.status!=='extraindo'});
- var dica=!navigator.onLine?'Sem rede. Gerar cartões precisa de internet.':(!pronto?'Cadastre o token e escolha os dois modelos em Ajustes.':(!tem?'Envie um arquivo com texto neste tópico.':''));
- var msg=UI.gmsg[t.id]||dica;
- var lista=pendLista(pend);
- return '<section class="card" id="gerar"><div class="card-h"><div><p class="eyebrow">Inteligência artificial</p><h2 class="h2">Cartões a partir dos seus arquivos</h2></div><button class="btn primary" type="button" id="ger-cartoes" data-topico="'+t.id+'"'+((!pronto||!tem||busy||!navigator.onLine)?' disabled':'')+'>'+(busy?'Gerando...':'Gerar cartões')+'</button></div>'+
-  '<p class="src" id="ger-msg" role="status">'+esc(msg)+'</p><p class="src">A IA só vê trechos dos seus arquivos e cada cartão traz a citação do texto. Cartão cuja citação não aparece no arquivo é descartado. Nada entra no estudo sem a sua aprovação.</p>'+
-  (pend.length?'<div class="reg-a" style="margin-top:10px"><button class="btn" type="button" id="ap-todos" data-topico="'+t.id+'">Aprovar todas ('+pend.length+')</button></div><div class="pends">'+lista+'</div>':'')+'</section>'}
 /* ---------- Prática de redação e discursiva (modelo provisório, a calibrar com os gabaritos da banca) ---------- */
 var REDMOD={redacao:['Redação','Texto dissertativo-argumentativo, com textos de apoio'],tecnica:['Discursiva técnica','Questão técnica de um tópico, a partir dos seus arquivos']};
 var CPL=90;
@@ -715,10 +708,19 @@ function edital(){
   var nodes=x.t.map(function(t){var ds_=domTop(t[3]),st=['off','est','rev','on'][ds_],nf=CONT.arquivosDe(t[3]).length,sel=S.topSel===t[3];
    return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+rotuloTop(t[3],ds_)+(nf?' · '+nf+(nf===1?' arquivo':' arquivos'):'')+'</span></div></button>'}).join('');
   return '<section class="card region d'+(ri%6)+'"><div class="reg-h">'+ring(pctDisc(x),68,7,x.n)+'<div class="grow"><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+x.q+' na prova · '+x.t.length+(x.t.length===1?' tópico':' tópicos')+'</span></div></div><div class="nodes">'+nodes+(x.t.length?'':'<p class="muted" style="grid-column:1/-1">Nenhum tópico ainda.</p>')+'</div><div class="reg-a"><button class="btn" type="button" data-novo-top="'+x.id+'">'+ic('plus')+'Novo tópico</button><button class="btn ghost" type="button" data-rem-disc="'+x.id+'">Remover disciplina</button></div><p class="src">Conteúdo enviado: '+rs.arquivos+(rs.arquivos===1?' arquivo':' arquivos')+', '+rs.trechos+(rs.trechos===1?' trecho de texto':' trechos de texto')+', '+nc+(nc===1?' cartão':' cartões')+'. Nenhuma pergunta aparece em dois modos.</p></section>'}).join('');
- return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende pelo que você registra. Azul: estudado, com todas as partes do tópico lidas nas missões. Violeta: revisado, com um cartão lembrado depois de aprendido. Verde: dominado, com questão acertada depois de revisar. Apagado: sem registro. Toque em um tópico para enviar e ver os arquivos.</p>'+
- prepGlobal()+(regs||'<section class="card"><p class="muted">Nenhuma disciplina cadastrada. Toque em Nova disciplina.</p></section>')+painelTopico()+mapaCard()+'</div>'}
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende pelo que você registra. Azul: estudado, com todas as partes do tópico lidas nas missões. Violeta: revisado, com um cartão lembrado depois de aprendido. Verde: dominado, com questão acertada depois de revisar. Apagado: sem registro. Para enviar material, use Enviar arquivos: o sistema escolhe o tópico. Toque em um tópico só para ver o que há nele.</p>'+
+ envioGlobal()+(regs||'<section class="card"><p class="muted">Nenhuma disciplina cadastrada. Toque em Nova disciplina.</p></section>')+painelTopico()+mapaCard()+prepGlobal()+'</div>'}
 
-var UI={mbusy:false,mmsg:'',mst:null,modal:null,erro:'',msg:{},gmsg:{},gbusy:'',prepMsg:'',prepBusy:false};
+var UI={mbusy:false,mprom:null,entrar:false,mmsg:'',mst:null,modal:null,erro:'',msg:{},msgG:'',envio:[],edCard:null,clfAberto:{},optAberto:{},prepMsg:'',prepBusy:false};
+function envioGlobal(){
+ var ids=UI.envio||[],lista=ids.map(function(id){return CONT.arquivo(id)}).filter(Boolean).map(function(a){return '<div class="row arq"><div class="grow"><b>'+esc(a.nome)+'</b><div class="muted" style="font-size:13px">'+esc(AUTO.rotuloClassif(a))+'</div></div></div>'}).join('');
+ return '<section class="card" id="envio"><div class="card-h"><div><p class="eyebrow">Material de estudo</p><h2 class="h2">Enviar arquivos</h2></div></div>'+
+  '<label class="drop" style="display:block;cursor:pointer">'+ic('upload')+'<p style="margin-top:6px"><b>PDF, TXT ou MD</b>, vários de uma vez</p><p style="font-size:13px">O sistema lê o texto, escolhe o tópico certo e prepara os cartões e a missão sozinho. Até 50 MB por arquivo.</p><input type="file" id="files-global" multiple accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" class="sr"></label>'+
+  '<p class="src" id="imp-msg-g" role="status" style="margin-top:8px">'+esc(UI.msgG||'')+'</p>'+(lista?'<div class="list" style="margin-top:8px">'+lista+'</div>':'')+
+  '<p class="src" id="auto-st" role="status">'+esc(AUTO.texto())+'</p></section>'}
+function seletorMover(a){
+ var ops=CONT.discs().map(function(d){return '<optgroup label="'+esc(d.n)+'">'+d.t.map(function(t){return '<option value="'+t[3]+'"'+(t[3]===a.topico_id?' selected':'')+'>'+esc(t[0])+'</option>'}).join('')+'</optgroup>'}).join('');
+ return '<select class="input mover" data-mover="'+a.id+'" aria-label="Mudar '+esc(a.nome)+' de tópico"><option value="">Mudar de tópico</option>'+ops+'</select>'}
 function painelTopico(){
  var t=S.topSel&&CONT.topico(S.topSel);
  if(!t)return '<section class="card" id="painel"><h2 class="h2" style="margin-bottom:6px">Arquivos do tópico</h2><p class="muted">Escolha um tópico acima para enviar PDF, TXT ou MD e ver o que já foi enviado.</p></section>';
@@ -726,12 +728,12 @@ function painelTopico(){
  var rows=fs.map(function(a){
   var st=a.status==='extraindo'?['Lendo','']:(a.sem_texto?['Sem texto','warn']:(a.enviado?['Guardado','ok']:['Envio pendente','']));
   var det=(a.tipo.toUpperCase())+' · '+tamanho(a.tamanho)+(a.paginas?' · '+a.paginas+(a.paginas===1?' página':' páginas'):'')+' · '+a.total_trechos+(a.total_trechos===1?' trecho':' trechos');
-  return '<div class="row arq"><div class="grow"><b>'+esc(a.nome)+'</b><div class="muted" style="font-size:13px">'+det+'</div>'+(a.sem_texto?'<div class="muted" style="font-size:13px">Nenhum texto foi encontrado. Provavelmente é um PDF escaneado, e ainda não há leitura de imagem.</div>':'')+'</div><span class="chip '+st[1]+'">'+st[0]+'</span><button class="btn ghost" type="button" data-ver-arq="'+a.id+'">Ver texto</button><button class="btn ghost" type="button" data-rem-arq="'+a.id+'" aria-label="Remover '+esc(a.nome)+'">Remover</button></div>'}).join('');
+  return '<div class="row arq"><div class="grow"><b>'+esc(a.nome)+'</b><div class="muted" style="font-size:13px">'+det+'</div>'+(a.sem_texto?'<div class="muted" style="font-size:13px">Nenhum texto foi encontrado. Provavelmente é um PDF escaneado, e ainda não há leitura de imagem.</div>':'')+'</div><span class="chip '+st[1]+'">'+st[0]+'</span><button class="btn ghost" type="button" data-ver-arq="'+a.id+'">Ver texto</button>'+seletorMover(a)+'<button class="btn ghost" type="button" data-rem-arq="'+a.id+'" aria-label="Remover '+esc(a.nome)+'">Remover</button></div>'}).join('');
  return '<section class="card" id="painel"><div class="card-h"><div><p class="eyebrow">'+esc(d?d.nome:'')+'</p><h2 class="h2">'+esc(t.nome)+'</h2></div><button class="btn ghost" type="button" data-rem-top="'+t.id+'">Remover tópico</button></div>'+
- '<label class="drop" style="display:block;cursor:pointer">'+ic('upload')+'<p style="margin-top:6px"><b>PDF, TXT ou MD</b>, vários de uma vez</p><p style="font-size:13px">O texto é extraído neste aparelho, guardado e enviado quando houver rede. Até 50 MB por arquivo.</p><input type="file" id="files" data-topico="'+t.id+'" multiple accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" class="sr"></label>'+
+ '<label class="drop" style="display:block;cursor:pointer">'+ic('upload')+'<p style="margin-top:6px"><b>PDF, TXT ou MD</b>, vários de uma vez</p><p style="font-size:13px">O texto é extraído neste aparelho, guardado e enviado quando houver rede. Até 50 MB por arquivo. Aqui o arquivo fica neste tópico.</p><input type="file" id="files" data-topico="'+t.id+'" multiple accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" class="sr"></label>'+
  '<p class="src" id="imp-msg" role="status" style="margin-top:8px">'+esc(UI.msg[t.id]||'')+'</p>'+
  (rows?'<div class="list" style="margin-top:8px">'+rows+'</div>':'<p class="muted" style="margin-top:8px">Nenhum arquivo enviado neste tópico.</p>')+
- (UI.ver&&UI.ver.topico===t.id?'<div class="texto-ver" id="texto-ver"><div class="card-h"><h3 class="h2">'+esc(UI.ver.nome)+'</h3><button class="btn ghost" type="button" id="fechar-ver">Fechar</button></div>'+UI.ver.html+'</div>':'')+'</section>'+prepCard(t)+gerCard(t)}
+ (UI.ver&&UI.ver.topico===t.id?'<div class="texto-ver" id="texto-ver"><div class="card-h"><h3 class="h2">'+esc(UI.ver.nome)+'</h3><button class="btn ghost" type="button" id="fechar-ver">Fechar</button></div>'+UI.ver.html+'</div>':'')+'<p class="src">Cartões deste tópico: '+SRS.todos().filter(function(c){return c.topico_id===t.id}).length+', gerados e incluídos no estudo sozinhos a partir dos seus arquivos. Para tirar ou editar um cartão, use as opções no verso dele durante a revisão.</p></section>'+prepCard(t)}
 function tamanho(b){return b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB'}
 function dialogo(){
  var m=UI.modal;if(!m)return '';
@@ -774,7 +776,8 @@ function nextStep(){
  emit('etapa_concluida',{etapa:S.step,passo:passoK()});
  var ult=S.step>=passos().length-1;
  S.step++;
- if(passoK()==='cards'){S.cd={i:0,flip:false,rated:0,fila:null}}
+ if(passoK()==='cards'){S.cd={i:0,flip:false,rated:0,fila:null};
+  if(!filaCartoes().length&&!AUTO.gerando()){emit('etapa_concluida',{etapa:S.step,passo:'cards',pulada:true});S.step++}}
  S.vf.i=Math.min(S.vf.i,Math.max(0,nVf()-1));
  if(ult)concluirMissao();
  render(false)}
@@ -791,8 +794,11 @@ function concluirMissao(){
   S.vistos[m.tid]=v.slice(-200);
  }
  if(S.dias.indexOf(hoje())<0)S.dias.push(hoje());
- emit('missao_concluida',{xp:S.xp,topico_id:m?m.tid:null,parte:m?m.j+1:null,de:m?m.n:null})}
+ emit('missao_concluida',{xp:S.xp,topico_id:m?m.tid:null,parte:m?m.j+1:null,de:m?m.n:null});
+ if(window.AUTO)AUTO.tick(1500)}
 document.addEventListener('click',function(ev){
+ var sm=ev.target.closest('summary[data-opc]');
+ if(sm){var det=sm.parentNode,ch=sm.dataset.opc;setTimeout(function(){if(ch.indexOf('clf:')===0)UI.clfAberto[ch.slice(4)]=det.open;else UI.optAberto[ch]=det.open},0);return}
  var t=ev.target.closest('button,[data-rv]');if(!t)return;
  if(t.id==='start'){if(S.done){S.started=true;S.step=passos().length;go('sessao');return}if(missPronta()){S.started=true;go('sessao');return}prepararMissao();return}
  if(t.id==='disc-hoje'){var Rd=redUI(),tp=CONT.topico(missTid());Rd.modo='tecnica';Rd.did=tp?tp.disciplina_id:'';Rd.tid=missTid()||'';go('redacao');return}
@@ -829,10 +835,14 @@ document.addEventListener('click',function(ev){
  if(t.id==='red-nova'){var Rn=redUI();Rn.ver='';Rn.tela='';Rn.msg='';render(false);return}
  if(t.id==='prep-todos'){cargaPreparada(todosPendentesPrep());return}
  if(t.id==='prep-topico'){cargaPreparada(pendentesPrep(t.dataset.topico));return}
- if(t.id==='ger-cartoes'){gerarCartoes(t.dataset.topico);return}
- if(t.dataset.ap){aprovarCartao(t.dataset.ap).then(function(ok){if(ok){toast('Cartão aprovado');render(true)}});return}
- if(t.dataset.ds){S.pend=S.pend.filter(function(x){return x.id!==t.dataset.ds});render(true);return}
- if(t.id==='ap-todos'){var ids=S.pend.filter(function(x){return x.topico_id===t.dataset.topico}).map(function(x){return x.id}),n=0;ids.reduce(function(pr,id){return pr.then(function(){return aprovarCartao(id).then(function(ok){if(ok)n++})})},Promise.resolve()).then(function(){toast(n+(n===1?' cartão aprovado':' cartões aprovados'));render(true)});return}
+ if(t.id==='ced-editar'){var ce=cardAtual();if(ce){UI.edCard={id:ce.id,frente:ce.frente,verso:ce.verso};render(true)}return}
+ if(t.id==='ced-cancelar'){UI.edCard=null;render(true);return}
+ if(t.id==='ced-salvar'){var ed=UI.edCard;if(!ed)return;var fe=ed.frente.trim(),ve=ed.verso.trim();if(!fe||!ve){toast('Frente e verso não podem ficar vazios');return}
+  SRS.editar(ed.id,fe,ve).then(function(){emit('cartao_editado',{id:ed.id});UI.edCard=null;toast('Cartão atualizado');render(true)});return}
+ if(t.id==='ced-remover'){var cr=cardAtual();if(!cr)return;var rid=cr.id,rf=normT(cr.frente);
+  SRS.remover([rid]).then(function(){S.cartRem.push(rf);if(S.cartRem.length>AUTO.CONFIG.REMOVIDOS_MAX)S.cartRem=S.cartRem.slice(-AUTO.CONFIG.REMOVIDOS_MAX);emit('cartao_removido',{id:rid});
+   S.cd.fila=S.cd.fila.filter(function(x){return x!==rid});S.cd.flip=false;UI.edCard=null;toast('Cartão removido');
+   if(S.cd.i<S.cd.fila.length)render(false);else nextStep()});return}
  if(t.dataset.rx){S.rx=t.dataset.rx;render(true);return}
  if(t.dataset.fx){S.fx=t.dataset.fx;render(true);return}
  if(t.id==='descanso'){if(S.descansos.indexOf(hoje())<0){S.descansos.push(hoje());emit('dia_descanso',{dia:hoje()})}toast('Descanso registrado. Nada foi zerado.');render(true);return}
@@ -840,7 +850,6 @@ document.addEventListener('click',function(ev){
  if(t.id==='next'){
   var s=S.step,k=passoK();
   if(s>=passos().length){S.done=true;go('inicio');return}
-  if(k==='cards'&&pendHoje().length&&!S.cd.aprovOk){S.cd.aprovOk=true;S.cd.fila=null;render(false);return}
   if(k==='vf'){if(S.vf.i<nVf()-1){S.vf.i++;render(false)}else{nextStep()}return}
   if(k==='sim'){if(S.sim.i<nSim()-1){S.sim.i++;S.sim.calc=false;render(false)}else{nextStep()}return}
   nextStep();return
@@ -866,8 +875,8 @@ document.addEventListener('input',function(ev){
  if(t.id==='essay'){var w=t.value.trim()?t.value.trim().split(/\s+/).length:0;$('#wc').textContent=w+' palavras'}
  if(t.id==='red-texto'&&S.red){S.red.texto=t.value;save();var rc=$('#red-cont');if(rc)rc.innerHTML=redContHtml()}
  if(t.id==='tok')IA.tok=t.value;
- if(t.dataset.pf){var pa=pendPorId(t.dataset.pf);if(pa){pa.frente=t.value;save()}}
- if(t.dataset.pv){var pb=pendPorId(t.dataset.pv);if(pb){pb.verso=t.value;save()}}
+ if(t.dataset.cef!==undefined&&UI.edCard)UI.edCard.frente=t.value;
+ if(t.dataset.cev!==undefined&&UI.edCard)UI.edCard.verso=t.value;
  if(t.id==='why')S.why=t.value;if(t.id==='plan')S.plan=t.value;
 });
 document.addEventListener('change',function(ev){
@@ -878,6 +887,8 @@ if(t.id==='mod-p')IA.p=t.value;
  if(t.id==='mod-f')IA.f=t.value;
  if(t.id==='hrs'){S.hrs=Math.max(10,+t.value||120);render(true)}
  if(t.id==='day'){S.day=Math.max(.5,+t.value||1.5);render(true)}
+ if(t.id==='files-global'){var fg=Array.prototype.slice.call(t.files);t.value='';if(fg.length)AUTO.enviar(fg);return}
+ if(t.dataset.mover!==undefined){if(t.value)CONT.moverArquivo(t.dataset.mover,t.value,'manual').then(function(){toast('Arquivo movido');render(true);AUTO.tick(500)});return}
  if(t.id==='files'){var fl=Array.prototype.slice.call(t.files),tid=t.dataset.topico;t.value='';if(fl.length)importarVarios(tid,fl)}
 });
 document.addEventListener('submit',function(ev){
@@ -932,5 +943,8 @@ DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
  lastSaved=mudou?'':JSON.stringify(snapshot());
  if(migrado||mudou){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
  return SYNC.iniciar();
-}).then(function(){return SRS.iniciar([])}).then(function(){return SRS.remover(DEMO_CARDS)}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){render(false);if(route()==='disciplinas')prepCarregar();if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar()});
+}).then(function(){return SRS.iniciar([])}).then(function(){return SRS.remover(DEMO_CARDS)}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){render(false);if(route()==='disciplinas')prepCarregar();if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar();
+ AUTO.iniciar({S:S,IA:IA,UI:UI,iaChamar:iaChamar,iaPronta:iaPronta,tokenApp:tokenApp,garantirIA:garantirIA,janelasDe:janelasDe,topicosComTexto:topicosComTexto,uuid:uuid,emit:emit,render:render,rerender:rerenderSeguro,route:route,hoje:hoje,save:save,normT:normT,passoK:passoK,
+  prepararMissao:prepararMissao,missPronta:missPronta,prontaDe:prontaDe,planejar:planejar,preencherMissao:preencherMissao,virarDia:virarDia});
+});
 })();

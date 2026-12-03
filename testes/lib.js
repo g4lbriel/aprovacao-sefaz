@@ -18,10 +18,26 @@ async function preparar(pg,{topico=LOGICA,semConteudo=false,semToken=false}={}){
  }
  await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');
 }
-// Toca em iniciar e espera a missão ficar pronta (mapa na tela).
+// Espera o sistema terminar sozinho o que faz em segundo plano (cartões, missão, classificação).
+async function esperarAuto(pg,ms=40000){
+ await sleep(400);
+ await pg.waitForFunction(()=>window.AUTO&&AUTO.ocioso(),null,{timeout:ms});
+ await sleep(400);
+ await pg.waitForFunction(()=>window.AUTO&&AUTO.ocioso(),null,{timeout:ms});
+}
+// Um toque em Iniciar: entra sozinho no mapa (a missão já pode estar pronta ou ser preparada agora). Espera o segundo plano acabar.
 async function iniciar(pg){
  await pg.click('#start');await pg.waitForSelector('#next',{timeout:40000});
+ await esperarAuto(pg);
 }
+// Abre o item opcional (por que errou) para poder classificar.
+async function abrirClassificador(pg){
+ await pg.waitForSelector('summary[data-opc^="clf:"]');
+ const aberto=await pg.$eval('details.clf',e=>e.open);
+ if(!aberto)await pg.click('summary[data-opc^="clf:"]');
+ await pg.waitForSelector('[data-cx]');
+}
+const tipos=async()=>(await (await fetch(B+'/__ia')).json()).tipos;
 const txt=(pg,s)=>pg.evaluate(x=>document.querySelector(x||'#app').innerText,s);
 // Do mapa até o fim do V ou F. resp: '1' ou '0' por afirmação; antes(i) roda depois de responder a afirmação i.
 async function passarVf(pg,resp=VF_OK,antes){
@@ -34,14 +50,13 @@ async function passarVf(pg,resp=VF_OK,antes){
   await pg.waitForSelector('#next:not([disabled])');await pg.click('#next');
  }
 }
-// Passo de cartões: aprova as sugestões (se houver) e avalia tudo com a nota dada, até chegar ao simulado.
+// Passo de cartões: avalia tudo com a nota dada, até chegar ao simulado (sem etapa de aprovar; o passo é pulado se não há cartão).
 async function passarCartoes(pg,nota=3){
  await pg.waitForSelector('#app');await sleep(300);
- if(await pg.$('#ap-todos')){await pg.click('#ap-todos');await sleep(500)}
- for(let k=0;k<30;k++){
+ for(let k=0;k<60;k++){
   if(await pg.$('[data-o]'))return;
   if(await pg.$('#flip')){await pg.click('#flip');await pg.waitForSelector('[data-r]');await pg.click('[data-r="'+nota+'"]');await sleep(250);continue}
-  if(/Nenhum cartão vencido/.test(await txt(pg))){await pg.click('#next');await sleep(250);continue}
+  if(/Nenhum cartão vencido|Gerando os cartões/.test(await txt(pg))){await pg.click('#next');await sleep(250);continue}
   await sleep(150);
  }
 }
@@ -57,4 +72,4 @@ async function passarSim(pg,resp=SIM_OK,antes){
  }
  await pg.waitForSelector('#disc-hoje');await pg.click('#next');await pg.waitForSelector('.stamp');
 }
-module.exports={B,sleep,LOGICA,GESTAO,TOK,VF_OK,SIM_OK,txt,preparar,iniciar,passarVf,passarCartoes,passarSim};
+module.exports={B,sleep,esperarAuto,abrirClassificador,tipos,LOGICA,GESTAO,TOK,VF_OK,SIM_OK,txt,preparar,iniciar,passarVf,passarCartoes,passarSim};
