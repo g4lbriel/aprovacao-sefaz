@@ -92,7 +92,7 @@ function infoTop(tid,m){
 document.addEventListener('click',function(ev){
  var t=ev.target.closest&&ev.target.closest('button');if(!t)return;
  var agora=Date.now();
- if(t.dataset.v!==undefined||t.dataset.o!==undefined){var w=document.getElementById('why');T.pre={at:agora,tempo:agora-T.t0,porque:w?String(w.value||'').trim():''}}
+ if(t.dataset.v!==undefined||t.dataset.o!==undefined){var w=document.getElementById('why');T.pre={at:agora,tempo:agora-T.t0,porque:w?String(w.value||'').trim():'',voz:(w&&window.VOZ)?VOZ.origem('why'):null}}
  else if(t.dataset.r){T.pre={at:agora,tempo:agora-T.t0,porque:''};T.t0=agora}
  else if(t.id==='next'){T.t0=agora}
 },true);
@@ -110,7 +110,7 @@ function enriquecer(tipo,p,S){
    o.afirmacao=q.afirmacao||null;o.gabarito=typeof q.gabarito==='boolean'?q.gabarito:null;
    o.marcou=o.gabarito===null?null:(p.ok?o.gabarito:!o.gabarito);
    o.comentario=q.comentario||null;o.truque=q.truque||null;o.fonte=q.fonte||null;
-   if(pre){o.tempo_ms=pre.tempo;if(pre.porque)o.porque=pre.porque}
+   if(pre){o.tempo_ms=pre.tempo;if(pre.porque){o.porque=pre.porque;if(pre.voz){o.voz=true;o.voz_origem=pre.voz}}}
   }else if(tipo==='sim_resposta'){
    q=(m&&m.sim&&m.sim[p.i])||{};i=p.k;
    o.enunciado=q.enunciado||null;o.alternativas=q.alternativas||null;o.correta=ehNum(q.correta)?q.correta:null;o.porques=q.porques||null;o.fonte=q.fonte||null;
@@ -327,7 +327,7 @@ function cardVf(r,q){
   (a?'<div class="stmt">'+esc(a)+'</div>':'<p class="muted">Registro antigo, sem o texto da afirmação. Só ficou guardado se acertou ou errou.</p>')+
   '<div class="trio"><div><span class="lbl">Você marcou</span><p>'+rot(marcou)+'</p></div><div><span class="lbl">Gabarito</span><p>'+rot(gab)+'</p></div>'+(p.tempo_ms!==undefined&&p.tempo_ms!==null?'<div><span class="lbl">Tempo</span><p>'+esc(tempoTxt(p.tempo_ms))+'</p></div>':'')+'</div>'+
   (com?'<p>'+esc(com)+'</p>':'')+(tq&&TRUQUES[tq]?'<p class="src">Truque da banca: '+esc(TRUQUES[tq])+'.</p>':'')+
-  (p.porque?'<p class="src"><b>Sua explicação:</b> '+esc(p.porque)+'</p>':'')+
+  (p.porque?'<p class="src"><b>Sua explicação'+(p.voz?' (por voz)':'')+':</b> '+esc(p.porque)+'</p>':'')+
   (fo?'<p class="src">Fonte: '+esc(fonteTxt(fo))+'</p>':'')+'</article>';
 }
 function cardSim(r,q){

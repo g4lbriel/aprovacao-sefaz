@@ -1,7 +1,7 @@
 /* Banco local (IndexedDB) e fila de eventos. Tudo que o app grava passa por aqui. */
 (function(){
 'use strict';
-var NOME='aprovacao-sefaz',VERSAO=4,db=null,mem={},memCards={},memCol={};
+var NOME='aprovacao-sefaz',VERSAO=5,db=null,mem={},memCards={},memCol={};
 var ST={persistente:null,idb:true};
 
 function uuid(){
@@ -20,7 +20,7 @@ function abrir(){
    if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');
    if(!d.objectStoreNames.contains('fila')){var f=d.createObjectStore('fila',{keyPath:'id'});f.createIndex('ts','ts')}
    if(!d.objectStoreNames.contains('cards')){var c=d.createObjectStore('cards',{keyPath:'id'});c.createIndex('due','due')}
-   ['disciplinas','topicos','arquivos','blobs','historico'].forEach(function(n){if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});
+   ['disciplinas','topicos','arquivos','blobs','historico','audios'].forEach(function(n){if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});
    if(!d.objectStoreNames.contains('trechos')){var t=d.createObjectStore('trechos',{keyPath:'id'});t.createIndex('arquivo_id','arquivo_id')}
   };
   rq.onsuccess=function(){db=rq.result;db.onversionchange=function(){db.close()};ok(db)};

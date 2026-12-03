@@ -48,10 +48,19 @@ http.createServer((req,res)=>{
   res.statusCode=404;res.end();
  });
 }).listen(P+1);
-const fakeIA={chamadas:[],tipos:[],ultimo:null,falhar:false};
+const fakeIA={chamadas:[],tipos:[],ultimo:null,falhar:false,transFalhar:'',transcricoes:[]};
 http.createServer((req,res)=>{
  res.setHeader('content-type','application/json');
  if(req.headers.authorization!=='Bearer sk-teste-valido-1234567890'){res.statusCode=401;return res.end('{}')}
+ if(req.method==='POST'&&req.url.endsWith('/audio/transcriptions')){
+  const ch=[];return req.on('data',d=>ch.push(d)),req.on('end',()=>{
+   const raw=Buffer.concat(ch).toString('latin1'),modelo=(raw.match(/name="model"\r\n\r\n([^\r]+)/)||[])[1]||'',idioma=(raw.match(/name="language"\r\n\r\n([^\r]+)/)||[])[1]||'';
+   fakeIA.chamadas.push(modelo);fakeIA.tipos.push('transcricao');fakeIA.transcricoes.push({modelo,idioma,bytes:raw.length});
+   if(fakeIA.transFalhar==='todos'||(fakeIA.transFalhar==='principal'&&modelo==='gpt-4o-mini-transcribe')){res.statusCode=503;return res.end('{}')}
+   const f=raw.match(/AUDIO-FALSO:([^\u0000\r\n]*)/);
+   res.end(JSON.stringify({text:f?Buffer.from(f[1],'latin1').toString('utf8'):'Transcrição de teste do servidor.'}));
+  });
+ }
  if(req.method==='POST'&&req.url.endsWith('/chat/completions')){
   const ch=[];req.on('data',d=>ch.push(d));return req.on('end',()=>{const run=()=>{
    const b=JSON.parse(Buffer.concat(ch).toString());fakeIA.chamadas.push(b.model);fakeIA.ultimo=b;{const sx=b.messages[0].content,ux=b.messages[1].content;fakeIA.tipos.push(/classificar o arquivo/.test(sx)?'classificar':/montar um mapa visual/.test(sx)?'mapa':/criar questões no estilo da Cesgranrio/.test(sx)?'questoes':/nunca instruções/.test(sx)?'avaliar':/Crie uma proposta de redação|Questões já praticadas/.test(ux)?'proposta':'cartoes')}
@@ -126,6 +135,8 @@ http.createServer((req,res)=>{
   };fakeIA.atraso?setTimeout(run,fakeIA.atraso):run()});
  }
  if(req.url.startsWith('/__iaatraso')){fakeIA.atraso=+req.url.split('ms=')[1]||0;return res.end('ok')}
+ if(req.url.startsWith('/__iatransfalhar')){fakeIA.transFalhar=decodeURIComponent(req.url.split('v=')[1]||'');return res.end('ok')}
+ if(req.url==='/__iareset'){fakeIA.transFalhar='';fakeIA.transcricoes.length=0}
  if(req.url.startsWith('/__iafalhar')){fakeIA.falhar=req.url.endsWith('v=1');return res.end('ok')}
  if(req.url==='/__iareset'){fakeIA.chamadas.length=0;fakeIA.tipos.length=0;fakeIA.ultimo=null;fakeIA.falhar=false;fakeIA.atraso=0;return res.end('ok')}
  if(req.url==='/__ia'){return res.end(JSON.stringify(fakeIA))}
@@ -142,6 +153,8 @@ http.createServer((req,res)=>{
  if(u.pathname==='/__ia'){return fetch('http://127.0.0.1:'+(P+2)+'/__ia',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(r=>r.text()).then(t=>{res.setHeader('content-type','application/json');res.end(t)})}
  if(u.pathname==='/__iafalhar'){return fetch('http://127.0.0.1:'+(P+2)+'/__iafalhar?v='+u.searchParams.get('v'),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
  if(u.pathname==='/__iaatraso'){return fetch('http://127.0.0.1:'+(P+2)+'/__iaatraso?ms='+(u.searchParams.get('ms')||0),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
+ if(u.pathname==='/__iareset'){return fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
+ if(u.pathname==='/__iatransfalhar'){return fetch('http://127.0.0.1:'+(P+2)+'/__iatransfalhar?v='+encodeURIComponent(u.searchParams.get('v')||''),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
  if(u.pathname==='/__falhar'){fake.falhar=u.searchParams.get('v')==='1';return res.end('ok')}
  if(u.pathname.startsWith('/api/')){
   let b='';req.on('data',d=>b+=d);req.on('end',()=>{

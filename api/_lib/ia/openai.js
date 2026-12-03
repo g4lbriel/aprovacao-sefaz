@@ -49,4 +49,29 @@ async function gerarJson(token, modelo, sistema, usuario, limiteMs) {
   return { ok: true, dados };
 }
 
-module.exports = { listarModelos, gerarJson };
+// Transcrição de áudio (multipart para /audio/transcriptions). Nunca registra o texto.
+async function transcrever(token, modelo, buffer, mime, ext, idioma, limiteMs) {
+  const fd = new FormData();
+  fd.append('file', new Blob([buffer], { type: mime }), 'audio.' + ext);
+  fd.append('model', modelo);
+  fd.append('language', idioma || 'pt');
+  fd.append('response_format', 'json');
+  let r;
+  try {
+    r = await fetch(BASE + '/audio/transcriptions', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + token },
+      body: fd,
+      signal: AbortSignal.timeout(limiteMs || 40000),
+    });
+  } catch (e) {
+    return { ok: false, recuperavel: true, erro: 'sem_resposta', mensagem: 'A OpenAI não respondeu a tempo.' };
+  }
+  if (r.status === 401) return { ok: false, recuperavel: false, erro: 'token_recusado', mensagem: 'A OpenAI recusou o token. Cadastre-o de novo em Ajustes.' };
+  if (!r.ok) return { ok: false, recuperavel: true, erro: 'falha_openai', mensagem: 'A OpenAI respondeu com erro ' + r.status + '.' };
+  const j = await r.json().catch(() => null);
+  if (!j || typeof j.text !== 'string') return { ok: false, recuperavel: true, erro: 'resposta_invalida', mensagem: 'A resposta da transcrição veio em formato inesperado.' };
+  return { ok: true, texto: j.text.trim() };
+}
+
+module.exports = { listarModelos, gerarJson, transcrever };
