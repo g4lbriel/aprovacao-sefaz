@@ -37,6 +37,7 @@ function avaliar(c,nota){
  var novoC={id:c.id,disciplina:c.disciplina,topico:c.topico,frente:c.frente,verso:c.verso,due:fs.due,fsrs:fs};if(c.topico_id)novoC.topico_id=c.topico_id;if(c.fonte)novoC.fonte=c.fonte;
  var evento={cartao:{id:c.id,disciplina:c.disciplina,topico:c.topico,frente:c.frente,verso:c.verso},nota:nota,fsrs:fs,
   revisao:{estado_antes:antes.state,dias_desde_a_ultima:r.log.elapsed_days,dias_agendados:r.log.scheduled_days}};
+ if(c.topico_id)evento.topico_id=c.topico_id;if(c.fonte)evento.fonte=c.fonte;
  cache=null;mapa[c.id]=novoC;
  return DB.cards.put(novoC).then(function(){return {cartao:novoC,evento:evento}});
 }
