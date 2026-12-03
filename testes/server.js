@@ -111,7 +111,7 @@ const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
 http.createServer((req,res)=>{
  const u=new URL(req.url,'http://x');
  if(u.pathname==='/__fake'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({eventos:[...fake.eventos.values()],estado:fake.estado,cfg:fake.cfg,cards:fake.cards,disc:fake.disc,top:fake.top,arq:fake.arq,tre:fake.tre,storage:fake.storage,chamadas:fake.chamadas,t:fake.t,cardsX:fake.cardsX,consultas:fake.consultas||0}))}
- if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset').catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};fake.t={};fake.cardsX={};fake.consultas=0;return res.end('ok')}
+ if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};fake.t={};fake.cardsX={};fake.consultas=0;return res.end('ok')}
  if(u.pathname==='/__ia'){return fetch('http://127.0.0.1:'+(P+2)+'/__ia',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(r=>r.text()).then(t=>{res.setHeader('content-type','application/json');res.end(t)})}
  if(u.pathname==='/__falhar'){fake.falhar=u.searchParams.get('v')==='1';return res.end('ok')}
  if(u.pathname.startsWith('/api/')){

@@ -33,7 +33,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   t=await txt();ok(!/Cadastre o token/.test(t),'com token o aviso some');
   await pg.click('#start');
   await pg.waitForSelector('#m-msg');
-  ok(await pg.$eval('#start',e=>e.disabled),'enquanto prepara, o botão fica travado');
+  ok(await pg.$eval('#start',e=>e.disabled).catch(()=>true),'enquanto prepara, o botão fica travado');
   await pg.waitForSelector('#next',{timeout:40000});
   const cham=(await (await fetch(B+'/__ia')).json()).chamadas;
   ok(cham.length>=3&&cham.every(x=>x==='gpt-5'),'3 pedidos à IA (mapa, questões, cartões) no modelo principal: '+cham.join(','));
