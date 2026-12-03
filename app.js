@@ -1,0 +1,365 @@
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+var IC={
+ home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ study:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 8h6"/>',
+ layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ sliders:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+ left:'<path d="M15 6l-6 6 6 6"/>',
+ right:'<path d="M9 6l6 6-6 6"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+ check:'<path d="M5 12l5 5 9-10"/>',
+ play:'<path d="M7 5l12 7-12 7z"/>',
+ upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+ hour:'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>'
+};
+function ic(n){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[n]+'</svg>'}
+
+/* ---------- Conteúdo de demonstração (tópico: Gestão de projetos, PMBOK 5ª edição) ---------- */
+var VF=[
+ {t:'O PMBOK 5ª edição organiza o gerenciamento em 5 grupos de processos e 10 áreas de conhecimento.',a:true,c:'A afirmação é verdadeira. Os 47 processos nascem do cruzamento entre os 5 grupos e as 10 áreas.'},
+ {t:'O Termo de Abertura do Projeto é elaborado no grupo de processos de Planejamento.',a:false,c:'Verdadeira seria: o Termo de Abertura é elaborado no grupo de Iniciação (processo Desenvolver o termo de abertura, área de Integração).'},
+ {t:'Gerenciamento das Partes Interessadas passou a ser uma área de conhecimento na 5ª edição.',a:true,c:'A afirmação é verdadeira. Ela foi a décima área, acrescentada na 5ª edição.'},
+ {t:'O caminho crítico é a sequência de atividades de menor duração do cronograma.',a:false,c:'Verdadeira seria: o caminho crítico é a sequência de maior duração e define o menor prazo possível para o projeto. Em geral, suas atividades têm folga zero.'},
+ {t:'O grupo Monitoramento e Controle só começa depois que a Execução termina.',a:false,c:'Verdadeira seria: Monitoramento e Controle acontece ao longo de todo o projeto, em paralelo com os outros grupos.'}
+];
+var CARDS=[
+ ['O que diferencia um projeto de uma operação?','Projeto é temporário e entrega um resultado único. Operação é contínua e repetitiva.'],
+ ['O que é uma linha de base (baseline)?','A versão aprovada de escopo, cronograma ou custo, usada como referência para medir o desempenho.'],
+ ['O que é um marco (milestone) no cronograma?','Um ponto ou evento significativo do projeto, com duração zero.'],
+ ['Qual a diferença entre programa e portfólio?','Programa reúne projetos relacionados, gerenciados de forma coordenada. Portfólio reúne projetos e programas alinhados à estratégia da organização.'],
+ ['Qual o papel do escritório de projetos (PMO)?','Padronizar processos e apoiar a governança dos projetos da organização.']
+];
+var SIM=[
+ {t:'Uma equipe de projeto tem 6 pessoas, contando o gerente. Quantos canais de comunicação possíveis existem entre elas?',o:['12','15','18','30','36'],r:1,calc:'Canais = n(n-1)/2. Com n = 6: 6 x 5 / 2 = 15.',why:['Não corresponde à fórmula.','Correto: 6 x 5 / 2 = 15.','Não corresponde à fórmula.','É 6 x 5 sem dividir por 2, o que conta cada canal duas vezes.','É 6 ao quadrado, que também conta canais repetidos e a pessoa consigo mesma.']},
+ {t:'Ao contratar um seguro contra danos a um equipamento crítico do projeto, a equipe adotou, diante da ameaça, a estratégia de',o:['evitar.','transferir.','mitigar.','aceitar.','explorar.'],r:1,why:['Evitar eliminaria a causa da ameaça, por exemplo mudando o plano.','Correto: o seguro passa o impacto financeiro a um terceiro.','Mitigar reduz a probabilidade ou o impacto, mas o risco continua com o projeto.','Aceitar não age sobre a ameaça.','Explorar é resposta a oportunidades, não a ameaças.']},
+ {t:'Na estrutura analítica do projeto (EAP), o nível mais baixo, que pode ser estimado, programado e controlado, é denominado',o:['fase.','pacote de trabalho.','marco.','entrega principal.','linha de base.'],r:1,why:['A fase fica em níveis mais altos da decomposição.','Correto: o pacote de trabalho é o nível mais baixo da EAP.','Marco é um evento do cronograma, não um nível da EAP.','A entrega principal está acima, e é decomposta até os pacotes.','Linha de base é a versão aprovada de um plano, não um nível.']}
+];
+var TEMA='Explique a relação entre os grupos de processos e as áreas de conhecimento do PMBOK e cite dois documentos produzidos no planejamento.';
+var AREAS=[['Integração','Coordena todas as demais. Inclui o termo de abertura e o plano de gerenciamento.'],['Escopo','Define e controla o que está no projeto. Inclui a EAP.'],['Tempo','Cronograma: atividades, durações e caminho crítico.'],['Custos','Estimativas, orçamento e controle de custos.'],['Qualidade','Planejar, garantir e controlar a qualidade.'],['Recursos Humanos','Montar e desenvolver a equipe.'],['Comunicações','Quem recebe qual informação, quando e como.'],['Riscos','Identificar, analisar e responder a riscos.'],['Aquisições','Contratar bens e serviços externos.'],['Partes Interessadas','Identificar e engajar quem afeta ou é afetado. Nova na 5ª edição.']];
+
+var DISC=[
+ {id:'inf',n:'Informática',p:46,q:'20 questões',t:[['Gestão de projetos',40,'Em andamento'],['Processos e BPMN',0,'Não iniciado'],['Governança de TI',55,'Em revisão'],['Engenharia de software',70,'Em revisão'],['Banco de dados',62,'Em revisão'],['Redes e segurança',48,'Em andamento'],['Business Intelligence',20,'Em andamento']],bank:[24,19,9]},
+ {id:'ges',n:'Gestão Organizacional',p:22,q:'8 questões',t:[['Estrutura organizacional',35,'Em andamento'],['Comportamento organizacional',20,'Em andamento'],['Licitações',10,'Em andamento']],bank:[10,8,3]},
+ {id:'rlm',n:'Raciocínio Lógico-Matemático',p:31,q:'7 questões',t:[['Lógica proposicional',50,'Em revisão'],['Conjuntos e porcentagem',30,'Em andamento'],['Contagem e probabilidade',12,'Em andamento']],bank:[14,11,6]},
+ {id:'ger',n:'Conhecimentos gerais',p:19,q:'35 questões',t:[['Língua Portuguesa',30,'Em andamento'],['Direito Tributário',15,'Em andamento'],['Contabilidade Geral',12,'Em andamento']],bank:[18,14,5]}
+];
+var STEPS=[{k:'mapa',t:'Mapa do assunto',m:6},{k:'vf',t:'Pré-teste V ou F',m:5},{k:'cards',t:'Cartões',m:5},{k:'sim',t:'Simulado mini',m:6},{k:'disc',t:'Discursiva',m:12}];
+
+/* ---------- Estado ---------- */
+var KEY='aprovacao-proto-'+(document.body.dataset.tema||'x');
+var S={step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0},sim:{i:0,pick:[],calc:false},xp:840,done:false,collapsed:null,recall:false,opened:{},area:-1,off:false,pend:0,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:''};
+try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv)for(var k in sv)S[k]=sv[k]}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function act(){if(S.off){S.pend++}}
+function route(){return (location.hash||'#inicio').slice(1)||'inicio'}
+function go(h){if(location.hash==='#'+h){render(true)}else{location.hash=h}}
+
+/* ---------- Peças visuais ---------- */
+function ring(p,size,sw,label){var r=(size-sw)/2,c=2*Math.PI*r,m=size/2;
+ return '<div class="ring" style="--s:'+size+'px"><svg viewBox="0 0 '+size+' '+size+'" role="img" aria-label="'+esc(label)+' '+p+' por cento"><circle class="rt" cx="'+m+'" cy="'+m+'" r="'+r+'" stroke-width="'+sw+'"/><circle class="rf" cx="'+m+'" cy="'+m+'" r="'+r+'" stroke-width="'+sw+'" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+(c*(1-p/100)).toFixed(1)+'" transform="rotate(-90 '+m+' '+m+')"/></svg><span class="ring-c"><b>'+p+'<small>%</small></b></span></div>'}
+function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},1600)}
+function addXp(n){S.xp+=n;toast('+'+n+' XP')}
+function nivel(){return Math.floor(S.xp/250)+1}
+
+var NAV=[['inicio','Missão','play'],['disciplinas','Edital','layers'],['mapas','Mapas','study'],['plano','Plano','cal'],['ajustes','Ajustes','sliders']];
+function shell(inner,focus){
+ var r=route(),col=S.collapsed===null?(window.innerWidth<1100):S.collapsed;
+ var cur=function(id){return (r===id||(id==='inicio'&&r==='sessao'))?' aria-current="page"':''};
+ var nav=NAV.map(function(n){return '<a href="#'+n[0]+'"'+cur(n[0])+'>'+ic(n[2])+'<span class="lb">'+n[1]+'</span></a>'}).join('');
+ var tab=NAV.map(function(n){return '<a href="#'+n[0]+'"'+cur(n[0])+'>'+ic(n[2])+'<span>'+n[1]+'</span></a>'}).join('');
+ return '<div class="shell'+(col?' collapsed':'')+(focus?' focus':'')+'">'+
+ '<aside class="side"><div class="brand"><span class="brand-mark">A</span><span class="brand-t">Aprovação Sefaz<small>Agente de Tributos, TI</small></span></div><nav class="nav" aria-label="Principal">'+nav+'</nav>'+
+ '<div class="side-foot"><button class="net'+(S.off?' off':'')+'" id="net" type="button"><i></i><span class="net-t">'+(S.off?'Sem rede, '+S.pend+' na fila':'Online, sincronizado')+'</span></button><button class="collapse" id="col" type="button" aria-label="Recolher ou expandir o menu">'+ic(col?'right':'left')+'<span class="lb">Recolher menu</span></button></div></aside>'+
+ '<main class="main" id="main">'+(S.off?'<div class="page" style="margin-bottom:12px"><div class="banner">Sem rede. Seu progresso está salvo neste aparelho e sobe quando a conexão voltar.</div></div>':'')+inner+'</main><nav class="tabbar" aria-label="Principal">'+tab+'</nav></div>'}
+
+/* ---------- Páginas ---------- */
+function inicio(){
+ var d=new Date(2026,11,2),dt=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+ var inprog=S.started&&!S.done,lab=S.done?'Estudo de hoje concluído':(inprog?'Continuar o estudo de hoje':'Iniciar o estudo de hoje');
+ var sub=S.done?'Boa. As afirmações erradas já entraram na fila de revisão.':(inprog?'Você parou no passo '+(S.step+1)+' de 5: '+STEPS[S.step].t+'.':'Gestão de projetos, em 5 passos curtos. Cerca de 34 minutos.');
+ var dots='<div class="steps-mini">'+STEPS.map(function(_,i){return '<i class="'+((S.done||i<S.step)?'d':'')+'"></i>'}).join('')+'</div>';
+ var lab7=[],mins=[35,60,0,45,80,50,25];
+ for(var i=6;i>=0;i--){var x=new Date(2026,11,2-i);lab7.push(x.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','').slice(0,3))}
+ var bars=mins.map(function(m,i){var h=Math.max(4,Math.round(m/90*100));return '<div class="'+(m>=45?'hit':'')+'"><b>'+(m||'')+'</b><i style="height:'+h+'%"></i><span>'+lab7[i]+'</span></div>'}).join('');
+ var rings=DISC.map(function(x){return '<div class="rg">'+ring(x.p,92,9,x.n)+'<span>'+esc(x.n)+'<small>'+x.q+'</small></span></div>'}).join('');
+ return '<div class="page">'+
+ '<header class="page-head"><div><p class="eyebrow">'+dt+'</p><h1 class="h1">Bom estudo, Gabriel</h1></div><span class="chip">Nível '+nivel()+' · '+S.xp+' XP</span></header>'+
+ '<section class="card hero"><div><p class="eyebrow">Estudo de hoje</p><h2 class="h2">'+lab+'</h2><p class="muted" style="margin-top:6px">'+sub+'</p>'+dots+'</div><button class="btn primary big" id="start" type="button">'+ic(S.done?'check':'play')+(S.done?'Rever o resumo':(inprog?'Continuar':'Começar'))+'</button></section>'+
+ '<section class="grid kpis"><div class="card kpi"><span class="kpi-n">12<small style="font-size:.45em;color:var(--muted)">/30</small></span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">'+(S.done?19:14)+'</span><span class="kpi-l">Questões hoje</span><span class="kpi-d">meta 10</span></div><div class="card kpi"><span class="kpi-n">71%</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">+4 pontos</span></div><div class="card kpi"><span class="kpi-n">9</span><span class="kpi-l">Revisões vencidas</span><span class="kpi-d" style="color:var(--warn)">cerca de 12 min</span></div></section>'+
+ '<section class="grid cols-2"><div class="card"><div class="card-h"><h2 class="h2">Edital coberto</h2><span class="chip warn">Dados de exemplo</span></div><div style="display:flex;gap:20px;align-items:center">'+ring(38,132,13,'Edital coberto')+'<div><p><b>38%</b> dos tópicos já vistos pelo menos uma vez.</p><p class="muted" style="margin-top:6px;font-size:14px">Estimativa pelo edital de 2022. Pesos reais saem do edital novo.</p></div></div></div>'+
+ '<div class="card"><div class="card-h"><h2 class="h2">Por disciplina</h2></div><div class="rings">'+rings+'</div></div></section>'+
+ '<section class="card"><div class="card-h"><h2 class="h2">Últimos 7 dias</h2><span class="muted" style="font-size:13px">minutos · destaque a partir de 45</span></div><div class="bars">'+bars+'</div></section>'+
+ '</div>'}
+
+function estudo(){
+ var items=STEPS.map(function(s,i){var st=S.done||i<S.step?'ok':(i===S.step&&S.started?'':'mute');return '<div class="row"><div><b>'+(i+1)+'. '+s.t+'</b><div class="muted" style="font-size:13px">'+s.m+' min</div></div><span class="chip '+(st==='ok'?'ok':(st===''?'':'mute'))+'">'+(st==='ok'?'Feito':(st===''?'Em andamento':'Pendente'))+'</span></div>'}).join('');
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Hoje</p><h1 class="h1">Estudo do dia</h1></div></header><section class="card"><h2 class="h2" style="margin-bottom:6px">Gestão de projetos, PMBOK 5ª edição</h2><p class="muted">Você não escolhe a próxima etapa. Ao começar, o sistema leva de um passo ao seguinte e registra cada um.</p><div class="list" style="margin-top:12px">'+items+'</div><div style="margin-top:16px"><button class="btn primary big" id="start" type="button">'+ic('play')+(S.started&&!S.done?'Continuar de onde parou':'Começar')+'</button></div></section></div>'}
+
+function disciplinas(){
+ var cards=DISC.map(function(x){var o=S.openD===x.id;
+  var tp=x.t.map(function(t){return '<div class="row"><div><b>'+esc(t[0])+'</b></div><span class="chip '+(t[2]==='Em revisão'?'ok':(t[2]==='Não iniciado'?'mute':''))+'">'+t[2]+'</span><div class="bar"><i style="width:'+t[1]+'%"></i></div></div>'}).join('');
+  return '<section class="card disc"><button class="disc-h" type="button" data-d="'+x.id+'" aria-expanded="'+o+'">'+ring(x.p,64,7,x.n)+'<span class="grow"><b style="font-size:17px">'+esc(x.n)+'</b><span class="muted" style="display:block;font-size:13px">'+x.q+' na prova · '+x.t.length+' tópicos</span></span><span class="chip mute">'+(o?'Fechar':'Abrir')+'</span></button>'+
+  (o?'<div class="disc-b">'+tp+'<p class="src" style="margin-top:10px">Banco de perguntas únicas deste assunto: '+x.bank[0]+' em V ou F, '+x.bank[1]+' em cartões, '+x.bank[2]+' em simulados. Nenhuma pergunta aparece em dois modos.</p></div>':'')+'</section>'}).join('');
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Conteúdo</p><h1 class="h1">Disciplinas</h1></div><button class="btn primary" type="button" id="add">Nova disciplina</button></header>'+cards+
+ '<section class="card"><h2 class="h2" style="margin-bottom:10px">Enviar conteúdo</h2><label class="drop" style="display:block;cursor:pointer">'+ic('upload')+'<p style="margin-top:6px"><b>PDF, TXT ou MD</b>, vários de uma vez</p><p style="font-size:13px">Cada arquivo vira um tópico, com mapa, afirmações e cartões gerados e conferidos com o texto.</p><input type="file" id="files" multiple accept=".pdf,.txt,.md" class="sr"></label><p class="src" id="fl" style="margin-top:8px"></p></section></div>'}
+
+function plano(){
+ var dias=Math.ceil(S.hrs/S.day),fim=new Date(2026,11,2+dias).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
+ var ph=[['Cobertura',.5],['Consolidação',.3],['Reta final',.2]].map(function(p){return '<div class="phase"><span>'+p[0]+'</span><div class="bar"><i style="width:'+p[1]*100+'%"></i></div><span class="num muted">'+Math.round(S.hrs*p[1])+' h</span></div>'}).join('');
+ var wk=['Q','Q','S','S','D','S','T'].map(function(l,i){return '<div>'+l+'<b class="'+(i<5?'d':'')+(i===0?' t':'')+'">'+(2+i)+'</b></div>'}).join('');
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Projeto</p><h1 class="h1">Plano de estudo</h1></div><span class="chip warn">Simulação</span></header>'+
+ '<section class="card"><div class="card-h"><h2 class="h2">Sefaz-BA, Agente de Tributos, Tecnologia</h2><span class="chip">Banca: Cesgranrio</span></div><div class="form"><div class="field"><label for="hrs">Tempo total, em horas</label><input id="hrs" class="input" type="number" min="10" max="1000" value="'+S.hrs+'"></div><div class="field"><label for="day">Tempo por dia, em horas</label><input id="day" class="input" type="number" min="0.5" max="10" step="0.5" value="'+S.day+'"></div></div>'+
+ '<p style="margin-top:14px"><b>'+dias+' dias</b> de estudo. Se começar hoje, termina em <b>'+fim+'</b>.</p><p class="src" style="margin-top:4px">Valores definitivos de prazo e tempo diário ficam para depois do edital.</p></section>'+
+ '<section class="grid cols-2"><div class="card"><h2 class="h2" style="margin-bottom:12px">Fases</h2><div style="display:flex;flex-direction:column;gap:12px">'+ph+'</div></div><div class="card"><h2 class="h2" style="margin-bottom:12px">Esta semana</h2><div class="days">'+wk+'</div><p class="src" style="margin-top:12px">Dia sem estudo não zera nada. O sistema reagenda sem acumular tudo no dia seguinte.</p></div></section></div>'}
+
+function ajustes(){
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Conta</p><h1 class="h1">Ajustes</h1></div></header>'+
+ '<section class="card"><div class="card-h"><h2 class="h2">Inteligência artificial</h2><span class="chip">Provedor trocável</span></div><div class="form"><div class="field"><label for="prov">Provedor</label><select id="prov" class="input"><option>OpenAI (GPT)</option><option>Anthropic (Claude)</option></select></div><div class="field"><label for="mod">Modelo</label><input id="mod" class="input" placeholder="a definir após testar custo"></div><div class="field"><label for="tok">Token da API</label><input id="tok" class="input" type="password" autocomplete="off" placeholder="Cole aqui no site real"></div><div class="field"><label for="lim">Limite mensal, em reais</label><input id="lim" class="input" type="number" placeholder="a definir"></div></div><p class="src" style="margin-top:10px">Neste protótipo nada é salvo ou enviado. No site real o token fica no servidor, nunca no navegador.</p></section>'+
+ '<section class="card"><div class="card-h"><h2 class="h2">Voz e offline</h2></div><div class="list"><div class="row"><div><b>Microfone nos campos de texto</b><div class="muted" style="font-size:13px">Exceto na redação. O áudio é transcrito e você corrige antes de enviar.</div></div><span class="chip ok">Ligado</span></div><div class="row"><div><b>Reiniciar a demonstração</b><div class="muted" style="font-size:13px">Volta o estudo de hoje ao começo.</div></div><button class="btn" type="button" id="reset">Reiniciar</button></div><div class="row"><div><b>Modo offline</b><div class="muted" style="font-size:13px">Progresso salvo no aparelho e enviado quando a rede voltar.</div></div><button class="btn" type="button" id="net2">'+(S.off?'Voltar online':'Simular sem rede')+'</button></div></div></section></div>'}
+
+/* ---------- Sessão de estudo em passos ---------- */
+function mapa(){
+ var rc=S.recall?' recall':'';
+ function rv(id,html){return '<div class="rv'+(S.opened[id]?' open':'')+'" data-rv="'+id+'">'+html+'</div>'}
+ function P(span,kind,label,body,id){return PN(span,kind,label,body,id)}
+ var gb=[['Iniciação',1,5],['Planejamento',3,8],['Execução',5,11],['Monitoramento e Controle',2,11],['Encerramento',7,11]];
+ var g='<div class="gantt">'+gb.map(function(x){return '<div class="gb'+(x[0].indexOf('Monit')===0?' mc':'')+'" style="grid-column:'+x[1]+'/'+x[2]+'">'+x[0]+'</div>'}).join('')+'</div><p class="pn-n">Monitoramento e Controle corre ao longo de quase todo o projeto, em paralelo aos outros grupos.</p>';
+ var tri='<svg class="tri" viewBox="0 0 340 250" role="img" aria-label="Triângulo das restrições: escopo, prazo e custo, com qualidade no centro"><polygon class="tf tl" points="170,22 40,222 300,222"/><circle class="td" cx="170" cy="22" r="6"/><circle class="td" cx="40" cy="222" r="6"/><circle class="td" cx="300" cy="222" r="6"/><text x="170" y="12" text-anchor="middle">Escopo</text><text x="40" y="242" text-anchor="middle">Prazo</text><text x="300" y="242" text-anchor="middle">Custo</text><text x="170" y="170" text-anchor="middle" style="font-weight:700">Qualidade</text></svg>';
+ var ar=AREAS.map(function(x,i){return '<button type="button" class="area" data-ar="'+i+'" aria-pressed="'+(S.area===i)+'">'+(i+1)+'. '+x[0]+(i===9?'<small>Nova na 5ª edição</small>':'')+'</button>'}).join('');
+ var ck=['Citei os 5 grupos de memória','Nomeei as 10 áreas','Expliquei o caminho crítico com minhas palavras','Resolvi um cálculo de canais'];
+ var ckh=ck.map(function(c,i){return '<button type="button" class="ck'+(S.chk&&S.chk[i]?' on':'')+'" data-ck="'+i+'" aria-pressed="'+!!(S.chk&&S.chk[i])+'"><i>'+ic('check')+'</i><span>'+c+'</span></button>'}).join('');
+ var cover='<div class="cover"><div><p class="eyebrow" style="color:var(--accent)">Mapa 013 · Informática</p><h2 class="h1" style="font-size:clamp(28px,4.4vw,40px)">Gestão de projetos</h2><p class="muted">PMBOK 5ª edição · folha de revisão visual</p></div><div class="cstats"><div><b>5</b>grupos</div><div><b>10</b>áreas</div><div><b>47</b>processos</div></div></div>';
+ return '<div class="mapbar"><span class="chip warn">Conteúdo de exemplo</span><button type="button" class="sw" id="rc" aria-pressed="'+S.recall+'">Modo recordação</button></div>'+cover+
+ '<div class="sheet'+rc+'">'+
+ P(4,'conceito','Conceito-chave','<p>Projeto é um esforço <mark class="hl">temporário</mark> para criar um produto, serviço ou resultado <mark class="hl">único</mark>. Gerenciar um projeto é aplicar <mark class="hl">5 grupos de processos</mark> sobre <mark class="hl">10 áreas de conhecimento</mark>.</p><svg class="tfig" viewBox="0 0 320 84" role="img" aria-label="Projeto tem começo e fim definidos. Operação é contínua."><text x="0" y="18">Projeto</text><circle class="td" cx="78" cy="14" r="4"/><path class="tl2" d="M78 14H200"/><path class="tl2" d="M200 6V22"/><text class="sm" x="78" y="38">começo e fim definidos</text><text x="0" y="62">Operação</text><circle class="td" cx="78" cy="58" r="4"/><path class="tl2" d="M78 58H300" stroke-dasharray="2 5"/><path class="tl2" d="M294 52l8 6-8 6"/><text class="sm" x="78" y="80">contínua, sem fim definido</text></svg>','a')+
+ P(2,'ideia','Ideia central','<p class="big-i">Equilibrar escopo, prazo e custo sem perder a qualidade.</p>','b')+
+ P(2,'pilar','1 · Restrições',tri+'<p class="pn-n">Mudar uma restrição pressiona as outras. Riscos e recursos também entram.</p>','c')+
+ P(2,'pilar','2 · Grupos de processos',g,'d')+
+ P(2,'pilar','3 · Áreas de conhecimento','<div class="areas">'+ar+'</div><div class="detail" style="margin-top:8px">'+(S.area<0?'Toque em uma área para ver o que ela gerencia.':esc(AREAS[S.area][1]))+'</div>','e')+
+ P(3,'como','Como cai na questão','<ul class="clean"><li>A banca troca o grupo de processos de um documento.</li><li>Inverte termos opostos, como maior e menor, antes e depois.</li><li>Pergunta qual área trata de um assunto (riscos, custos, partes interessadas).</li></ul>','f')+
+ P(3,'exemplo','Exemplo curto','<p>Uma equipe de <b>10 pessoas</b> tem quantos canais de comunicação?</p><p class="calc" style="margin-top:8px">n(n-1)/2 = 10 x 9 / 2 = <b>45</b></p>','g')+
+ P(2,'cuidado','Cuidado comum','<p>Não confunda <b>risco</b> (evento incerto, futuro) com <b>problema</b> (já aconteceu). Também não confunda <b>marco</b> (duração zero) com atividade.</p>','h')+
+ P(2,'passo','Passo mental','<ol class="clean"><li>Quando acontece? Descubra o grupo.</li><li>O que gerencia? Descubra a área.</li><li>Lembre o documento típico.</li><li>Procure a troca na frase.</li></ol>','i')+
+ P(2,'lembre','Lembre rápido','<ul class="clean mono"><li>Canais = n(n-1)/2</li><li>Caminho crítico = maior duração</li><li>5 x 10 = 47 processos</li><li>Ameaça: evitar, transferir, mitigar, aceitar</li></ul>','j')+
+ '<section class="pn k-fixar" style="--sp:6"><header class="pn-h"><i></i>Para fixar</header><div class="pn-b ckl">'+ckh+'</div></section>'+
+ '</div><p class="src">Conteúdo de demonstração escrito para este protótipo e ainda não conferido com os seus arquivos. No site real, cada caixa aponta para o trecho do arquivo e as ilustrações são geradas para o assunto.</p>'}
+
+
+var PIC={
+ bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+ warn:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+ magnifier:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+ calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/>',
+ list:'<path d="M4 6l2 2 3-3M4 14l2 2 3-3M12 7h8M12 15h8"/>',
+ flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+ flow:'<circle cx="5" cy="12" r="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M7 12h2M15 12h2M19 9l3 3-3 3-3-3z"/>'
+};
+var KI={conceito:'bulb',ideia:'target',pilar:'layers',como:'magnifier',exemplo:'calc',cuidado:'warn',passo:'list',lembre:'flag',fixar:'shield'};
+function pic(n){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+PIC[n]+'</svg>'}
+function rvH(id,html){return '<div class="rv'+(S.opened[id]?' open':'')+'" data-rv="'+id+'">'+html+'</div>'}
+function PN(span,kind,label,body,id,ico){return '<section class="pn k-'+kind+'" style="--sp:'+span+'"><header class="pn-h">'+pic(ico||KI[kind])+label+'</header><div class="pn-b">'+rvH(id,body)+'</div></section>'}
+function coverH(eb,title,sub,stats){return '<div class="cover"><div><p class="eyebrow" style="color:var(--accent)">'+eb+'</p><h2 class="h1" style="font-size:clamp(28px,4.4vw,40px)">'+title+'</h2><p class="muted">'+sub+'</p></div><div class="cstats">'+stats.map(function(x){return '<div><b>'+x[0]+'</b>'+x[1]+'</div>'}).join('')+'</div></div>'}
+function mapbar(){return '<div class="mapbar"><span class="chip warn">Conteúdo de exemplo</span><button type="button" class="sw" id="rc" aria-pressed="'+S.recall+'">Modo recordação</button></div>'}
+function fixar(prefix,items){return '<section class="pn k-fixar" style="--sp:6"><header class="pn-h">'+pic('shield')+'Para fixar</header><div class="pn-b ckl">'+items.map(function(c,i){var k=prefix+i,on=S.chk&&S.chk[k];return '<button type="button" class="ck'+(on?' on':'')+'" data-ck="'+k+'" aria-pressed="'+!!on+'"><i>'+ic('check')+'</i><span>'+c+'</span></button>'}).join('')+'</div></section>'}
+var SRC='<p class="src">Conteúdo de demonstração escrito para este protótipo e ainda não conferido com os seus arquivos. No site real, cada caixa aponta para o trecho do arquivo.</p>';
+
+function bitsRow(lab,oct,bin){return '<div class="bit-row"><span class="bit-l">'+lab+'</span>'+oct.map(function(o){return '<span class="oct">'+o+'</span>'}).join('')+'<span class="bitcells">'+bin.split('').map(function(d,i){return '<i class="'+(i<2?'n':'h')+'">'+d+'</i>'}).join('')+'</span></div>'}
+function mapSub(){
+ var bits='<div class="figscroll"><div class="bits">'+bitsRow('Máscara',['255','255','255'],'11000000')+bitsRow('Endereço',['192','168','10'],'01001101')+bitsRow('Rede (AND)',['192','168','10'],'01000000')+'<div class="bit-leg"><span><i class="n"></i>bits de rede (26 ao todo)</span><span><i class="h"></i>6 bits de host</span></div></div></div><p class="pn-n">Onde a máscara tem 1, o resultado copia o endereço. Onde tem 0, o resultado zera.</p>';
+ var range='<svg class="range" viewBox="0 0 340 100" role="img" aria-label="Faixa do último octeto de 0 a 255, com o bloco de 64 a 127 em destaque e o endereço 77 marcado"><rect class="rb" x="10" y="42" width="320" height="18" rx="3"/><rect class="rh" x="90" y="42" width="80" height="18"/><path class="rd" d="M10 38v26M90 38v26M170 38v26M250 38v26M330 38v26"/><line class="rm" x1="106" y1="30" x2="106" y2="68"/><text x="106" y="22" text-anchor="middle">.77 (o endereço)</text><text x="130" y="55" text-anchor="middle" class="in">62 hosts úteis</text><text x="86" y="84" text-anchor="end">rede .64</text><text x="174" y="84" text-anchor="start">broadcast .127</text><text x="10" y="96" class="sm">.0</text><text x="330" y="96" text-anchor="end" class="sm">.255</text></svg><p class="pn-n">Blocos de 64: 0 a 63, 64 a 127, 128 a 191 e 192 a 255. O .77 cai no segundo.</p>';
+ return mapbar()+coverH('Mapa 031 · Informática · Redes','Endereçamento IP e sub-redes','Mapa de cálculo: números primeiro, texto depois',[['/26','prefixo'],['64','bloco'],['62','hosts úteis']])+
+ '<div class="sheet'+(S.recall?' recall':'')+'">'+
+ PN(4,'conceito','Conceito-chave','<p>Um endereço IPv4 tem <mark class="hl">32 bits</mark>. A <mark class="hl">máscara</mark> diz quantos bits identificam a <mark class="hl">rede</mark> e quantos identificam o <mark class="hl">host</mark>. No prefixo /26, são 26 bits de rede e 6 bits de host.</p>','s1')+
+ PN(2,'ideia','Ideia central','<p class="big-i">Rede = endereço AND máscara.</p>','s2')+
+ PN(6,'pilar','Os bits do exemplo 192.168.10.77/26',bits,'s3','calc')+
+ PN(3,'pilar','Onde o endereço cai',range,'s4','target')+
+ PN(3,'exemplo','Exemplo curto','<p>O endereço <b>192.168.10.77/26</b> tem máscara 255.255.255.192.</p><p class="calc" style="margin-top:8px">Bloco = 256 - 192 = <b>64</b><br>77 fica entre 64 e 127<br>Rede <b>.64</b> · broadcast <b>.127</b><br>Hosts de <b>.65</b> a <b>.126</b></p>','s5')+
+ PN(2,'cuidado','Cuidado comum','<p>O endereço de rede e o de broadcast <b>não são usados por hosts</b>. Por isso, hosts úteis = 2<sup>h</sup> - 2, e não 2<sup>h</sup>.</p>','s6')+
+ PN(2,'passo','Passo mental','<ol class="clean"><li>Ache o octeto em que a máscara muda.</li><li>Bloco = 256 menos o valor da máscara.</li><li>Rede = maior múltiplo do bloco que não passa do endereço.</li><li>Broadcast = próxima rede menos 1.</li></ol>','s7')+
+ PN(2,'lembre','Lembre rápido','<table class="mt"><tr><th>Prefixo</th><th>Máscara</th><th>Hosts</th></tr><tr><td>/24</td><td>.0</td><td>254</td></tr><tr><td>/25</td><td>.128</td><td>126</td></tr><tr><td>/26</td><td>.192</td><td>62</td></tr><tr><td>/27</td><td>.224</td><td>30</td></tr></table>','s8')+
+ fixar('sub',['Calculei a rede de um endereço sem consultar','Expliquei por que subtrair 2 dos hosts','Escrevi a máscara de /25, /26 e /27 de memória'])+
+ '</div>'+SRC}
+
+function bpmn(){
+ return '<div class="figscroll"><svg class="bp" viewBox="0 0 640 280" role="img" aria-label="Processo de pedido com duas raias, Cliente e Atendimento, um gateway exclusivo e dois finais"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>'+
+ '<rect class="lane" x="10" y="20" width="620" height="90"/><rect class="lane" x="10" y="130" width="620" height="140"/><rect class="strip" x="10" y="20" width="26" height="90"/><rect class="strip" x="10" y="130" width="26" height="140"/>'+
+ '<text transform="translate(28 65) rotate(-90)" text-anchor="middle">Cliente</text><text transform="translate(28 200) rotate(-90)" text-anchor="middle">Atendimento</text>'+
+ '<circle class="ev" cx="80" cy="65" r="14"/><path class="ln" d="M94 65H110" marker-end="url(#ah)"/><rect class="tk" x="110" y="41" width="110" height="48" rx="8"/><text x="165" y="70" text-anchor="middle">Enviar pedido</text>'+
+ '<circle class="msgc" cx="165" cy="89" r="4"/><path class="msg" d="M165 93V150" marker-end="url(#ah)"/><text class="sm" x="174" y="125">mensagem</text>'+
+ '<rect class="tk" x="110" y="150" width="110" height="48" rx="8"/><text x="165" y="179" text-anchor="middle">Analisar pedido</text><path class="ln" d="M220 174H246" marker-end="url(#ah)"/>'+
+ '<polygon class="gw" points="270,150 294,174 270,198 246,174"/><path class="ln" d="M262 166L278 182M278 166L262 182"/>'+
+ '<path class="ln" d="M294 174H340" marker-end="url(#ah)"/><text class="sm" x="317" y="166" text-anchor="middle">sim</text><rect class="tk" x="340" y="150" width="110" height="48" rx="8"/><text x="395" y="179" text-anchor="middle">Emitir nota</text><path class="ln" d="M450 174H506" marker-end="url(#ah)"/><circle class="evend" cx="520" cy="174" r="14"/>'+
+ '<path class="ln" d="M270 198V236H340" marker-end="url(#ah)"/><text class="sm" x="278" y="222">não</text><rect class="tk" x="340" y="212" width="110" height="48" rx="8"/><text x="395" y="241" text-anchor="middle">Notificar cliente</text><path class="ln" d="M450 236H506" marker-end="url(#ah)"/><circle class="evend" cx="520" cy="236" r="14"/>'+
+ '</svg></div><p class="pn-n">Role para o lado no celular. Leia da esquerda para a direita, seguindo as setas.</p>'}
+function sym(svg,t,d){return '<div class="sym"><svg viewBox="0 0 44 32" aria-hidden="true">'+svg+'</svg><span><b>'+t+'</b>'+d+'</span></div>'}
+function mapBpmn(){
+ var legend='<div class="syms">'+
+ sym('<circle class="ev" cx="22" cy="16" r="10"/>','Evento de início','Círculo de linha fina. Começa o processo.')+
+ sym('<circle class="evend" cx="22" cy="16" r="10"/>','Evento de fim','Círculo de linha grossa. Encerra um caminho.')+
+ sym('<rect class="tk" x="6" y="5" width="32" height="22" rx="5"/>','Tarefa','Retângulo arredondado. Trabalho a executar.')+
+ sym('<polygon class="gw" points="22,3 38,16 22,29 6,16"/><path class="ln" d="M17 11L27 21M27 11L17 21"/>','Gateway exclusivo (X)','Losango. Segue um único caminho.')+
+ sym('<polygon class="gw" points="22,3 38,16 22,29 6,16"/><path class="ln" d="M22 9V23M15 16H29"/>','Gateway paralelo (+)','Losango. Segue todos os caminhos ao mesmo tempo.')+'</div>';
+ var flows='<div class="syms">'+
+ sym('<path class="ln" d="M4 16H36" marker-end="url(#ah)"/>','Fluxo de sequência','Linha contínua com seta. Ordem das atividades.')+
+ sym('<circle class="msgc" cx="6" cy="16" r="3"/><path class="msg" d="M9 16H38"/>','Fluxo de mensagem','Linha tracejada. Comunicação entre participantes diferentes.')+'</div>';
+ return mapbar()+coverH('Mapa 044 · Informática · Processos','Processos de negócio e BPMN','Mapa de fluxo: o desenho vem antes do texto',[['3','tipos de evento'],['3','gateways comuns'],['2','tipos de fluxo']])+
+ '<div class="sheet'+(S.recall?' recall':'')+'">'+
+ PN(4,'conceito','Conceito-chave','<p>BPMN é uma <mark class="hl">notação gráfica padrão</mark> para desenhar processos de negócio. O desenho mostra <mark class="hl">quem faz</mark>, <mark class="hl">o que faz</mark> e <mark class="hl">em que ordem</mark>, para que áreas técnicas e de negócio leiam o mesmo diagrama.</p>','b1')+
+ PN(2,'ideia','Ideia central','<p class="big-i">Cada símbolo tem forma própria. Leia pela forma.</p>','b2')+
+ PN(6,'pilar','Exemplo: processo de pedido',bpmn(),'b3','flow')+
+ PN(3,'pilar','Símbolos principais',legend,'b4','layers')+
+ PN(3,'pilar','Os dois tipos de fluxo',flows+'<p class="pn-n">Se a linha atravessa de uma raia para outra, e é tracejada, é mensagem.</p>','b5','flow')+
+ PN(2,'cuidado','Cuidado comum','<p>Gateway <b>não é atividade</b>. Ele decide ou sincroniza o caminho, mas não executa trabalho.</p>','b6')+
+ PN(2,'como','Como cai na questão','<ul class="clean"><li>Mostra um símbolo e pergunta o que representa.</li><li>Troca gateway exclusivo por paralelo.</li><li>Confunde fluxo de sequência com fluxo de mensagem.</li></ul>','b7')+
+ PN(2,'passo','Passo mental','<ol class="clean"><li>Ache o evento de início.</li><li>Siga as setas contínuas.</li><li>Em cada losango, veja se é X ou +.</li><li>Termine no evento de fim.</li></ol>','b8')+
+ fixar('bp',['Desenhei de memória um processo com um gateway X','Diferenciei fluxo de sequência e de mensagem','Nomeei os três tipos de evento'])+
+ '</div>'+SRC}
+
+function mapasPage(){
+ var tabs=[['gp','Conceito'],['sub','Cálculo'],['bp','Fluxo']],cur=S.mv||'gp';
+ var body={gp:mapa,sub:mapSub,bp:mapBpmn}[cur]();
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Biblioteca</p><h1 class="h1">Mapas por tipo de conteúdo</h1></div></header><p class="muted">Cada tipo de conteúdo ganha uma composição própria. Conceito pede definições e comparações. Cálculo pede o passo a passo com números. Fluxo pede o desenho do processo.</p><div class="tabs">'+tabs.map(function(t){return '<button type="button" class="sw" data-mv="'+t[0]+'" aria-pressed="'+(cur===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>'+body+'</div>'}
+
+function micBox(id,ph,val){return '<div class="mic-row"><textarea id="'+id+'" class="input" aria-label="'+esc(ph)+'" placeholder="'+esc(ph)+'">'+esc(val||'')+'</textarea><div><button type="button" class="mic" data-mic="'+id+'" aria-label="Gravar áudio">'+ic('mic')+'</button><div class="mst" id="mst-'+id+'">Voz</div></div></div>'}
+function vfStep(){
+ var i=S.vf.i,q=VF[i],r=S.vf.res[i];
+ var fb=r===undefined?'':'<div class="fb '+(r?'ok':'bad')+'"><b>'+(r?'Você acertou':'Você errou')+'</b><p>'+esc(q.c)+'</p></div>';
+ return '<p class="eyebrow">Afirmação '+(i+1)+' de '+VF.length+'</p><div class="stmt">'+esc(q.t)+'</div>'+
+ (r===undefined?'<div class="vf-row"><button class="btn" data-v="1" type="button">Verdadeiro</button><button class="btn" data-v="0" type="button">Falso</button></div>':fb)+
+ '<div class="field" style="margin-top:6px"><label>Explique por quê (opcional)</label>'+micBox('why','Fale ou escreva em uma frase',S.why)+'</div><p class="src">Simulação: no site real o áudio é transcrito e o texto aparece para você corrigir antes de enviar.</p>'}
+function cardStep(){
+ var i=S.cd.i,c=CARDS[i];
+ return '<p class="eyebrow">Cartão '+(i+1)+' de '+CARDS.length+'</p><button type="button" class="flip" id="flip" aria-label="Virar o cartão">'+(S.cd.flip?'<div><span class="lbl">Resposta</span><div class="a">'+esc(c[1])+'</div></div>':'<div><span class="lbl">Pergunta</span><div class="q">'+esc(c[0])+'</div><p class="muted" style="margin-top:14px;font-size:14px">Tente responder em voz alta e toque para conferir</p></div>')+'</button>'+
+ (S.cd.flip?'<div class="rate"><button class="btn" data-r="1" type="button">Não lembrei<small>volta hoje</small></button><button class="btn primary" data-r="3" type="button">Lembrei<small>volta em 5 dias</small></button></div><p class="src">Intervalos ilustrativos. No site real vêm do agendador de revisão espaçada.</p>':'')}
+function simStep(){
+ var i=S.sim.i,q=SIM[i],p=S.sim.pick[i],d=p!==undefined;
+ var opts=q.o.map(function(o,k){var cl=d?(k===q.r?' right':(k===p?' wrong':'')):'';return '<button type="button" class="opt'+cl+'" data-o="'+k+'"'+(d?' disabled':'')+'><b>'+'ABCDE'[k]+'</b><span>'+esc(o)+(d?'<small>'+esc(q.why[k])+'</small>':'')+'</span></button>'}).join('');
+ return '<p class="eyebrow">Questão '+(i+1)+' de '+SIM.length+'</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(q.t)+'</div><div style="display:flex;flex-direction:column;gap:8px">'+opts+'</div>'+
+ (q.calc?'<button type="button" class="btn ghost" id="calc" style="align-self:flex-start">'+(S.sim.calc?'Ocultar o cálculo':'Ver o cálculo')+'</button>'+(S.sim.calc?'<div class="calc">'+esc(q.calc)+'</div>':''):'')+
+ (d?'<p class="src">Cada alternativa errada vira uma afirmação para fixar. Nenhuma repete as perguntas dos passos anteriores.</p>':'')}
+function discStep(){
+ return '<p class="eyebrow">Discursiva técnica, exemplo</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(TEMA)+'</div><div class="field"><label>Plano de ideias, de memória</label>'+micBox('plan','3 a 5 tópicos que a resposta deve cobrir',S.plan)+'</div><div class="field"><label for="essay">Texto</label><textarea id="essay" class="input" style="min-height:220px" placeholder="Escreva aqui. Sem microfone nesta caixa, como na prova."></textarea><span class="mst" id="wc">0 palavras</span></div><p class="src">Você pode pular a escrita hoje. O plano de ideias já conta como treino de recuperação.</p>'}
+function fimStep(){
+ var ok=S.vf.res.filter(Boolean).length,sk=SIM.filter(function(q,i){return S.sim.pick[i]===q.r}).length;
+ return '<div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:10px"><div class="mnum" style="width:64px;height:64px">'+ic('check')+'</div><h2 class="h1">Estudo de hoje concluído</h2><p class="muted">As afirmações e questões erradas entram na fila de revisão.</p></div><div class="summary"><div class="card kpi"><span class="kpi-n">'+ok+'/'+VF.length+'</span><span class="kpi-l">V ou F certas</span></div><div class="card kpi"><span class="kpi-n">'+S.cd.rated+'</span><span class="kpi-l">Cartões revistos</span></div><div class="card kpi"><span class="kpi-n">'+sk+'/'+SIM.length+'</span><span class="kpi-l">Simulado</span></div><div class="card kpi"><span class="kpi-n">+'+Math.max(20,ok*10+sk*15+S.cd.rated*5)+'</span><span class="kpi-l">XP do dia</span></div></div><p class="muted">Próxima revisão deste assunto: amanhã.</p>'}
+
+function sessao(){
+ var s=S.step,fim=s>=STEPS.length;
+ var seg='<div class="seg">'+STEPS.map(function(_,i){return '<i class="'+(i<s?'d':(i===s?'c':''))+'"></i>'}).join('')+'</div>';
+ var body=fim?fimOps():[mapa,vfStep,cardStep,simStep,discStep][s]();
+ var lab='Continuar',dis=false,hint='';
+ if(fim){lab='Voltar ao início'}
+ else if(s===0){lab='Continuar para o pré-teste'}
+ else if(s===1){var r=S.vf.res[S.vf.i];dis=r===undefined;lab=dis?'Responda para continuar':(S.vf.i<VF.length-1?'Próxima afirmação':'Continuar para os cartões');hint='Afirmação '+(S.vf.i+1)+' de '+VF.length}
+ else if(s===2){dis=true;lab=S.cd.flip?'Avalie o cartão':'Toque no cartão';hint='Cartão '+(S.cd.i+1)+' de '+CARDS.length}
+ else if(s===3){var p=S.sim.pick[S.sim.i];dis=p===undefined;lab=dis?'Escolha uma alternativa':(S.sim.i<SIM.length-1?'Próxima questão':'Continuar para a discursiva');hint='Questão '+(S.sim.i+1)+' de '+SIM.length}
+ else if(s===4){lab='Concluir a missão';hint='Última fase'}
+ var top='<header class="study-top"><div class="study-top-in"><div class="study-row"><button class="x" id="exit" type="button" aria-label="Sair, progresso salvo">'+ic('x')+'</button>'+seg+'</div><div class="study-t"><span>'+(fim?'Resumo':'Fase '+(s+1)+' de '+STEPS.length+': '+STEPS[s].t)+'</span><span>Ponto de controle salvo</span></div></div></header>';
+ var foot='<footer class="study-foot"><div class="study-foot-in"><span class="muted" style="font-size:13px">'+hint+'</span><button class="btn primary big" id="next" type="button"'+(dis?' disabled':'')+'>'+lab+'</button></div></footer>';
+ return '<div class="study">'+top+'<div class="study-body"'+(s===0?' style="max-width:1120px"':'')+'>'+body+'</div>'+foot+'</div>'}
+
+
+var RANKS=[['Aspirante',0],['Analista',500],['Agente',1500],['Agente pleno',3000]];
+function patente(){var i=0;for(var k=0;k<RANKS.length;k++){if(S.xp>=RANKS[k][1])i=k}var nx=RANKS[i+1];return {n:RANKS[i][0],next:nx?nx[0]:null,pct:nx?Math.round((S.xp-RANKS[i][1])/(nx[1]-RANKS[i][1])*100):100,falta:nx?nx[1]-S.xp:0}}
+function briefing(){
+ var d=new Date(2026,11,2),dt=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),pt=patente();
+ var inprog=S.started&&!S.done;
+ var fases=STEPS.map(function(x,i){var st=(S.done||i<S.step)?'ok':((inprog&&i===S.step)||(!S.started&&i===0)?'now':'next');return '<li class="fase '+st+'"><i>'+(st==='ok'?ic('check'):(i+1))+'</i><span><b>'+x.t+'</b><small>'+x.m+' min</small></span><em>'+(st==='ok'?'Concluída':(st==='now'?(inprog?'Você parou aqui':'Primeira fase'):'Bloqueada'))+'</em></li>'}).join('');
+ var btn=S.done?'Rever o resumo':(inprog?'Continuar: fase '+(S.step+1)+' de 5':'Iniciar missão');
+ var rings=DISC.map(function(x){return '<div class="rg">'+ring(x.p,84,8,x.n)+'<span>'+esc(x.n)+'<small>'+x.q+'</small></span></div>'}).join('');
+ return '<div class="page">'+
+ '<header class="page-head"><div><p class="eyebrow">'+dt+' · fase de cobertura</p><h1 class="h1">Missão de hoje</h1></div><span class="chip rank">'+pt.n+' · '+S.xp+' XP</span></header>'+
+ '<section class="card brief"><div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Missão 13 · Informática</p><h2 class="brief-t">Gestão de projetos</h2><p class="brief-o"><b>Objetivo:</b> fixar os 5 grupos de processos, as 10 áreas e os documentos que mais caem no PMBOK.</p><div class="brief-m"><span>'+ic('hour')+'34 min</span><span>5 fases</span><span>Recompensa: +60 XP</span></div></div>'+
+ '<ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button">'+ic(S.done?'check':'play')+btn+'</button></section>'+
+ '<section class="grid cols-2"><div class="card"><div class="card-h"><h2 class="h2">Patente</h2><span class="chip warn">Dados de exemplo</span></div><p><b>'+pt.n+'</b>'+(pt.next?' · faltam <b class="num">'+pt.falta+' XP</b> para '+pt.next:'')+'</p><div class="bar" style="margin-top:10px"><i style="width:'+pt.pct+'%"></i></div><p class="src" style="margin-top:10px">Patente sobe com a cobertura do edital. Nunca desce.</p></div>'+
+ '<div class="card"><div class="card-h"><h2 class="h2">Edital conquistado</h2></div><div style="display:flex;gap:18px;align-items:center">'+ring(38,112,11,'Edital conquistado')+'<p style="font-size:14px">38% dos tópicos já vistos ao menos uma vez. Estimativa pelo edital de 2022.</p></div></div></section>'+
+ '<section class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">12<small style="font-size:.45em;color:var(--muted)">/30</small></span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">71%</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">+4 pontos</span></div><div class="card kpi"><span class="kpi-n">9</span><span class="kpi-l">Revisões vencidas</span><span class="kpi-d" style="color:var(--warn)">cerca de 12 min</span></div></section>'+
+ '<section class="card"><div class="card-h"><h2 class="h2">Por disciplina</h2></div><div class="rings">'+rings+'</div></section></div>'}
+
+function edital(){
+ var regs=DISC.map(function(x){
+  var nodes=x.t.map(function(t){var st=t[1]>=50?'on':(t[1]>0?'part':'off');return '<div class="node '+st+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+t[2]+' · '+t[1]+'%</span></div></div>'}).join('');
+  return '<section class="card region"><div class="reg-h">'+ring(x.p,68,7,x.n)+'<div><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+x.q+' na prova · '+x.t.length+' tópicos</span></div></div><div class="nodes">'+nodes+'</div><p class="src">Banco de perguntas únicas: '+x.bank[0]+' em V ou F, '+x.bank[1]+' em cartões, '+x.bank[2]+' em simulados. Nenhuma pergunta aparece em dois modos.</p></section>'}).join('');
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">Nova disciplina</button></header><p class="muted">Cada ponto acende conforme você conclui missões. Verde: já visto. Âmbar: em andamento. Apagado: não iniciado.</p>'+regs+
+ '<section class="card"><h2 class="h2" style="margin-bottom:10px">Enviar conteúdo</h2><label class="drop" style="display:block;cursor:pointer">'+ic('upload')+'<p style="margin-top:6px"><b>PDF, TXT ou MD</b>, vários de uma vez</p><p style="font-size:13px">Cada arquivo vira uma missão, com mapa, afirmações e cartões gerados e conferidos com o texto.</p><input type="file" id="files" multiple accept=".pdf,.txt,.md" class="sr"></label><p class="src" id="fl" style="margin-top:8px"></p></section></div>'}
+
+function fimOps(){
+ var ok=S.vf.res.filter(Boolean).length,sk=SIM.filter(function(q,i){return S.sim.pick[i]===q.r}).length;
+ return '<div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:12px;text-align:center"><div class="stamp"><span>Missão cumprida</span><small>02 DEZ 2026 · GESTÃO DE PROJETOS</small></div><p class="muted">As afirmações e questões erradas entram na fila de revisão.</p></div><div class="summary"><div class="card kpi"><span class="kpi-n">'+ok+'/'+VF.length+'</span><span class="kpi-l">V ou F certas</span></div><div class="card kpi"><span class="kpi-n">'+S.cd.rated+'</span><span class="kpi-l">Cartões revistos</span></div><div class="card kpi"><span class="kpi-n">'+sk+'/'+SIM.length+'</span><span class="kpi-l">Simulado</span></div><div class="card kpi"><span class="kpi-n">+'+Math.max(20,ok*10+sk*15+S.cd.rated*5)+'</span><span class="kpi-l">XP da missão</span></div></div><p class="muted">Próxima revisão deste assunto: amanhã. Próxima missão: Processos e BPMN.</p>'}
+
+/* ---------- Render e eventos ---------- */
+var scrollKeep=false;
+function render(keep){
+ var r=route(),app=$('#app'),y=window.scrollY;
+ var views={inicio:briefing,estudo:estudo,disciplinas:edital,mapas:mapasPage,plano:plano,ajustes:ajustes,sessao:sessao};
+ if(!views[r])r='inicio';
+ if(r==='sessao'){S.started=true}
+ app.innerHTML=shell(views[r](),r==='sessao');
+ window.scrollTo(0,keep?y:0);save();
+}
+window.addEventListener('hashchange',function(){render(false)});
+window.addEventListener('resize',function(){});
+
+function nextStep(){S.step++;S.vf.i=Math.min(S.vf.i,VF.length-1);render(false)}
+document.addEventListener('click',function(ev){
+ var t=ev.target.closest('button,[data-rv]');if(!t)return;
+ if(t.id==='start'){S.started=true;if(S.done){S.step=STEPS.length}go('sessao');return}
+ if(t.id==='net'||t.id==='net2'){S.off=!S.off;if(!S.off)S.pend=0;render(true);return}
+ if(t.id==='col'){var cur=S.collapsed===null?(window.innerWidth<1100):S.collapsed;S.collapsed=!cur;render(true);return}
+ if(t.id==='exit'){go('inicio');return}
+ if(t.id==='rc'){S.recall=!S.recall;if(!S.recall)S.opened={};render(true);return}
+ if(t.dataset.mv){S.mv=t.dataset.mv;render(true);return}
+ if(t.dataset.ck!==undefined){S.chk=S.chk||{};S.chk[t.dataset.ck]=!S.chk[t.dataset.ck];render(true);return}
+ if(t.dataset.rv){if(S.recall){S.opened[t.dataset.rv]=true;render(true)}return}
+ if(t.dataset.ar!==undefined){S.area=+t.dataset.ar;if(S.recall){S.opened.d=true}render(true);return}
+ if(t.dataset.d){S.openD=S.openD===t.dataset.d?'':t.dataset.d;render(true);return}
+ if(t.dataset.v!==undefined){var i=S.vf.i,ok=(t.dataset.v==='1')===VF[i].a;S.vf.res[i]=ok;S.why='';act();if(ok)addXp(10);render(true);return}
+ if(t.id==='flip'){S.cd.flip=!S.cd.flip;render(true);return}
+ if(t.dataset.r){S.cd.rated++;S.cd.flip=false;act();addXp(5);if(S.cd.i<CARDS.length-1){S.cd.i++;render(false)}else{nextStep()}return}
+ if(t.dataset.o!==undefined){var j=S.sim.i,k=+t.dataset.o;S.sim.pick[j]=k;act();if(k===SIM[j].r)addXp(15);render(true);return}
+ if(t.id==='calc'){S.sim.calc=!S.sim.calc;render(true);return}
+ if(t.id==='next'){
+  var s=S.step;
+  if(s>=STEPS.length){S.done=true;go('inicio');return}
+  if(s===0){nextStep();return}
+  if(s===1){if(S.vf.i<VF.length-1){S.vf.i++;render(false)}else{nextStep()}return}
+  if(s===3){if(S.sim.i<SIM.length-1){S.sim.i++;S.sim.calc=false;render(false)}else{nextStep()}return}
+  if(s===4){S.done=true;S.step=STEPS.length;act();render(false);return}
+ }
+ if(t.dataset.mic){mic(t);return}
+ if(t.id==='reset'){try{localStorage.removeItem(KEY)}catch(e){}location.hash='#inicio';location.reload();return}
+ if(t.id==='add'){toast('No site real, abre o cadastro de disciplina');return}
+});
+document.addEventListener('input',function(ev){
+ var t=ev.target;
+ if(t.id==='essay'){var w=t.value.trim()?t.value.trim().split(/\s+/).length:0;$('#wc').textContent=w+' palavras'}
+ if(t.id==='why')S.why=t.value;if(t.id==='plan')S.plan=t.value;
+});
+document.addEventListener('change',function(ev){
+ var t=ev.target;
+ if(t.id==='hrs'){S.hrs=Math.max(10,+t.value||120);render(true)}
+ if(t.id==='day'){S.day=Math.max(.5,+t.value||1.5);render(true)}
+ if(t.id==='files'){var n=Array.prototype.map.call(t.files,function(f){return f.name});$('#fl').textContent=n.length?n.length+' arquivo(s) selecionado(s): '+n.join(', ')+'. Simulação, nada é enviado.':''}
+});
+var recT=null;
+function mic(b){
+ var id=b.dataset.mic,st=$('#mst-'+id),ta=$('#'+id);
+ if(recT){clearInterval(recT);recT=null;b.classList.remove('rec');
+  if(S.off){st.textContent='Áudio guardado, transcrição na volta da rede.';act();return}
+  st.textContent='Transcrevendo...';
+  setTimeout(function(){ta.value=(ta.value?ta.value+' ':'')+'[transcrição de exemplo] O termo de abertura autoriza o projeto, por isso fica na iniciação.';if(id==='why')S.why=ta.value;else S.plan=ta.value;st.textContent='Texto inserido. Corrija se precisar.'},700);return}
+ var s=0;b.classList.add('rec');st.textContent='Gravando 0:00';
+ recT=setInterval(function(){s++;st.textContent='Gravando 0:0'+Math.min(s,9)},1000);
+}
+render(false);
+})();
