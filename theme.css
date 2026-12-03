@@ -257,3 +257,25 @@ body{background:radial-gradient(900px 420px at 92% -8%,rgba(123,166,227,.09),tra
 .pend{display:flex;flex-direction:column;gap:10px;border-left:3px solid var(--c-teal)}
 .pend textarea.input{min-height:64px;font-family:'Literata',Georgia,serif}
 .pend .cit{border-left:2px solid var(--c-teal);padding-left:10px}
+/* Prática de redação e discursiva */
+.red-cmd p,.red-apoio-b p,.red-ver p,.cit{font-family:'Literata',Georgia,serif;text-align:justify;hyphens:auto;-webkit-hyphens:auto}
+.red-cmd{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.red-apoios{display:flex;flex-direction:column;gap:8px}
+.red-apoio{border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface2);overflow:hidden}
+.red-apoio.open{border-color:rgba(123,166,227,.45)}
+.red-apoio-t{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:12px 14px;min-height:48px;font-weight:600;color:var(--c-blue)}
+.red-apoio-t span:first-child{overflow-wrap:anywhere}
+.red-apoio-b{padding:0 14px 14px;display:flex;flex-direction:column;gap:8px;font-size:15.5px;line-height:1.6}
+textarea.red-area{min-height:340px;font-family:'Literata',Georgia,serif;line-height:1.6;font-size:16px}
+.red-cont{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;color:var(--muted)}
+.red-cont b{color:var(--ink);font-family:var(--font-mono);font-weight:500}
+.red-cron{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.red-tempo{font:500 26px var(--font-mono);letter-spacing:-.02em;color:var(--c-teal);min-width:80px}
+.red-tempo.over{color:var(--warn)}
+.red-nota{display:flex;align-items:baseline;gap:10px;margin:6px 0 4px}
+.red-nota .kpi-n{color:var(--accent);font-size:clamp(44px,9vw,64px)}
+.crit{display:flex;flex-direction:column;gap:8px;border-left:3px solid var(--dc,var(--line))}
+.cits{display:flex;flex-direction:column;gap:6px}
+.cit{margin:0;border-left:2px solid var(--c-teal);padding:4px 0 4px 12px;font-size:14.5px;color:var(--ink);background:var(--c-teal-s);border-radius:0 var(--r-s) var(--r-s) 0}
+.red-ver{display:flex;flex-direction:column;gap:8px;font-size:15.5px;line-height:1.65;overflow-wrap:anywhere}
+.red-h{width:100%}

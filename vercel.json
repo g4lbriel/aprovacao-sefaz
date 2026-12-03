@@ -1,5 +1,6 @@
 {
   "functions": {
-    "api/gerar.js": { "maxDuration": 60 }
+    "api/gerar.js": { "maxDuration": 60 },
+    "api/discursiva.js": { "maxDuration": 60 }
   }
 }

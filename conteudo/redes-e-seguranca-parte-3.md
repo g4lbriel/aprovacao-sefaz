@@ -1,0 +1,84 @@
+# Redes e Segurança, parte 3: roteamento, NAT, comutação e redes sem fio
+*Texto de estudo elaborado para preparação, a conferir com a bibliografia. Não é o edital.*
+
+Esta parte do tópico Redes e Segurança trata de como os pacotes são encaminhados entre redes (roteamento e NAT), de como os quadros circulam dentro da rede local (comutação, VLAN, STP e agregação de links) e das redes sem fio (padrões IEEE 802.11 e mecanismos de segurança).
+
+## Roteamento: conceitos
+Roteamento é o processo pelo qual um roteador escolhe a interface de saída e o próximo salto (next hop) para cada pacote, com base no endereço IP de destino. Cada roteador mantém uma tabela de roteamento, composta por entradas com prefixo de destino, máscara, próximo salto ou interface e métrica. Na decisão de encaminhamento vale a regra do prefixo mais longo (longest prefix match): entre as rotas que contêm o destino, vence a mais específica. Exemplo: com as rotas 10.0.0.0/8, 10.1.0.0/16 e 10.1.2.0/24 na tabela, um pacote para 10.1.2.3 segue a rota /24, um pacote para 10.1.9.9 segue a /16, e um pacote para 8.8.8.8 só casa com a rota padrão 0.0.0.0/0, se ela existir.
+
+A rota padrão (default route), 0.0.0.0/0, casa com qualquer destino e é usada quando nenhuma rota mais específica serve. O roteador não conhece o caminho completo até o destino: cada roteador decide apenas o próximo salto. Um domínio de roteamento administrado por uma única organização é chamado de sistema autônomo (AS, Autonomous System), identificado por um número de AS.
+
+## Roteamento estático e dinâmico
+No roteamento estático, o administrador cadastra manualmente as rotas. É simples, previsível e consome poucos recursos, mas não se adapta a falhas nem cresce bem em redes grandes. No roteamento dinâmico, os roteadores trocam informações por protocolos de roteamento e recalculam as rotas sozinhos quando a topologia muda. Rotas diretamente conectadas e rotas estáticas coexistem com as dinâmicas; quando duas fontes oferecem rota para o mesmo prefixo, equipamentos como os da Cisco usam a distância administrativa para escolher a fonte mais confiável: menor valor vence (conectada 0, estática 1, eBGP 20, OSPF 110 e RIP 120, valores padrão desse fabricante).
+
+Os protocolos dinâmicos se dividem em IGP (Interior Gateway Protocol), usados dentro de um sistema autônomo, como RIP e OSPF, e EGP (Exterior Gateway Protocol), usados entre sistemas autônomos, papel do BGP. Também se dividem por algoritmo: vetor de distância (cada roteador informa aos vizinhos a sua visão de distâncias), estado de enlace (cada roteador conhece a topologia completa) e vetor de caminhos (caso do BGP).
+
+## RIP
+O RIP (Routing Information Protocol) é um protocolo de vetor de distância que usa como métrica a contagem de saltos. O limite é de 15 saltos; uma rota com 16 saltos é considerada inalcançável, o que restringe o RIP a redes pequenas. As tabelas são enviadas aos vizinhos periodicamente (a cada 30 segundos, no padrão). O RIPv1 é classful, não envia máscara nas atualizações e usa broadcast. O RIPv2 é classless, carrega a máscara, permite VLSM e CIDR, usa multicast (224.0.0.9) e suporta autenticação. Convergência lenta e risco de laços de roteamento são problemas típicos do vetor de distância, mitigados por técnicas como horizonte dividido (split horizon, que impede anunciar uma rota de volta pela interface em que foi aprendida), envenenamento de rota e temporizadores de espera (hold-down).
+
+## OSPF
+O OSPF (Open Shortest Path First) é um protocolo de estado de enlace, classless, aberto (padronizado pelo IETF), usado como IGP. Cada roteador descreve seus enlaces em anúncios (LSA), que são inundados na área, de modo que todos mantêm uma mesma base de dados de topologia; sobre ela cada roteador calcula o caminho mais curto com o algoritmo de Dijkstra (SPF). A métrica é o custo, normalmente derivado da largura de banda da interface. O OSPF organiza a rede em áreas, com a área 0 como backbone (espinha dorsal), à qual as demais devem se conectar, o que ajuda a escalar. Os roteadores descobrem vizinhos por mensagens Hello, enviadas a endereços multicast (224.0.0.5 e 224.0.0.6). O OSPF não usa TCP nem UDP: é transportado diretamente sobre o IP, com número de protocolo 89. Converge mais rápido que o RIP e não tem o limite de 15 saltos.
+
+## BGP
+O BGP (Border Gateway Protocol, versão 4) é o protocolo de roteamento entre sistemas autônomos e é o que sustenta a Internet global. É classificado como protocolo de vetor de caminhos: anuncia prefixos junto com a lista de AS atravessados (AS path), o que evita laços e permite aplicar políticas. Usa TCP na porta 179 para a sessão entre vizinhos. Chama-se eBGP a sessão entre sistemas autônomos distintos, e iBGP a sessão entre roteadores do mesmo sistema autônomo. A escolha do melhor caminho é orientada a políticas de negócio e a atributos, e não somente à menor distância. Uma configuração errada ou um anúncio malicioso de prefixos (sequestro de rotas, BGP hijacking) pode desviar o tráfego de terceiros.
+
+## NAT
+NAT (Network Address Translation) traduz endereços IP de uma rede para outra, tipicamente de endereços privados internos para um ou mais endereços públicos. No NAT estático, há mapeamento fixo de um endereço interno para um externo. No NAT dinâmico, os endereços internos usam, sob demanda, um conjunto (pool) de endereços públicos. A forma mais comum é o PAT (Port Address Translation), também chamado NAT overload ou NAPT, em que muitos hosts internos compartilham um único endereço público e o roteador os distingue pela porta de origem. Como a faixa de portas disponíveis é grande (por exemplo, mais de 64 mil portas acima de 1024), um endereço público atende a muitas conexões simultâneas.
+
+O NAT economizou endereços IPv4 e esconde a numeração interna, mas não é um mecanismo de segurança completo: ele só impede que conexões externas não solicitadas encontrem o caminho para um host interno por um efeito colateral, e não substitui o firewall. Também quebra o princípio fim a fim, dificultando protocolos que carregam endereços nos dados (como o FTP ativo) e o acesso de fora para dentro, que exige redirecionamento de portas (port forwarding). O IPv6 foi desenhado para dispensar o NAT.
+
+## Comutação: o switch
+Um switch aprende o endereço MAC de origem de cada quadro que recebe e o associa à porta de entrada, construindo uma tabela de endereços MAC (também chamada CAM table). Ao receber um quadro, consulta a tabela pelo MAC de destino: se conhece a porta, encaminha somente por ela; se não conhece (unicast desconhecido), ou se o quadro é de broadcast, replica por todas as portas, exceto a de entrada (flooding). Cada porta de um switch é um domínio de colisão separado; todas as portas de uma mesma VLAN formam um único domínio de broadcast. Em redes modernas full-duplex, as colisões deixaram de existir na prática. O ataque de MAC flooding enche a tabela de endereços para fazer o switch se comportar como um hub; contramedida: limitar o número de endereços MAC por porta (port security).
+
+## VLAN e o padrão 802.1Q
+Uma VLAN (Virtual LAN) divide logicamente um switch, ou vários, em redes de camada 2 independentes, cada uma com seu próprio domínio de broadcast. Seus usos incluem isolar departamentos, reduzir o tráfego de broadcast, separar o tráfego de voz do de dados e aumentar a segurança. Cada VLAN costuma corresponder a uma sub-rede IP diferente. Para que hosts de VLANs diferentes se comuniquem, é necessário um dispositivo de camada 3: um roteador (configuração conhecida como router on a stick, com sub-interfaces em um único enlace) ou um switch de camada 3.
+
+Uma porta de acesso (access) pertence a uma única VLAN e envia os quadros sem marcação. Uma porta de tronco (trunk) transporta várias VLANs em um mesmo enlace, entre switches ou entre switch e roteador. O padrão IEEE 802.1Q define a marcação (tag) de 4 bytes inserida no quadro Ethernet, que contém o identificador da VLAN (VLAN ID, VID) de 12 bits, além de três bits de prioridade (802.1p, usada em qualidade de serviço) e um bit adicional. Com 12 bits há 4096 valores; os valores 0 e 4095 são reservados, restando de 1 a 4094 para uso. A VLAN nativa (native VLAN) é a que trafega sem tag no tronco; se configurada de modo inconsistente, abre espaço para o ataque de VLAN hopping.
+
+## STP
+O STP (Spanning Tree Protocol, IEEE 802.1D) evita laços (loops) de camada 2 em redes com enlaces redundantes. Sem ele, um quadro de broadcast circularia indefinidamente e causaria uma tempestade de broadcast (broadcast storm), pois quadros Ethernet não têm TTL. O protocolo elege uma ponte raiz (root bridge), a que tem o menor identificador de ponte (prioridade e, em caso de empate, o menor endereço MAC). Os demais switches calculam o melhor caminho até a raiz e bloqueiam as portas redundantes, formando uma árvore sem laços. As mensagens de controle são as BPDU (Bridge Protocol Data Units). As funções de porta incluem porta raiz (root), designada (designated) e bloqueada. No STP clássico, os estados são bloqueio, escuta, aprendizado e encaminhamento, e a convergência é lenta, da ordem de dezenas de segundos.
+
+O RSTP (Rapid Spanning Tree, IEEE 802.1w) converge muito mais rápido, e o MSTP (IEEE 802.1s) permite mapear várias VLANs em instâncias de árvore, aproveitando melhor os enlaces. Em portas de acesso que ligam estações, recursos como o PortFast (nome de fabricante) e o BPDU Guard evitam atrasos e impedem que um dispositivo não autorizado influencie a topologia.
+
+## Agregação de links
+A agregação de links (link aggregation) combina várias portas físicas em um único enlace lógico, para somar largura de banda e dar redundância: se um dos enlaces falha, o tráfego continua pelos demais. O padrão é o IEEE 802.3ad, hoje incorporado ao IEEE 802.1AX, e o protocolo de negociação é o LACP (Link Aggregation Control Protocol). A solução proprietária da Cisco chama-se EtherChannel. Como o tráfego é distribuído entre os enlaces por uma função de hash (com base em MAC, IP ou portas), cada fluxo individual usa apenas um dos enlaces: quatro enlaces de 1 Gbps oferecem 4 Gbps de capacidade agregada, mas uma única conexão não ultrapassa 1 Gbps. O STP enxerga o grupo agregado como um único enlace, e por isso não bloqueia os membros.
+
+## Redes sem fio: padrões IEEE 802.11
+O conjunto IEEE 802.11 define as redes locais sem fio, conhecidas comercialmente como Wi-Fi. O padrão 802.11b opera em 2,4 GHz com taxa de até 11 Mbps. O 802.11a opera em 5 GHz com até 54 Mbps. O 802.11g opera em 2,4 GHz com até 54 Mbps e é compatível com o b. O 802.11n (Wi-Fi 4) opera em 2,4 e em 5 GHz, usa MIMO (várias antenas) e chega a até 600 Mbps teóricos. O 802.11ac (Wi-Fi 5) opera em 5 GHz, com canais mais largos e MU-MIMO no sentido de descida, atingindo taxas teóricas de vários Gbps. O 802.11ax (Wi-Fi 6) opera em 2,4 e 5 GHz e usa OFDMA para atender melhor muitos dispositivos ao mesmo tempo; a variante Wi-Fi 6E estende o uso à faixa de 6 GHz. O 802.11be (Wi-Fi 7) é o padrão seguinte. As taxas citadas são máximas teóricas e não o desempenho real.
+
+A faixa de 2,4 GHz tem maior alcance e atravessa melhor obstáculos, mas tem poucos canais sem sobreposição (1, 6 e 11, na configuração usual) e sofre mais interferência (fornos de micro-ondas, Bluetooth, redes vizinhas). A faixa de 5 GHz tem mais canais e maior velocidade, porém menor alcance. O acesso ao meio no Wi-Fi usa CSMA/CA (com prevenção de colisão), pois a estação não consegue ouvir o meio enquanto transmite; o Ethernet em half-duplex usava CSMA/CD (com detecção de colisão).
+
+## Elementos de uma rede Wi-Fi
+O ponto de acesso (AP, Access Point) conecta as estações sem fio à rede cabeada. O SSID é o nome da rede, e o BSSID é o identificador do ponto de acesso (normalmente seu endereço MAC). Um conjunto de pontos de acesso com o mesmo SSID, ligados à mesma rede, permite roaming (mudança de ponto sem perder a conexão). Em redes corporativas, é comum o uso de controladoras de WLAN, que gerenciam vários pontos de acesso de forma centralizada. O ocultamento do SSID e o filtro por endereço MAC são medidas fracas, pois os dois valores podem ser descobertos e falsificados, e não substituem a criptografia.
+
+## Segurança em redes Wi-Fi
+O WEP (Wired Equivalent Privacy), baseado na cifra RC4 com vetor de inicialização curto, tem falhas graves e foi abandonado. O WPA (Wi-Fi Protected Access) foi uma solução transitória, baseada em TKIP, ainda sobre RC4. O WPA2 implementa o padrão IEEE 802.11i e usa AES no modo CCMP, considerado robusto quando a senha é forte. O WPA3, anunciado pela Wi-Fi Alliance em 2018, substitui a troca de chaves por SAE (Simultaneous Authentication of Equals), que resiste a ataques de dicionário offline contra a senha capturada e oferece sigilo de sessões passadas (forward secrecy); o WPA3 também exige quadros de gerência protegidos (PMF). Para redes abertas, o Wi-Fi Enhanced Open usa OWE (Opportunistic Wireless Encryption) e cifra o tráfego sem senha.
+
+Cada versão tem dois modos de autenticação. O modo pessoal (personal, PSK) usa uma senha compartilhada (pre-shared key), adequado a casas e pequenos escritórios. O modo corporativo (enterprise) usa o padrão IEEE 802.1X com um servidor de autenticação, em geral RADIUS, e o protocolo EAP, o que dá credenciais individuais por usuário e permite revogar o acesso de uma pessoa sem trocar a senha de todos. O WPS (Wi-Fi Protected Setup), que permite parear por PIN ou botão, tem falha conhecida na versão com PIN e é recomendável desativá-lo.
+
+Ameaças comuns: ponto de acesso falso (rogue AP), quando um AP não autorizado é instalado na rede; evil twin, quando o atacante cria uma rede com o mesmo nome de uma legítima para atrair usuários e interceptar o tráfego; ataques de desautenticação, que derrubam clientes por meio de quadros de gerência forjados; e captura do handshake para quebra de senha por dicionário.
+
+## O que a banca costuma cobrar
+Provas com cinco alternativas costumam cobrar: a diferença entre protocolos de vetor de distância e de estado de enlace; as características de RIP (contagem de saltos, limite de 15), OSPF (estado de enlace, áreas, Dijkstra) e BGP (entre sistemas autônomos, TCP 179); o funcionamento do PAT; a diferença entre domínio de colisão e domínio de broadcast; a função da VLAN, o padrão 802.1Q e a necessidade de roteamento entre VLANs; o objetivo do STP; as faixas e velocidades dos padrões 802.11; e a hierarquia de segurança WEP, WPA, WPA2 e WPA3. Questões práticas dão uma tabela de rotas e pedem o próximo salto de um destino.
+
+## Pegadinhas comuns
+Afirmar que o RIP usa largura de banda como métrica. Dizer que o OSPF usa TCP, ou que o BGP é um IGP. Afirmar que o switch comum separa domínios de broadcast (quem faz isso é o roteador, ou a VLAN). Trocar o número do padrão da VLAN (802.1Q) pelo do STP (802.1D) ou do Wi-Fi (802.11). Dizer que a agregação de links permite que uma só conexão use a soma das larguras de banda. Dizer que o NAT é, por si só, um firewall. Afirmar que o WPA2 usa TKIP como cifra padrão, quando o WPA2 usa AES-CCMP. Afirmar que o 802.11g opera em 5 GHz. Dizer que o filtro de MAC protege a rede Wi-Fi de forma robusta. Dizer que o STP funciona porque quadros Ethernet têm campo TTL.
+
+## Resumo para revisão
+- Roteamento: decisão pelo prefixo mais longo; rota padrão 0.0.0.0/0; IGP dentro do AS e EGP entre ASs.
+- RIP: vetor de distância, saltos, máximo de 15. OSPF: estado de enlace, Dijkstra, áreas, área 0, IP protocolo 89. BGP: vetor de caminhos, TCP 179, entre ASs.
+- NAT estático, dinâmico e PAT (muitos para um, usando portas). NAT não é firewall.
+- Switch aprende MAC de origem e encaminha pelo MAC de destino. Cada porta é um domínio de colisão; cada VLAN é um domínio de broadcast.
+- VLAN: 802.1Q, tag de 4 bytes, VID de 12 bits (1 a 4094 utilizáveis). Entre VLANs, só com roteamento.
+- STP (802.1D): evita laços; elege a ponte raiz; RSTP (802.1w) é mais rápido.
+- Agregação: 802.3ad/802.1AX, LACP; fluxo único limitado a um enlace.
+- Wi-Fi: b (2,4 GHz, 11 Mbps), a (5 GHz, 54 Mbps), g (2,4 GHz, 54 Mbps), n (2,4 e 5 GHz), ac (5 GHz), ax (Wi-Fi 6). CSMA/CA.
+- Segurança Wi-Fi: WEP fraco, WPA (TKIP), WPA2 (AES-CCMP), WPA3 (SAE). Enterprise usa 802.1X com RADIUS.
+
+## Para conferir
+- TANENBAUM, Andrew S.; WETHERALL, David. Redes de Computadores. Pearson.
+- KUROSE, James F.; ROSS, Keith W. Redes de Computadores e a Internet: uma abordagem top-down. Pearson.
+- RFC 2328 (OSPF versão 2), RFC 4271 (BGP-4), RFC 2453 (RIP versão 2) e RFC 3022 (NAT tradicional), publicadas pelo IETF.
+- IEEE 802.1Q (redes locais virtuais com ponte), IEEE 802.1D (pontes MAC), IEEE 802.1AX (agregação de links) e IEEE 802.11 (redes locais sem fio).
+- Documentação da Wi-Fi Alliance sobre WPA2 e WPA3.
+- Valores de distância administrativa citados são os padrões de equipamentos Cisco, e não de norma. Nenhum ponto marcado com [conferir na fonte] nesta parte.
