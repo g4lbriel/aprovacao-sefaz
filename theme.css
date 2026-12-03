@@ -277,3 +277,7 @@ textarea.red-area{min-height:340px;font-family:'Literata',Georgia,serif;line-hei
 .cit{margin:0;border-left:2px solid var(--c-teal);padding:4px 0 4px 12px;font-size:14.5px;color:var(--ink);background:var(--c-teal-s);border-radius:0 var(--r-s) var(--r-s) 0}
 .red-ver{display:flex;flex-direction:column;gap:8px;font-size:15.5px;line-height:1.65;overflow-wrap:anywhere}
 .red-h{width:100%}
+
+/* Mapa gerado: lista de termos e definições */
+.pil{margin:0}.pil dt{font-weight:600;font-size:14px;color:var(--text,inherit)}.pil dd{margin:2px 0 10px;font-family:'Literata',Georgia,serif;font-size:15px;line-height:1.55;color:var(--muted);text-align:justify;hyphens:auto}.pil dd:last-child{margin-bottom:0}
+.mst-l{margin-top:10px;font-size:13px;color:var(--muted)}

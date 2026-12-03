@@ -23,30 +23,9 @@ var IC={
 };
 function ic(n){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[n]+'</svg>'}
 
-/* ---------- Conteúdo de demonstração (tópico: Gestão de projetos, PMBOK 5ª edição) ---------- */
-var VF=[
- {t:'O PMBOK 5ª edição organiza o gerenciamento em 5 grupos de processos e 10 áreas de conhecimento.',a:true,c:'A afirmação é verdadeira. Os 47 processos nascem do cruzamento entre os 5 grupos e as 10 áreas.'},
- {t:'O Termo de Abertura do Projeto é elaborado no grupo de processos de Planejamento.',a:false,c:'Verdadeira seria: o Termo de Abertura é elaborado no grupo de Iniciação (processo Desenvolver o termo de abertura, área de Integração).'},
- {t:'Gerenciamento das Partes Interessadas passou a ser uma área de conhecimento na 5ª edição.',a:true,c:'A afirmação é verdadeira. Ela foi a décima área, acrescentada na 5ª edição.'},
- {t:'O caminho crítico é a sequência de atividades de menor duração do cronograma.',a:false,c:'Verdadeira seria: o caminho crítico é a sequência de maior duração e define o menor prazo possível para o projeto. Em geral, suas atividades têm folga zero.'},
- {t:'O grupo Monitoramento e Controle só começa depois que a Execução termina.',a:false,c:'Verdadeira seria: Monitoramento e Controle acontece ao longo de todo o projeto, em paralelo com os outros grupos.'}
-];
-var TOP_DEMO='a6e6b33f-9439-4b5f-b49b-4635b2190919';
-var CARDS=[
- {id:'7302c460-689e-45c9-8e8b-de4713c9c76f',frente:'O que diferencia um projeto de uma operação?',verso:'Projeto é temporário e entrega um resultado único. Operação é contínua e repetitiva.'},
- {id:'f61dafed-a1aa-4781-9424-2ba714a9597e',frente:'O que é uma linha de base (baseline)?',verso:'A versão aprovada de escopo, cronograma ou custo, usada como referência para medir o desempenho.'},
- {id:'c98530ec-69e3-4c60-9d6a-01a6249c68d5',frente:'O que é um marco (milestone) no cronograma?',verso:'Um ponto ou evento significativo do projeto, com duração zero.'},
- {id:'0e476da3-d0a0-4ef4-8703-65ebdb7506d1',frente:'Qual a diferença entre programa e portfólio?',verso:'Programa reúne projetos relacionados, gerenciados de forma coordenada. Portfólio reúne projetos e programas alinhados à estratégia da organização.'},
- {id:'5f008f75-dfb9-4233-bd8a-253721b4ed3b',frente:'Qual o papel do escritório de projetos (PMO)?',verso:'Padronizar processos e apoiar a governança dos projetos da organização.'}
-].map(function(c){c.disciplina='Informática';c.topico='Gestão de projetos';c.topico_id=TOP_DEMO;return c});
-
-var SIM=[
- {t:'Uma equipe de projeto tem 6 pessoas, contando o gerente. Quantos canais de comunicação possíveis existem entre elas?',o:['12','15','18','30','36'],r:1,calc:'Canais = n(n-1)/2. Com n = 6: 6 x 5 / 2 = 15.',why:['Não corresponde à fórmula.','Correto: 6 x 5 / 2 = 15.','Não corresponde à fórmula.','É 6 x 5 sem dividir por 2, o que conta cada canal duas vezes.','É 6 ao quadrado, que também conta canais repetidos e a pessoa consigo mesma.']},
- {t:'Ao contratar um seguro contra danos a um equipamento crítico do projeto, a equipe adotou, diante da ameaça, a estratégia de',o:['evitar.','transferir.','mitigar.','aceitar.','explorar.'],r:1,why:['Evitar eliminaria a causa da ameaça, por exemplo mudando o plano.','Correto: o seguro passa o impacto financeiro a um terceiro.','Mitigar reduz a probabilidade ou o impacto, mas o risco continua com o projeto.','Aceitar não age sobre a ameaça.','Explorar é resposta a oportunidades, não a ameaças.']},
- {t:'Na estrutura analítica do projeto (EAP), o nível mais baixo, que pode ser estimado, programado e controlado, é denominado',o:['fase.','pacote de trabalho.','marco.','entrega principal.','linha de base.'],r:1,why:['A fase fica em níveis mais altos da decomposição.','Correto: o pacote de trabalho é o nível mais baixo da EAP.','Marco é um evento do cronograma, não um nível da EAP.','A entrega principal está acima, e é decomposta até os pacotes.','Linha de base é a versão aprovada de um plano, não um nível.']}
-];
-var TEMA='Explique a relação entre os grupos de processos e as áreas de conhecimento do PMBOK e cite dois documentos produzidos no planejamento.';
-var AREAS=[['Integração','Coordena todas as demais. Inclui o termo de abertura e o plano de gerenciamento.'],['Escopo','Define e controla o que está no projeto. Inclui a EAP.'],['Tempo','Cronograma: atividades, durações e caminho crítico.'],['Custos','Estimativas, orçamento e controle de custos.'],['Qualidade','Planejar, garantir e controlar a qualidade.'],['Recursos Humanos','Montar e desenvolver a equipe.'],['Comunicações','Quem recebe qual informação, quando e como.'],['Riscos','Identificar, analisar e responder a riscos.'],['Aquisições','Contratar bens e serviços externos.'],['Partes Interessadas','Identificar e engajar quem afeta ou é afetado. Nova na 5ª edição.']];
+/* Só restam os identificadores do conteúdo de exemplo antigo, para limpar o que ele deixou neste aparelho. */
+var DEMO_TOP='a6e6b33f-9439-4b5f-b49b-4635b2190919';
+var DEMO_CARDS=['7302c460-689e-45c9-8e8b-de4713c9c76f','f61dafed-a1aa-4781-9424-2ba714a9597e','c98530ec-69e3-4c60-9d6a-01a6249c68d5','0e476da3-d0a0-4ef4-8703-65ebdb7506d1','5f008f75-dfb9-4233-bd8a-253721b4ed3b'];
 
 var STEPS_ALL={mapa:{k:'mapa',t:'Mapa do assunto',m:6},vf:{k:'vf',t:'Pré-teste V ou F',m:5},cards:{k:'cards',t:'Cartões',m:5},sim:{k:'sim',t:'Simulado mini',m:6},disc:{k:'disc',t:'Discursiva',m:12}};
 /* Sequência única do dia. Não há escolha de modo nem de versão: quem decide o que entra é o plano (e, depois, a geração por IA). */
@@ -62,7 +41,7 @@ function rotuloDe(l,k){for(var i=0;i<l.length;i++){if(l[i][0]===k)return l[i][1]
 
 /* ---------- Estado ---------- */
 var KEY='aprovacao-proto-'+(document.body.dataset.tema||'x');
-var S={step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0,fila:null},sim:{i:0,pick:[],calc:false},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],ger:{},red:null,redacoes:[],gerD:{}};
+var S={limpo:1,miss:null,cob:{},mapas:{},vistos:{},step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0,fila:null},sim:{i:0,pick:[],calc:false},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],ger:{},red:null,redacoes:[],gerD:{}};
 var lastSaved='',saveT=null;
 function snapshot(){return JSON.parse(JSON.stringify(S))}
 function flushSave(){
@@ -137,8 +116,8 @@ function domTop(tid){var x=S.dom[tid];if(!x||!x.e)return 0;if(x.r&&x.q&&x.q>=x.r
 function domReg(tid,campo){var x=S.dom[tid]||(S.dom[tid]={});if(campo==='e'&&x.e)return;if(campo==='q'&&!(x.r&&x.e))return;if(campo!=='e'&&!x.e)return;x[campo]=new Date().toISOString()}
 function resumoDom(ts){var r=[0,0,0,0];ts.forEach(function(t){r[domTop(t[3])]++});return {sem:r[0],est:r[1],rev:r[2],dom:r[3],n:ts.length,visto:r[1]+r[2]+r[3]}}
 function pctDisc(d){var r=resumoDom(d.t);return r.visto?Math.round(r.dom/r.n*100):null}
-function registrarResp(tipo,i,ok){S.resp.push({t:new Date().toISOString(),tipo:tipo,i:i,ok:!!ok,topico:TOP_DEMO});if(S.resp.length>2000)S.resp=S.resp.slice(-2000);if(ok)domReg(TOP_DEMO,'q')}
-function registrarErro(tipo,i,pensou,certo,fonte,enunciado){var e={id:uuid(),t:new Date().toISOString(),tipo:tipo,topico:TOP_DEMO,enunciado:enunciado,pensou:pensou,certo:certo,fonte:fonte,caixa:null,truque:null,resolvido:false};S.erros.push(e);emit('erro_registrado',e);return e.id}
+function registrarResp(tipo,i,ok){S.resp.push({t:new Date().toISOString(),tipo:tipo,i:i,ok:!!ok,topico:missTid()});if(S.resp.length>2000)S.resp=S.resp.slice(-2000);if(ok&&missTid())domReg(missTid(),'q')}
+function registrarErro(tipo,i,pensou,certo,fonte,enunciado){var e={id:uuid(),t:new Date().toISOString(),tipo:tipo,topico:missTid(),enunciado:enunciado,pensou:pensou,certo:certo,fonte:fonte,caixa:null,truque:null,resolvido:false};S.erros.push(e);emit('erro_registrado',e);return e.id}
 function erroPorId(id){for(var i=0;i<S.erros.length;i++){if(S.erros[i].id===id)return S.erros[i]}return null}
 function addXp(n){S.xp+=n;toast('+'+n+' XP')}
 function nivel(){return Math.floor(S.xp/250)+1}
@@ -155,9 +134,6 @@ function shell(inner,focus){
  '<main class="main" id="main"><div id="bn" data-h="'+esc(bannerRede())+'">'+bannerRede()+'</div>'+inner+'</main><nav class="tabbar" aria-label="Principal">'+tab+'</nav></div>'}
 
 /* ---------- Páginas ---------- */
-function estudo(){
- var items=passos().map(function(s,i){var st=S.done||i<S.step?'ok':(i===S.step&&S.started?'':'mute');return '<div class="row"><div><b>'+(i+1)+'. '+s.t+'</b><div class="muted" style="font-size:13px">'+s.m+' min</div></div><span class="chip '+(st==='ok'?'ok':(st===''?'':'mute'))+'">'+(st==='ok'?'Feito':(st===''?'Em andamento':'Pendente'))+'</span></div>'}).join('');
- return '<div class="page"><header class="page-head"><div><p class="eyebrow">Hoje</p><h1 class="h1">Estudo do dia</h1></div></header><section class="card"><h2 class="h2" style="margin-bottom:6px">Gestão de projetos, PMBOK 5ª edição</h2><p class="muted">Você não escolhe a próxima etapa. Ao começar, o sistema leva de um passo ao seguinte e registra cada um.</p><div class="list" style="margin-top:12px">'+items+'</div><div style="margin-top:16px"><button class="btn primary big" id="start" type="button">'+ic('play')+(S.started&&!S.done?'Continuar de onde parou':'Começar')+'</button></div></section></div>'}
 
 function plano(){
  var dias=Math.ceil(S.hrs/S.day),fim=new Date(Date.now()+dias*864e5).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
@@ -198,7 +174,7 @@ function iaCarregar(){
   if(!j.ok){IA.carregou=false;return}
   iaAplicar(j);
   if(IA.est.configurado)return iaChamar({acao:'modelos'}).then(function(m){if(m.ok)iaAplicar(m);else{IA.msg=m.mensagem||'';IA.erro=true}});
- }).then(function(){if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao')render(true)});
+ }).then(function(){if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')render(true)});
 }
 function opcoesModelo(sel,salvo){
  var l=(IA.modelos||[]).slice();
@@ -237,33 +213,6 @@ function iaAgir(acao){
 }
 
 /* ---------- Sessão de estudo em passos ---------- */
-function mapa(){
- var rc=recAtivo()?' recall':'';
- function rv(id,html){return '<div class="rv'+(S.opened[id]?' open':'')+'" data-rv="'+id+'">'+html+'</div>'}
- function P(span,kind,label,body,id){return PN(span,kind,label,body,id)}
- var gb=[['Iniciação',1,5],['Planejamento',3,8],['Execução',5,11],['Monitoramento e Controle',2,11],['Encerramento',7,11]];
- var g='<div class="gantt">'+gb.map(function(x){return '<div class="gb'+(x[0].indexOf('Monit')===0?' mc':'')+'" style="grid-column:'+x[1]+'/'+x[2]+'">'+x[0]+'</div>'}).join('')+'</div><p class="pn-n">Monitoramento e Controle corre ao longo de quase todo o projeto, em paralelo aos outros grupos.</p>';
- var tri='<svg class="tri" viewBox="0 0 340 250" role="img" aria-label="Triângulo das restrições: escopo, prazo e custo, com qualidade no centro"><polygon class="tf tl" points="170,22 40,222 300,222"/><circle class="td" cx="170" cy="22" r="6"/><circle class="td" cx="40" cy="222" r="6"/><circle class="td" cx="300" cy="222" r="6"/><text x="170" y="12" text-anchor="middle">Escopo</text><text x="40" y="242" text-anchor="middle">Prazo</text><text x="300" y="242" text-anchor="middle">Custo</text><text x="170" y="170" text-anchor="middle" style="font-weight:700">Qualidade</text></svg>';
- var ar=AREAS.map(function(x,i){return '<button type="button" class="area" data-ar="'+i+'" aria-pressed="'+(S.area===i)+'">'+(i+1)+'. '+x[0]+(i===9?'<small>Nova na 5ª edição</small>':'')+'</button>'}).join('');
- var ck=['Citei os 5 grupos de memória','Nomeei as 10 áreas','Expliquei o caminho crítico com minhas palavras','Resolvi um cálculo de canais'];
- var ckh=ck.map(function(c,i){return '<button type="button" class="ck'+(S.chk&&S.chk[i]?' on':'')+'" data-ck="'+i+'" aria-pressed="'+!!(S.chk&&S.chk[i])+'"><i>'+ic('check')+'</i><span>'+c+'</span></button>'}).join('');
- var cover='<div class="cover"><div><p class="eyebrow" style="color:var(--accent)">Mapa 013 · Informática</p><h2 class="h1" style="font-size:clamp(28px,4.4vw,40px)">Gestão de projetos</h2><p class="muted">PMBOK 5ª edição · folha de revisão visual</p></div><div class="cstats"><div><b>5</b>grupos</div><div><b>10</b>áreas</div><div><b>47</b>processos</div></div></div>';
- return mapbar()+cover+
- '<div class="sheet'+rc+'">'+
- P(4,'conceito','Conceito-chave','<p>Projeto é um esforço <mark class="hl">temporário</mark> para criar um produto, serviço ou resultado <mark class="hl">único</mark>. Gerenciar um projeto é aplicar <mark class="hl">5 grupos de processos</mark> sobre <mark class="hl">10 áreas de conhecimento</mark>.</p><svg class="tfig" viewBox="0 0 320 84" role="img" aria-label="Projeto tem começo e fim definidos. Operação é contínua."><text x="0" y="18">Projeto</text><circle class="td" cx="78" cy="14" r="4"/><path class="tl2" d="M78 14H200"/><path class="tl2" d="M200 6V22"/><text class="sm" x="78" y="38">começo e fim definidos</text><text x="0" y="62">Operação</text><circle class="td" cx="78" cy="58" r="4"/><path class="tl2" d="M78 58H300" stroke-dasharray="2 5"/><path class="tl2" d="M294 52l8 6-8 6"/><text class="sm" x="78" y="80">contínua, sem fim definido</text></svg>','a')+
- P(2,'ideia','Ideia central','<p class="big-i">Equilibrar escopo, prazo e custo sem perder a qualidade.</p>','b')+
- P(2,'pilar','1 · Restrições',tri+'<p class="pn-n">Mudar uma restrição pressiona as outras. Riscos e recursos também entram.</p>','c')+
- P(2,'pilar','2 · Grupos de processos',g,'d')+
- P(2,'pilar','3 · Áreas de conhecimento','<div class="areas">'+ar+'</div><div class="detail" style="margin-top:8px">'+(S.area<0?'Toque em uma área para ver o que ela gerencia.':esc(AREAS[S.area][1]))+'</div>','e')+
- P(3,'como','Como cai na questão','<ul class="clean"><li>A banca troca o grupo de processos de um documento.</li><li>Inverte termos opostos, como maior e menor, antes e depois.</li><li>Pergunta qual área trata de um assunto (riscos, custos, partes interessadas).</li></ul>','f')+
- P(3,'exemplo','Exemplo curto','<p>Uma equipe de <b>10 pessoas</b> tem quantos canais de comunicação?</p><p class="calc" style="margin-top:8px">n(n-1)/2 = 10 x 9 / 2 = <b>45</b></p>','g')+
- P(2,'cuidado','Cuidado comum','<p>Não confunda <b>risco</b> (evento incerto, futuro) com <b>problema</b> (já aconteceu). Também não confunda <b>marco</b> (duração zero) com atividade.</p>','h')+
- P(2,'passo','Passo mental','<ol class="clean"><li>Quando acontece? Descubra o grupo.</li><li>O que gerencia? Descubra a área.</li><li>Lembre o documento típico.</li><li>Procure a troca na frase.</li></ol>','i')+
- P(2,'lembre','Lembre rápido','<ul class="clean mono"><li>Canais = n(n-1)/2</li><li>Caminho crítico = maior duração</li><li>5 x 10 = 47 processos</li><li>Ameaça: evitar, transferir, mitigar, aceitar</li></ul>','j')+
- '<section class="pn k-fixar" style="--sp:6"><header class="pn-h"><i></i>Para fixar</header><div class="pn-b ckl">'+ckh+'</div></section>'+
- '</div><p class="src">Conteúdo de demonstração escrito para este protótipo e ainda não conferido com os seus arquivos. No site real, cada caixa aponta para o trecho do arquivo e as ilustrações são geradas para o assunto.</p>'}
-
-
 var PIC={
  bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
  warn:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
@@ -281,71 +230,135 @@ function pic(n){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" 
 function rvH(id,html){return '<div class="rv'+(S.opened[id]?' open':'')+'" data-rv="'+id+'">'+html+'</div>'}
 function PN(span,kind,label,body,id,ico){return '<section class="pn k-'+kind+'" style="--sp:'+span+'"><header class="pn-h">'+pic(ico||KI[kind])+label+'</header><div class="pn-b">'+rvH(id,body)+'</div></section>'}
 function coverH(eb,title,sub,stats){return '<div class="cover"><div><p class="eyebrow" style="color:var(--accent)">'+eb+'</p><h2 class="h1" style="font-size:clamp(28px,4.4vw,40px)">'+title+'</h2><p class="muted">'+sub+'</p></div><div class="cstats">'+stats.map(function(x){return '<div><b>'+x[0]+'</b>'+x[1]+'</div>'}).join('')+'</div></div>'}
-function mapbar(){return '<div class="mapbar"><span class="chip warn">Conteúdo de exemplo</span>'+(recAtivo()?'<span class="chip">Você já estudou este tópico: tente lembrar antes de abrir cada caixa</span>':'')+'</div>'}
+function mapbar(){return recAtivo()?'<div class="mapbar"><span class="chip">Você já leu esta parte: tente lembrar antes de abrir cada caixa</span></div>':''}
 function fixar(prefix,items){return '<section class="pn k-fixar" style="--sp:6"><header class="pn-h">'+pic('shield')+'Para fixar</header><div class="pn-b ckl">'+items.map(function(c,i){var k=prefix+i,on=S.chk&&S.chk[k];return '<button type="button" class="ck'+(on?' on':'')+'" data-ck="'+k+'" aria-pressed="'+!!on+'"><i>'+ic('check')+'</i><span>'+c+'</span></button>'}).join('')+'</div></section>'}
-var SRC='<p class="src">Conteúdo de demonstração escrito para este protótipo e ainda não conferido com os seus arquivos. No site real, cada caixa aponta para o trecho do arquivo.</p>';
+/* ---------- Missão do dia, feita dos arquivos do próprio usuário ---------- */
+function fonteTxt(f){return f?(f.arquivo||'arquivo')+(f.pagina?', página '+f.pagina:''):''}
+function fonteLinha(f){return f?'<p class="src">Fonte: '+esc(fonteTxt(f))+'. “'+esc(f.citacao||'')+'”</p>':''}
+function fonteCurta(f){return f?fonteTxt(f)+': “'+(f.citacao||'')+'”':'Arquivo do tópico'}
+function missPronta(){var m=S.miss;return !!(m&&m.mapa&&m.vf&&m.vf.length&&m.sim&&m.sim.length)}
+function nVf(){return S.miss&&S.miss.vf?S.miss.vf.length:0}
+function nSim(){return S.miss&&S.miss.sim?S.miss.sim.length:0}
+function missTid(){return S.miss?S.miss.tid:null}
 
-function bitsRow(lab,oct,bin){return '<div class="bit-row"><span class="bit-l">'+lab+'</span>'+oct.map(function(o){return '<span class="oct">'+o+'</span>'}).join('')+'<span class="bitcells">'+bin.split('').map(function(d,i){return '<i class="'+(i<2?'n':'h')+'">'+d+'</i>'}).join('')+'</span></div>'}
-function mapSub(){
- var bits='<div class="figscroll"><div class="bits">'+bitsRow('Máscara',['255','255','255'],'11000000')+bitsRow('Endereço',['192','168','10'],'01001101')+bitsRow('Rede (AND)',['192','168','10'],'01000000')+'<div class="bit-leg"><span><i class="n"></i>bits de rede (26 ao todo)</span><span><i class="h"></i>6 bits de host</span></div></div></div><p class="pn-n">Onde a máscara tem 1, o resultado copia o endereço. Onde tem 0, o resultado zera.</p>';
- var range='<svg class="range" viewBox="0 0 340 100" role="img" aria-label="Faixa do último octeto de 0 a 255, com o bloco de 64 a 127 em destaque e o endereço 77 marcado"><rect class="rb" x="10" y="42" width="320" height="18" rx="3"/><rect class="rh" x="90" y="42" width="80" height="18"/><path class="rd" d="M10 38v26M90 38v26M170 38v26M250 38v26M330 38v26"/><line class="rm" x1="106" y1="30" x2="106" y2="68"/><text x="106" y="22" text-anchor="middle">.77 (o endereço)</text><text x="130" y="55" text-anchor="middle" class="in">62 hosts úteis</text><text x="86" y="84" text-anchor="end">rede .64</text><text x="174" y="84" text-anchor="start">broadcast .127</text><text x="10" y="96" class="sm">.0</text><text x="330" y="96" text-anchor="end" class="sm">.255</text></svg><p class="pn-n">Blocos de 64: 0 a 63, 64 a 127, 128 a 191 e 192 a 255. O .77 cai no segundo.</p>';
- return mapbar()+coverH('Mapa 031 · Informática · Redes','Endereçamento IP e sub-redes','Números primeiro, texto depois',[['/26','prefixo'],['64','bloco'],['62','hosts úteis']])+
- '<div class="sheet'+(recAtivo()?' recall':'')+'">'+
- PN(4,'conceito','Conceito-chave','<p>Um endereço IPv4 tem <mark class="hl">32 bits</mark>. A <mark class="hl">máscara</mark> diz quantos bits identificam a <mark class="hl">rede</mark> e quantos identificam o <mark class="hl">host</mark>. No prefixo /26, são 26 bits de rede e 6 bits de host.</p>','s1')+
- PN(2,'ideia','Ideia central','<p class="big-i">Rede = endereço AND máscara.</p>','s2')+
- PN(6,'pilar','Os bits do exemplo 192.168.10.77/26',bits,'s3','calc')+
- PN(3,'pilar','Onde o endereço cai',range,'s4','target')+
- PN(3,'exemplo','Exemplo curto','<p>O endereço <b>192.168.10.77/26</b> tem máscara 255.255.255.192.</p><p class="calc" style="margin-top:8px">Bloco = 256 - 192 = <b>64</b><br>77 fica entre 64 e 127<br>Rede <b>.64</b> · broadcast <b>.127</b><br>Hosts de <b>.65</b> a <b>.126</b></p>','s5')+
- PN(2,'cuidado','Cuidado comum','<p>O endereço de rede e o de broadcast <b>não são usados por hosts</b>. Por isso, hosts úteis = 2<sup>h</sup> - 2, e não 2<sup>h</sup>.</p>','s6')+
- PN(2,'passo','Passo mental','<ol class="clean"><li>Ache o octeto em que a máscara muda.</li><li>Bloco = 256 menos o valor da máscara.</li><li>Rede = maior múltiplo do bloco que não passa do endereço.</li><li>Broadcast = próxima rede menos 1.</li></ol>','s7')+
- PN(2,'lembre','Lembre rápido','<table class="mt"><tr><th>Prefixo</th><th>Máscara</th><th>Hosts</th></tr><tr><td>/24</td><td>.0</td><td>254</td></tr><tr><td>/25</td><td>.128</td><td>126</td></tr><tr><td>/26</td><td>.192</td><td>62</td></tr><tr><td>/27</td><td>.224</td><td>30</td></tr></table>','s8')+
- fixar('sub',['Calculei a rede de um endereço sem consultar','Expliquei por que subtrair 2 dos hosts','Escrevi a máscara de /25, /26 e /27 de memória'])+
- '</div>'+SRC}
+/* Janelas de leitura: o texto do tópico é cortado em partes de uns 10 mil caracteres, sempre na mesma ordem. */
+var JAN={},JANp={};
+function sigTopico(tid){return CONT.arquivosDe(tid).filter(function(a){return !a.sem_texto&&a.total_trechos>0&&a.status!=='extraindo'}).map(function(a){return a.id+':'+a.total_trechos}).join('|')}
+function janelasDe(tid){
+ var sig=sigTopico(tid);
+ if(JAN[tid]&&JAN[tid].sig===sig)return Promise.resolve(JAN[tid].val);
+ var arqs=CONT.arquivosDe(tid).filter(function(a){return !a.sem_texto&&a.total_trechos>0&&a.status!=='extraindo'});
+ return Promise.all(arqs.map(function(a){return CONT.trechosDe(a.id).then(function(l){return l.filter(function(x){return String(x.texto).trim()}).map(function(x){return {id:a.id+':'+x.n,arquivo:a.nome,pagina:x.pagina||null,texto:x.texto}})})})).then(function(ls){
+  var tudo=[].concat.apply([],ls),js=[],ini=0;
+  while(ini<tudo.length){var tot=0,k=ini;while(k<tudo.length&&k-ini<20){var n=tudo[k].texto.length;if(k>ini&&tot+n>10000)break;tot+=n;k++}js.push([ini,k]);ini=k}
+  var val={tudo:tudo,js:js};JAN[tid]={sig:sig,val:val};return val;
+ });
+}
+function topicosComTexto(){
+ var l=[];
+ CONT.discs().forEach(function(d){d.t.forEach(function(t){var tid=t[3];if(CONT.arquivosDe(tid).some(function(a){return !a.sem_texto&&a.total_trechos>0&&a.status!=='extraindo'}))l.push({tid:tid,nome:t[0],disc:d.n})})});
+ return l;
+}
+/* Planejador: o sistema decide o assunto de hoje. Cobertura: lê os tópicos em ordem, uma parte por dia. Quando tudo foi lido, consolidação: volta ao tópico mais fraco. */
+function alvo(){
+ var l=topicosComTexto();if(!l.length)return null;
+ for(var i=0;i<l.length;i++){var c=S.cob[l[i].tid];if(!c||!c.fim)return {tid:l[i].tid,nome:l[i].nome,disc:l[i].disc,fase:'cobertura',rodada:c?(c.rodada||0):0}}
+ var pior=l.slice().sort(function(a,b){var da=domTop(a.tid),db=domTop(b.tid);if(da!==db)return da-db;return String((S.cob[a.tid]||{}).ult||'').localeCompare(String((S.cob[b.tid]||{}).ult||''))})[0];
+ return {tid:pior.tid,nome:pior.nome,disc:pior.disc,fase:'consolidacao',rodada:((S.cob[pior.tid]||{}).rodada||0)+1,reinicia:true};
+}
+function planejar(){
+ var a=alvo();if(!a)return Promise.resolve(null);
+ return janelasDe(a.tid).then(function(J){
+  if(!J.js.length)return null;
+  var c=S.cob[a.tid];
+  if(a.reinicia||!c)c=S.cob[a.tid]={j:0,fim:false,rodada:a.rodada};
+  var j=Math.min(c.j||0,J.js.length-1);
+  return {tid:a.tid,tn:a.nome,dn:a.disc,fase:a.fase,rodada:c.rodada||0,j:j,n:J.js.length,mapa:null,vf:null,sim:null,cart:null,concluida:false};
+ });
+}
+function evitarLista(tid){
+ var l=SRS.todos().map(function(c){return c.frente}).concat(S.pend.map(function(p){return p.frente})).concat(S.vistos[tid]||[]);
+ return l.slice(-300);
+}
+function missRender(){if(route()==='inicio')render(true)}
+function preMissao(){if(missPronta()||S.done)return '';if(!navigator.onLine)return 'Sem rede. Preparar a missão precisa de internet, e só é preciso uma vez por parte.';if(!IA.est)return '';if(!iaPronta())return 'Cadastre o token e escolha os dois modelos em Ajustes para preparar a missão.';return ''}
+function prepararMissao(jaTentou){
+ if(UI.mbusy)return;
+ if(missPronta()){S.started=true;go('sessao');return}
+ if(!IA.est&&!jaTentou&&navigator.onLine&&tokenApp()){UI.mbusy=true;render(true);iaChamar({acao:'estado'}).then(function(j){if(j.ok)iaAplicar(j);UI.mbusy=false;prepararMissao(true)});return}
+ if(preMissao()){render(true);return}
+ UI.mbusy=true;UI.mmsg='Escolhendo o assunto de hoje e lendo o texto.';UI.mst={mapa:'',q:'',cart:''};render(true);
+ var p=S.miss?Promise.resolve(S.miss):planejar().then(function(m){if(m){S.miss=m;S.recall=m.rodada>0}return m});
+ p.then(function(m){
+  if(!m){UI.mbusy=false;UI.mmsg='Nenhum arquivo com texto para estudar. Envie um no Edital.';render(true);return}
+  return janelasDe(m.tid).then(function(J){
+   var jn=J.js[Math.min(m.j,J.js.length-1)],lista=J.tudo.slice(jn[0],jn[1]);
+   var base={disciplina:m.dn,topico:m.tn,trechos:lista,parte:{n:m.j+1,total:m.n}},ev=evitarLista(m.tid),tarefas=[];
+   UI.mmsg='Preparando o mapa, as questões e os cartões. Pode levar até um minuto.';
+   if(!m.mapa){UI.mst.mapa='Preparando';tarefas.push(iaChamar(Object.assign({acao:'mapa'},base),'/api/missao').then(function(j){
+    if(j.ok&&j.mapa){m.mapa=j.mapa;m.modelo_mapa=j.modelo;UI.mst.mapa='Pronto'}else{UI.mst.mapa='Falhou: '+(j.mensagem||'sem detalhe')}missRender()}))}else{UI.mst.mapa='Pronto'}
+   if(!(m.vf&&m.vf.length&&m.sim&&m.sim.length)){UI.mst.q='Preparando';tarefas.push(iaChamar(Object.assign({acao:'questoes',evitar:ev},base),'/api/missao').then(function(j){
+    if(j.ok&&j.vf&&j.sim){m.vf=j.vf;m.sim=j.sim;m.modelo_q=j.modelo;UI.mst.q='Pronto'}else{UI.mst.q='Falhou: '+(j.mensagem||'sem detalhe')}missRender()}))}else{UI.mst.q='Pronto'}
+   if(m.cart===null){UI.mst.cart='Preparando';tarefas.push(iaChamar({acao:'cartoes',disciplina:m.dn,topico:m.tn,trechos:lista,existentes:ev,quantidade:8},'/api/gerar').then(function(j){
+    if(j.ok&&j.cartoes){var agora=new Date().toISOString();j.cartoes.forEach(function(c){S.pend.push({id:uuid(),topico_id:m.tid,frente:c.frente,verso:c.verso,citacao:c.citacao,arquivo:c.arquivo,pagina:c.pagina,gerado_em:agora})});m.cart=true;UI.mst.cart=j.cartoes.length+(j.cartoes.length===1?' sugestão':' sugestões')}else{m.cart=false;UI.mst.cart='Sem sugestões hoje'}missRender()}))}else{UI.mst.cart='Pronto'}
+   render(true);
+   return Promise.all(tarefas);
+  });
+ }).then(function(){
+  UI.mbusy=false;
+  if(missPronta()){UI.mmsg='';S.started=true;go('sessao');render(false)}
+  else{UI.mmsg=UI.mmsg||'Faltou uma parte da missão. Toque para tentar de novo, só o que faltou é refeito.';missRender()}
+ }).catch(function(){UI.mbusy=false;UI.mmsg='Não foi possível preparar a missão agora.';missRender()});
+}
 
-function bpmn(){
- return '<div class="figscroll"><svg class="bp" viewBox="0 0 640 280" role="img" aria-label="Processo de pedido com duas raias, Cliente e Atendimento, um gateway exclusivo e dois finais"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>'+
- '<rect class="lane" x="10" y="20" width="620" height="90"/><rect class="lane" x="10" y="130" width="620" height="140"/><rect class="strip" x="10" y="20" width="26" height="90"/><rect class="strip" x="10" y="130" width="26" height="140"/>'+
- '<text transform="translate(28 65) rotate(-90)" text-anchor="middle">Cliente</text><text transform="translate(28 200) rotate(-90)" text-anchor="middle">Atendimento</text>'+
- '<circle class="ev" cx="80" cy="65" r="14"/><path class="ln" d="M94 65H110" marker-end="url(#ah)"/><rect class="tk" x="110" y="41" width="110" height="48" rx="8"/><text x="165" y="70" text-anchor="middle">Enviar pedido</text>'+
- '<circle class="msgc" cx="165" cy="89" r="4"/><path class="msg" d="M165 93V150" marker-end="url(#ah)"/><text class="sm" x="174" y="125">mensagem</text>'+
- '<rect class="tk" x="110" y="150" width="110" height="48" rx="8"/><text x="165" y="179" text-anchor="middle">Analisar pedido</text><path class="ln" d="M220 174H246" marker-end="url(#ah)"/>'+
- '<polygon class="gw" points="270,150 294,174 270,198 246,174"/><path class="ln" d="M262 166L278 182M278 166L262 182"/>'+
- '<path class="ln" d="M294 174H340" marker-end="url(#ah)"/><text class="sm" x="317" y="166" text-anchor="middle">sim</text><rect class="tk" x="340" y="150" width="110" height="48" rx="8"/><text x="395" y="179" text-anchor="middle">Emitir nota</text><path class="ln" d="M450 174H506" marker-end="url(#ah)"/><circle class="evend" cx="520" cy="174" r="14"/>'+
- '<path class="ln" d="M270 198V236H340" marker-end="url(#ah)"/><text class="sm" x="278" y="222">não</text><rect class="tk" x="340" y="212" width="110" height="48" rx="8"/><text x="395" y="241" text-anchor="middle">Notificar cliente</text><path class="ln" d="M450 236H506" marker-end="url(#ah)"/><circle class="evend" cx="520" cy="236" r="14"/>'+
- '</svg></div><p class="pn-n">Role para o lado no celular. Leia da esquerda para a direita, seguindo as setas.</p>'}
-function sym(svg,t,d){return '<div class="sym"><svg viewBox="0 0 44 32" aria-hidden="true">'+svg+'</svg><span><b>'+t+'</b>'+d+'</span></div>'}
-function mapBpmn(){
- var legend='<div class="syms">'+
- sym('<circle class="ev" cx="22" cy="16" r="10"/>','Evento de início','Círculo de linha fina. Começa o processo.')+
- sym('<circle class="evend" cx="22" cy="16" r="10"/>','Evento de fim','Círculo de linha grossa. Encerra um caminho.')+
- sym('<rect class="tk" x="6" y="5" width="32" height="22" rx="5"/>','Tarefa','Retângulo arredondado. Trabalho a executar.')+
- sym('<polygon class="gw" points="22,3 38,16 22,29 6,16"/><path class="ln" d="M17 11L27 21M27 11L17 21"/>','Gateway exclusivo (X)','Losango. Segue um único caminho.')+
- sym('<polygon class="gw" points="22,3 38,16 22,29 6,16"/><path class="ln" d="M22 9V23M15 16H29"/>','Gateway paralelo (+)','Losango. Segue todos os caminhos ao mesmo tempo.')+'</div>';
- var flows='<div class="syms">'+
- sym('<path class="ln" d="M4 16H36" marker-end="url(#ah)"/>','Fluxo de sequência','Linha contínua com seta. Ordem das atividades.')+
- sym('<circle class="msgc" cx="6" cy="16" r="3"/><path class="msg" d="M9 16H38"/>','Fluxo de mensagem','Linha tracejada. Comunicação entre participantes diferentes.')+'</div>';
- return mapbar()+coverH('Mapa 044 · Informática · Processos','Processos de negócio e BPMN','O desenho vem antes do texto',[['3','tipos de evento'],['3','gateways comuns'],['2','tipos de fluxo']])+
- '<div class="sheet'+(recAtivo()?' recall':'')+'">'+
- PN(4,'conceito','Conceito-chave','<p>BPMN é uma <mark class="hl">notação gráfica padrão</mark> para desenhar processos de negócio. O desenho mostra <mark class="hl">quem faz</mark>, <mark class="hl">o que faz</mark> e <mark class="hl">em que ordem</mark>, para que áreas técnicas e de negócio leiam o mesmo diagrama.</p>','b1')+
- PN(2,'ideia','Ideia central','<p class="big-i">Cada símbolo tem forma própria. Leia pela forma.</p>','b2')+
- PN(6,'pilar','Exemplo: processo de pedido',bpmn(),'b3','flow')+
- PN(3,'pilar','Símbolos principais',legend,'b4','layers')+
- PN(3,'pilar','Os dois tipos de fluxo',flows+'<p class="pn-n">Se a linha atravessa de uma raia para outra, e é tracejada, é mensagem.</p>','b5','flow')+
- PN(2,'cuidado','Cuidado comum','<p>Gateway <b>não é atividade</b>. Ele decide ou sincroniza o caminho, mas não executa trabalho.</p>','b6')+
- PN(2,'como','Como cai na questão','<ul class="clean"><li>Mostra um símbolo e pergunta o que representa.</li><li>Troca gateway exclusivo por paralelo.</li><li>Confunde fluxo de sequência com fluxo de mensagem.</li></ul>','b7')+
- PN(2,'passo','Passo mental','<ol class="clean"><li>Ache o evento de início.</li><li>Siga as setas contínuas.</li><li>Em cada losango, veja se é X ou +.</li><li>Termine no evento de fim.</li></ol>','b8')+
- fixar('bp',['Desenhei de memória um processo com um gateway X','Diferenciei fluxo de sequência e de mensagem','Nomeei os três tipos de evento'])+
- '</div>'+SRC}
+/* ---------- Mapa gerado: composição montada a partir dos tipos de caixa ---------- */
+function mk(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<mark class="hl">$1</mark>')}
+function spanCaixa(c){
+ if(c.tipo==='ideia')return 2;
+ if(c.tipo==='conceito')return 4;
+ if(c.tipo==='pilar')return (c.itens&&c.itens.length>5)?6:3;
+ if(c.tipo==='lembre')return (c.colunas&&c.colunas.length>2)?6:3;
+ return 3;
+}
+function corpoCaixa(c){
+ var b='';
+ if(c.tipo==='ideia')b='<p class="big-i">'+esc(c.frase)+'</p>';
+ else if(c.tipo==='pilar')b='<dl class="pil">'+(c.itens||[]).map(function(i){return '<dt>'+esc(i.termo)+'</dt><dd>'+esc(i.definicao)+'</dd>'}).join('')+'</dl>';
+ else if(c.tipo==='passo')b='<ol class="clean">'+(c.itens||[]).map(function(i){return '<li>'+esc(i)+'</li>'}).join('')+'</ol>';
+ else if(c.tipo==='lembre')b='<table class="mt"><tr>'+(c.colunas||[]).map(function(h){return '<th>'+esc(h)+'</th>'}).join('')+'</tr>'+(c.linhas||[]).map(function(r){return '<tr>'+r.map(function(x){return '<td>'+esc(x)+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
+ else b='<p>'+mk(c.texto)+'</p>';
+ return b+(c.fonte?'<p class="pn-n">Fonte: '+esc(fonteTxt(c.fonte))+'</p>':'');
+}
+function mapaHtml(m,meta){
+ var cx=(m.caixas||[]).filter(function(c){return c.tipo!=='fixar'}),fx=(m.caixas||[]).filter(function(c){return c.tipo==='fixar'})[0];
+ var linha=6,linhas=[[]];
+ cx.forEach(function(c,i){
+  var sp=spanCaixa(c);
+  if(sp>linha){var ult=linhas[linhas.length-1];if(ult.length)ult[ult.length-1].sp+=linha;linhas.push([]);linha=6}
+  linhas[linhas.length-1].push({c:c,i:i,sp:sp});linha-=sp;
+  if(linha===0){linhas.push([]);linha=6}
+ });
+ var ult=linhas[linhas.length-1];if(ult.length&&linha>0)ult[ult.length-1].sp+=linha;
+ var pn=linhas.map(function(l){return l.map(function(x){return PN(x.sp,x.c.tipo,esc(x.c.titulo||''),corpoCaixa(x.c),'m'+x.i)}).join('')}).join('');
+ var cover=coverH(esc(meta.dn)+' · parte '+(meta.j+1)+' de '+meta.n,esc(m.titulo||meta.tn),esc(meta.tn)+' · folha de revisão visual',(m.numeros||[]).map(function(x){return [esc(x.valor),esc(x.rotulo)]}));
+ return mapbar()+cover+'<div class="sheet'+(recAtivo()?' recall':'')+'">'+pn+(fx?fixar('f',(fx.itens||[]).map(esc)):'')+'</div><p class="src">Mapa gerado por IA a partir dos seus arquivos. Cada caixa traz a fonte, e a citação foi conferida contra o texto.</p>';
+}
+function mapaStep(){
+ if(!missPronta())return '<p class="muted">A missão de hoje ainda não foi preparada.</p>';
+ var m=S.miss;
+ return mapaHtml(m.mapa,{dn:m.dn,tn:m.tn,j:m.j,n:m.n});
+}
 
-var MAPAS={};MAPAS[TOP_DEMO]=mapa;MAPAS['66b9e1b5-f8b8-47ad-808b-78545f065be4']=mapBpmn;MAPAS['598b400e-212d-469f-b44d-73bc090722c0']=mapSub;
-/* O mapa de um tópico fica no próprio tópico (Edital). A composição (texto, cálculo, fluxo) é escolha interna de cada mapa, nunca uma categoria para o usuário navegar. */
+/* O mapa de cada parte concluída fica guardado no próprio tópico, no Edital. */
 function mapaCard(){
- var t=S.topSel&&CONT.topico(S.topSel);if(!t||!MAPAS[t.id])return '';
- return '<section class="card" id="mapa-top"><div class="card-h"><div><p class="eyebrow">Mapa do tópico</p><h2 class="h2">'+esc(t.nome)+'</h2></div><a class="btn" href="#mapa">Abrir o mapa</a></div><p class="src">Folha de revisão visual deste tópico. Conteúdo de exemplo até a geração por IA.</p></section>'}
+ var t=S.topSel&&CONT.topico(S.topSel),mp=t&&S.mapas[t.id];if(!mp)return '';
+ var ks=Object.keys(mp).map(Number).sort(function(a,b){return a-b});if(!ks.length)return '';
+ return '<section class="card" id="mapa-top"><div class="card-h"><div><p class="eyebrow">Mapas deste tópico</p><h2 class="h2">'+esc(t.nome)+'</h2></div></div><div class="list">'+ks.map(function(k){var e=mp[k];return '<div class="row"><div><b>Parte '+(k+1)+(e.n?' de '+e.n:'')+': '+esc((e.mapa&&e.mapa.titulo)||t.nome)+'</b><div class="muted" style="font-size:13px">'+dataBr(e.em)+'</div></div><button class="btn" type="button" data-mapa="'+k+'">Abrir o mapa</button></div>'}).join('')+'</div></section>'}
 function mapaTopico(){
- var t=S.topSel&&CONT.topico(S.topSel),f=t&&MAPAS[t.id],d=t&&CONT.disciplina(t.disciplina_id);
- if(!f)return '<div class="page"><header class="page-head"><div><p class="eyebrow">Mapa do tópico</p><h1 class="h1">Sem mapa para este tópico</h1></div><a class="btn" href="#disciplinas">Voltar ao edital</a></header><p class="muted">Escolha um tópico no Mapa do edital. Quando ele tiver mapa, o botão aparece ali.</p></div>';
- return '<div class="page"><header class="page-head"><div><p class="eyebrow">'+esc(d?d.nome:'')+'</p><h1 class="h1">Mapa do tópico</h1></div><a class="btn" href="#disciplinas">Voltar ao edital</a></header>'+f()+'</div>'}
+ var t=S.topSel&&CONT.topico(S.topSel),e=t&&S.mapas[t.id]&&S.mapas[t.id][S.mapaVer];
+ if(!e)return '<div class="page"><header class="page-head"><div><p class="eyebrow">Mapa do tópico</p><h1 class="h1">Sem mapa para mostrar</h1></div><a class="btn" href="#disciplinas">Voltar ao edital</a></header><p class="muted">Escolha um tópico no Mapa do edital. O mapa de cada parte aparece ali depois que você conclui a missão dela.</p></div>';
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">'+esc(e.dn||'')+'</p><h1 class="h1">Mapa do tópico</h1></div><a class="btn" href="#disciplinas">Voltar ao edital</a></header>'+mapaHtml(e.mapa,{dn:e.dn,tn:e.tn,j:e.j,n:e.n})+'</div>'}
+function rotuloTop(tid,d){var c=S.cob[tid];if(d===0&&c&&c.j>0&&!c.fim)return 'Em estudo, '+c.j+(c.j===1?' parte lida':' partes lidas');return ['Sem registro','Estudado','Revisado','Dominado'][d]}
 
 function micBox(id,ph,val){return '<div class="mic-row"><textarea id="'+id+'" class="input" aria-label="'+esc(ph)+'" placeholder="'+esc(ph)+'">'+esc(val||'')+'</textarea><div><button type="button" class="mic" data-mic="'+id+'" aria-label="Gravar áudio">'+ic('mic')+'</button><div class="mst" id="mst-'+id+'">Voz</div></div></div>'}
 function classificador(id){
@@ -354,9 +367,10 @@ function classificador(id){
  var tr=e.caixa==='banca'?'<p class="src" style="margin-top:10px">Qual foi o truque?</p><div class="tabs">'+TRUQUES.map(function(t){return '<button type="button" class="sw sm" data-tq="'+id+':'+t[0]+'" aria-pressed="'+(e.truque===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>':'';
  return '<div class="clf"><p class="eyebrow">Por que errou? (opcional)</p><div class="tabs">'+cx+'</div>'+tr+'</div>'}
 function vfStep(){
- var i=S.vf.i,q=VF[i],r=S.vf.res[i];
- var fb=r===undefined?'':'<div class="fb '+(r?'ok':'bad')+'"><b>'+(r?'Você acertou':'Você errou')+'</b><p>'+esc(q.c)+'</p></div>';
- return '<p class="eyebrow">Afirmação '+(i+1)+' de '+VF.length+'</p><div class="stmt">'+esc(q.t)+'</div>'+
+ var i=S.vf.i,q=S.miss.vf[i],r=S.vf.res[i];
+ var tq=(r!==undefined&&!q.gabarito&&q.truque)?'<p class="src">Truque da banca: '+esc(rotuloDe(TRUQUES,q.truque))+'.</p>':'';
+ var fb=r===undefined?'':'<div class="fb '+(r?'ok':'bad')+'"><b>'+(r?'Você acertou':'Você errou')+'</b><p>'+esc(q.comentario)+'</p>'+tq+fonteLinha(q.fonte)+'</div>';
+ return '<p class="eyebrow">Afirmação '+(i+1)+' de '+nVf()+'</p><div class="stmt">'+esc(q.afirmacao)+'</div>'+
  (r===undefined?'<div class="vf-row"><button class="btn" data-v="1" type="button">Verdadeiro</button><button class="btn" data-v="0" type="button">Falso</button></div>':fb+(r===false?classificador(S.vf.err&&S.vf.err[i]):''))+
  '<div class="field" style="margin-top:6px"><label>Explique por quê (opcional)</label>'+micBox('why','Fale ou escreva em uma frase',S.why)+'</div><p class="src">Simulação: no site real o áudio é transcrito e o texto aparece para você corrigir antes de enviar.</p>'}
 function filaCartoes(){
@@ -364,7 +378,18 @@ function filaCartoes(){
  return S.cd.fila;
 }
 function cardAtual(){var f=filaCartoes();return S.cd.i<f.length?SRS.get(f[S.cd.i]):null}
+function pendHoje(){var t=missTid();return t?S.pend.filter(function(p){return p.topico_id===t}):[]}
+function pendLista(pend){
+ return pend.map(function(p){
+  return '<article class="card pend" data-pid="'+p.id+'"><div class="card-h"><p class="eyebrow">Sugestão da IA</p><span class="chip teal">'+esc(p.arquivo||'arquivo')+(p.pagina?', página '+p.pagina:'')+'</span></div>'+
+  '<div class="field"><label for="pf-'+p.id+'">Frente</label><textarea id="pf-'+p.id+'" class="input" data-pf="'+p.id+'" rows="2">'+esc(p.frente)+'</textarea></div>'+
+  '<div class="field"><label for="pv-'+p.id+'">Verso</label><textarea id="pv-'+p.id+'" class="input" data-pv="'+p.id+'" rows="3">'+esc(p.verso)+'</textarea></div>'+
+  '<p class="src cit">Trecho do arquivo que sustenta o verso: “'+esc(p.citacao)+'”</p>'+
+  '<div class="reg-a"><button class="btn primary" type="button" data-ap="'+p.id+'">Aprovar</button><button class="btn ghost" type="button" data-ds="'+p.id+'">Descartar</button></div></article>'}).join('');
+}
 function cardStep(){
+ var ph=pendHoje();
+ if(ph.length&&!S.cd.aprovOk)return '<p class="eyebrow">Cartões de hoje</p><div class="stmt">'+ph.length+(ph.length===1?' sugestão':' sugestões')+' da IA para o trecho de hoje</div><p class="muted">Edite, aprove ou descarte. Só o que você aprovar entra na revisão, e cada cartão traz a fonte. As revisões que já venceram vêm logo depois.</p><div class="reg-a" style="margin:10px 0"><button class="btn" type="button" id="ap-todos" data-topico="'+missTid()+'">Aprovar todas</button></div><div class="pends">'+pendLista(ph)+'</div>';
  var f=filaCartoes(),c=cardAtual();
  if(!c)return '<p class="eyebrow">Cartões</p><div class="stmt">Nenhum cartão vencido hoje.</div><p class="muted">Quando houver revisões marcadas para hoje, elas aparecem aqui.</p>';
  var i=S.cd.i,novo=c.fsrs.reps===0;
@@ -373,29 +398,27 @@ function cardStep(){
  return '<p class="eyebrow">Cartão '+(i+1)+' de '+f.length+' · '+(novo?'novo':'revisão')+'</p><button type="button" class="flip" id="flip" aria-label="Virar o cartão">'+(S.cd.flip?'<div><span class="lbl">Resposta</span><div class="a">'+esc(c.verso)+'</div></div>':'<div><span class="lbl">Pergunta</span><div class="q">'+esc(c.frente)+'</div><p class="muted" style="margin-top:14px;font-size:14px">Tente responder em voz alta e toque para conferir</p></div>')+'</button>'+
  (S.cd.flip?(c.fonte?'<p class="src">Fonte: '+esc(c.fonte.arquivo||'arquivo')+(c.fonte.pagina?', página '+c.fonte.pagina:'')+'. “'+esc(c.fonte.citacao||'')+'”</p>':'')+'<div class="rate rate4">'+btns+'</div><p class="src">O intervalo vem da repetição espaçada (FSRS): quanto mais fácil, mais tarde o cartão volta.</p>':'')}
 function simStep(){
- var i=S.sim.i,q=SIM[i],p=S.sim.pick[i],d=p!==undefined;
- var opts=q.o.map(function(o,k){var cl=d?(k===q.r?' right':(k===p?' wrong':'')):'';return '<button type="button" class="opt'+cl+'" data-o="'+k+'"'+(d?' disabled':'')+'><b>'+'ABCDE'[k]+'</b><span>'+esc(o)+(d?'<small>'+esc(q.why[k])+'</small>':'')+'</span></button>'}).join('');
- return '<p class="eyebrow">Questão '+(i+1)+' de '+SIM.length+'</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(q.t)+'</div><div style="display:flex;flex-direction:column;gap:8px">'+opts+'</div>'+
- (q.calc?'<button type="button" class="btn ghost" id="calc" style="align-self:flex-start">'+(S.sim.calc?'Ocultar o cálculo':'Ver o cálculo')+'</button>'+(S.sim.calc?'<div class="calc">'+esc(q.calc)+'</div>':''):'')+
- (d&&p!==q.r?classificador(S.sim.err&&S.sim.err[i]):'')+(d?'<p class="src">Nenhuma questão repete as perguntas dos passos anteriores. O erro vai para o Caderno de erros.</p>':'')}
+ var i=S.sim.i,q=S.miss.sim[i],p=S.sim.pick[i],d=p!==undefined;
+ var opts=q.alternativas.map(function(o,k){var cl=d?(k===q.correta?' right':(k===p?' wrong':'')):'';return '<button type="button" class="opt'+cl+'" data-o="'+k+'"'+(d?' disabled':'')+'><b>'+'ABCDE'[k]+'</b><span>'+esc(o)+(d?'<small>'+esc(q.porques[k])+'</small>':'')+'</span></button>'}).join('');
+ return '<p class="eyebrow">Questão '+(i+1)+' de '+nSim()+'</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(q.enunciado)+'</div><div style="display:flex;flex-direction:column;gap:8px">'+opts+'</div>'+
+ (d?fonteLinha(q.fonte):'')+(d&&p!==q.correta?classificador(S.sim.err&&S.sim.err[i]):'')+(d?'<p class="src">As questões não repetem as perguntas dos passos anteriores. O erro vai para o Caderno de erros.</p>':'')}
 function discStep(){
- return '<p class="eyebrow">Discursiva técnica, exemplo</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(TEMA)+'</div><div class="field"><label>Plano de ideias, de memória</label>'+micBox('plan','3 a 5 tópicos que a resposta deve cobrir',S.plan)+'</div><div class="field"><label for="essay">Texto</label><textarea id="essay" class="input" style="min-height:220px" placeholder="Escreva aqui. Sem microfone nesta caixa, como na prova."></textarea><span class="mst" id="wc">0 palavras</span></div><p class="src">Você pode pular a escrita hoje. O plano de ideias já conta como treino de recuperação.</p><div class="reg-a"><a class="btn" href="#redacao">Praticar com proposta completa</a></div>'}
-function fimStep(){
- var ok=S.vf.res.filter(Boolean).length,sk=SIM.filter(function(q,i){return S.sim.pick[i]===q.r}).length;
- return '<div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:10px"><div class="mnum" style="width:64px;height:64px">'+ic('check')+'</div><h2 class="h1">Estudo de hoje concluído</h2><p class="muted">As afirmações e questões erradas entram na fila de revisão.</p></div><div class="summary"><div class="card kpi"><span class="kpi-n">'+ok+'/'+VF.length+'</span><span class="kpi-l">V ou F certas</span></div><div class="card kpi"><span class="kpi-n">'+S.cd.rated+'</span><span class="kpi-l">Cartões revistos</span></div><div class="card kpi"><span class="kpi-n">'+sk+'/'+SIM.length+'</span><span class="kpi-l">Simulado</span></div><div class="card kpi"><span class="kpi-n">+'+Math.max(20,ok*10+sk*15+S.cd.rated*5)+'</span><span class="kpi-l">XP do dia</span></div></div><p class="muted">Próxima revisão deste assunto: amanhã.</p>'}
+ var m=S.miss;
+ return '<p class="eyebrow">Discursiva técnica</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(m?m.tn:'')+'</div><p class="muted">Escreva uma resposta técnica sobre o tópico de hoje, sem microfone, como na prova. A questão sai dos seus arquivos e a correção dá nota por critério. Concluir a missão não exige enviar o texto hoje.</p><div class="reg-a"><button class="btn primary" type="button" id="disc-hoje">Fazer a discursiva técnica de hoje</button></div>'}
 
 function sessao(){
  var s=S.step,fim=s>=passos().length;
  var seg='<div class="seg">'+passos().map(function(_,i){return '<i class="'+(i<s?'d':(i===s?'c':''))+'"></i>'}).join('')+'</div>';
- var body=fim?fimOps():({mapa:mapa,vf:vfStep,cards:cardStep,sim:simStep,disc:discStep})[passoK()]();
+ var body=fim?fimOps():({mapa:mapaStep,vf:vfStep,cards:cardStep,sim:simStep,disc:discStep})[passoK()]();
  var k=passoK(),ult=s===passos().length-1,lab='Continuar',dis=false,hint='';
  var pr=passos()[s+1],PARA={vf:'o pré-teste',cards:'os cartões',sim:'o simulado',disc:'a discursiva'};
  var fimLab=ult?'Concluir a missão':'Continuar para '+(pr?PARA[pr.k]:'');
  if(fim){lab='Voltar ao início'}
  else if(k==='mapa'){lab=fimLab}
- else if(k==='vf'){var r=S.vf.res[S.vf.i];dis=r===undefined;lab=dis?'Responda para continuar':(S.vf.i<VF.length-1?'Próxima afirmação':fimLab);hint='Afirmação '+(S.vf.i+1)+' de '+VF.length}
+ else if(k==='vf'){var r=S.vf.res[S.vf.i];dis=r===undefined;lab=dis?'Responda para continuar':(S.vf.i<nVf()-1?'Próxima afirmação':fimLab);hint='Afirmação '+(S.vf.i+1)+' de '+nVf()}
+ else if(k==='cards'&&pendHoje().length&&!S.cd.aprovOk){dis=false;lab='Continuar para a revisão';hint=pendHoje().length+(pendHoje().length===1?' sugestão':' sugestões')+' para decidir'}
  else if(k==='cards'){var fl=filaCartoes();if(!fl.length){dis=false;lab=fimLab;hint='Sem cartões hoje'}else{dis=true;lab=S.cd.flip?'Avalie o cartão':'Toque no cartão';hint='Cartão '+(S.cd.i+1)+' de '+fl.length}}
- else if(k==='sim'){var p=S.sim.pick[S.sim.i];dis=p===undefined;lab=dis?'Escolha uma alternativa':(S.sim.i<SIM.length-1?'Próxima questão':fimLab);hint='Questão '+(S.sim.i+1)+' de '+SIM.length}
+ else if(k==='sim'){var p=S.sim.pick[S.sim.i];dis=p===undefined;lab=dis?'Escolha uma alternativa':(S.sim.i<nSim()-1?'Próxima questão':fimLab);hint='Questão '+(S.sim.i+1)+' de '+nSim()}
  else if(k==='disc'){lab='Concluir a missão';hint='Última fase'}
  var top='<header class="study-top"><div class="study-top-in"><div class="study-row"><button class="x" id="exit" type="button" aria-label="Sair, progresso salvo">'+ic('x')+'</button>'+seg+'</div><div class="study-t"><span>'+(fim?'Resumo':'Fase '+(s+1)+' de '+passos().length+': '+passos()[s].t)+'</span><span>Ponto de controle salvo</span></div></div></header>';
  var foot='<footer class="study-foot"><div class="study-foot-in"><span class="muted" style="font-size:13px">'+hint+'</span><button class="btn primary big" id="next" type="button"'+(dis?' disabled':'')+'>'+lab+'</button></div></footer>';
@@ -407,17 +430,26 @@ function patente(){var i=0;for(var k=0;k<RANKS.length;k++){if(S.xp>=RANKS[k][1])
 function briefing(){
  var rv=SRS.revisoesVencidas(),dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),pt=patente();
  var P=passos(),inprog=S.started&&!S.done;
+ var m=S.miss,al=m?null:alvo();
+ if(al){var jk=al.tid+sigTopico(al.tid);if(!JANp[jk]){JANp[jk]=1;janelasDe(al.tid).then(function(){missRender()})}}
+ var tn=m?m.tn:(al?al.nome:''),dn=m?m.dn:(al?al.disc:''),fase=m?m.fase:(al?al.fase:'cobertura');
+ var jn=m?m.j:((al&&S.cob[al.tid]&&!al.reinicia)?S.cob[al.tid].j:0),nn=m?m.n:((al&&JAN[al.tid])?JAN[al.tid].val.js.length:null);
  var fases=P.map(function(x,i){var st=(S.done||i<S.step)?'ok':((inprog&&i===S.step)||(!S.started&&i===0)?'now':'next');return '<li class="fase '+st+'"><i>'+(st==='ok'?ic('check'):(i+1))+'</i><span><b>'+x.t+'</b><small>'+x.m+' min</small></span><em>'+(st==='ok'?'Concluída':(st==='now'?(inprog?'Você parou aqui':'Primeira fase'):'Bloqueada'))+'</em></li>'}).join('');
- var btn=S.done?'Rever o resumo':(inprog&&S.step>0?'Continuar: fase '+(S.step+1)+' de '+P.length:'Iniciar missão');
+ var btn=S.done?'Rever o resumo':(inprog&&S.step>0?'Continuar: fase '+(S.step+1)+' de '+P.length:(missPronta()?'Iniciar missão':'Preparar e iniciar a missão'));
  var ds=CONT.discs(),todos=[];ds.forEach(function(d){todos=todos.concat(d.t)});
  var rt=resumoDom(todos),conq=rt.visto?Math.round(rt.dom/rt.n*100):null;
  var rings=ds.map(function(x,i){var pc=pctDisc(x);return '<div class="rg d'+(i%6)+'">'+ring(pc,84,8,x.n)+'<span>'+esc(x.n)+'<small>'+x.q+'</small></span></div>'}).join('');
  var mes=hoje().slice(0,7),nd=S.dias.filter(function(x){return x.slice(0,7)===mes}).length;
  var lim=Date.now()-7*864e5,rw=S.resp.filter(function(x){return Date.parse(x.t)>=lim}),ac=rw.length?Math.round(rw.filter(function(x){return x.ok}).length/rw.length*100):null;
- var miolo='<ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button">'+ic(S.done?'check':'play')+btn+'</button>';
+ var stt=UI.mst||{},mm=UI.mmsg||preMissao();
+ var prep=mm?'<p class="src" id="m-msg" role="status">'+esc(mm)+'</p>':'';
+ if(UI.mst&&!missPronta())prep+='<ul class="clean mst-l"><li>Mapa: '+esc(stt.mapa||'-')+'</li><li>Questões: '+esc(stt.q||'-')+'</li><li>Cartões: '+esc(stt.cart||'-')+'</li></ul>';
+ var miolo='<div><ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button"'+(UI.mbusy?' disabled':'')+'>'+ic(S.done?'check':'play')+(UI.mbusy?'Preparando...':btn)+'</button>'+prep+'</div>';
+ var cab=(!m&&!al)?'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Sem conteúdo</p><h2 class="brief-t">Nada para estudar ainda</h2><p class="brief-o">A missão do dia sai do texto dos seus arquivos. Envie um PDF, TXT ou MD em um tópico do Edital, ou carregue o conteúdo preparado.</p><div class="reg-a" style="margin-top:14px"><a class="btn primary" href="#disciplinas">Abrir o Edital</a></div></div>':'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">'+esc(dn)+'</p><h2 class="brief-t">'+esc(tn)+'</h2><p class="brief-o"><b>Hoje:</b> parte '+(jn+1)+(nn?' de '+nn:'')+' deste tópico, lida direto dos seus arquivos. O mapa, as questões e os cartões saem desse trecho, e cada um traz a fonte.</p><div class="brief-m"><span>'+ic('hour')+minutos()+' min</span><span>'+P.length+' fases</span></div></div>';
+ if(!m&&!al)miolo='';
  return '<div class="page">'+
- '<header class="page-head"><div><p class="eyebrow">'+dt+' · fase de cobertura</p><h1 class="h1">Missão de hoje</h1></div><span class="chip rank">'+pt.n+' · '+S.xp+' XP</span></header>'+
- '<section class="card brief"><div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Informática</p><h2 class="brief-t">Gestão de projetos</h2><p class="brief-o"><b>Objetivo:</b> fixar os 5 grupos de processos, as 10 áreas e os documentos que mais caem no PMBOK.</p><div class="brief-m"><span>'+ic('hour')+minutos()+' min</span><span>'+P.length+(P.length===1?' fase':' fases')+'</span><span class="chip warn">Conteúdo de exemplo</span></div></div>'+miolo+'</section>'+
+ '<header class="page-head"><div><p class="eyebrow">'+dt+' · fase de '+(fase==='consolidacao'?'consolidação':'cobertura')+'</p><h1 class="h1">Missão de hoje</h1></div><span class="chip rank">'+pt.n+' · '+S.xp+' XP</span></header>'+
+ '<section class="card brief">'+cab+miolo+'</section>'+
  '<section class="grid cols-2"><div class="card"><div class="card-h"><h2 class="h2">Patente</h2></div><p><b>'+pt.n+'</b>'+(pt.next?' · faltam <b class="num">'+pt.falta+' XP</b> para '+pt.next:'')+'</p><div class="bar" style="margin-top:10px"><i style="width:'+pt.pct+'%"></i></div><p class="src" style="margin-top:10px">XP vem das suas respostas. A patente nunca desce.</p></div>'+
  '<div class="card"><div class="card-h"><h2 class="h2">Edital dominado</h2></div><div style="display:flex;gap:18px;align-items:center">'+ring(conq,112,11,'Edital dominado')+'<p style="font-size:14px">'+(rt.visto?'<b>'+rt.dom+'</b> de '+rt.n+' tópicos dominados. Revisados: <b>'+rt.rev+'</b>. Só estudados: <b>'+rt.est+'</b>.':'Nenhum tópico com registro ainda. O painel mostra um traço até você concluir uma missão.')+'</p></div></div></section>'+
  '<section class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">'+(nd||'-')+'</span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">'+(ac===null?'-':ac+'%')+'</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">'+(rw.length?rw.length+(rw.length===1?' resposta':' respostas'):'sem respostas ainda')+'</span></div><div class="card kpi"><span class="kpi-n">'+rv.length+'</span><span class="kpi-l">Revisões vencidas</span><span class="kpi-d"'+(rv.length?' style="color:var(--warn)"':'')+'>'+(rv.length?'cerca de '+Math.max(1,Math.round(rv.length*0.6))+' min':'nenhuma para hoje')+'</span></div></section>'+
@@ -508,12 +540,7 @@ function gerCard(t){
  var tem=CONT.arquivosDe(t.id).some(function(a){return !a.sem_texto&&a.total_trechos>0&&a.status!=='extraindo'});
  var dica=!navigator.onLine?'Sem rede. Gerar cartões precisa de internet.':(!pronto?'Cadastre o token e escolha os dois modelos em Ajustes.':(!tem?'Envie um arquivo com texto neste tópico.':''));
  var msg=UI.gmsg[t.id]||dica;
- var lista=pend.map(function(p){
-  return '<article class="card pend" data-pid="'+p.id+'"><div class="card-h"><p class="eyebrow">Sugestão da IA</p><span class="chip teal">'+esc(p.arquivo||'arquivo')+(p.pagina?', página '+p.pagina:'')+'</span></div>'+
-  '<div class="field"><label for="pf-'+p.id+'">Frente</label><textarea id="pf-'+p.id+'" class="input" data-pf="'+p.id+'" rows="2">'+esc(p.frente)+'</textarea></div>'+
-  '<div class="field"><label for="pv-'+p.id+'">Verso</label><textarea id="pv-'+p.id+'" class="input" data-pv="'+p.id+'" rows="3">'+esc(p.verso)+'</textarea></div>'+
-  '<p class="src cit">Trecho do arquivo que sustenta o verso: “'+esc(p.citacao)+'”</p>'+
-  '<div class="reg-a"><button class="btn primary" type="button" data-ap="'+p.id+'">Aprovar</button><button class="btn ghost" type="button" data-ds="'+p.id+'">Descartar</button></div></article>'}).join('');
+ var lista=pendLista(pend);
  return '<section class="card" id="gerar"><div class="card-h"><div><p class="eyebrow">Inteligência artificial</p><h2 class="h2">Cartões a partir dos seus arquivos</h2></div><button class="btn primary" type="button" id="ger-cartoes" data-topico="'+t.id+'"'+((!pronto||!tem||busy||!navigator.onLine)?' disabled':'')+'>'+(busy?'Gerando...':'Gerar cartões')+'</button></div>'+
   '<p class="src" id="ger-msg" role="status">'+esc(msg)+'</p><p class="src">A IA só vê trechos dos seus arquivos e cada cartão traz a citação do texto. Cartão cuja citação não aparece no arquivo é descartado. Nada entra no estudo sem a sua aprovação.</p>'+
   (pend.length?'<div class="reg-a" style="margin-top:10px"><button class="btn" type="button" id="ap-todos" data-topico="'+t.id+'">Aprovar todas ('+pend.length+')</button></div><div class="pends">'+lista+'</div>':'')+'</section>'}
@@ -686,12 +713,12 @@ function edital(){
  var regs=CONT.discs().map(function(x,ri){
   var rs=CONT.resumoDisc(x.id),nc=SRS.todos().filter(function(c){return c.disciplina===x.n}).length;
   var nodes=x.t.map(function(t){var ds_=domTop(t[3]),st=['off','est','rev','on'][ds_],nf=CONT.arquivosDe(t[3]).length,sel=S.topSel===t[3];
-   return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+['Sem registro','Estudado','Revisado','Dominado'][ds_]+(nf?' · '+nf+(nf===1?' arquivo':' arquivos'):'')+'</span></div></button>'}).join('');
+   return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+rotuloTop(t[3],ds_)+(nf?' · '+nf+(nf===1?' arquivo':' arquivos'):'')+'</span></div></button>'}).join('');
   return '<section class="card region d'+(ri%6)+'"><div class="reg-h">'+ring(pctDisc(x),68,7,x.n)+'<div class="grow"><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+x.q+' na prova · '+x.t.length+(x.t.length===1?' tópico':' tópicos')+'</span></div></div><div class="nodes">'+nodes+(x.t.length?'':'<p class="muted" style="grid-column:1/-1">Nenhum tópico ainda.</p>')+'</div><div class="reg-a"><button class="btn" type="button" data-novo-top="'+x.id+'">'+ic('plus')+'Novo tópico</button><button class="btn ghost" type="button" data-rem-disc="'+x.id+'">Remover disciplina</button></div><p class="src">Conteúdo enviado: '+rs.arquivos+(rs.arquivos===1?' arquivo':' arquivos')+', '+rs.trechos+(rs.trechos===1?' trecho de texto':' trechos de texto')+', '+nc+(nc===1?' cartão':' cartões')+'. Nenhuma pergunta aparece em dois modos.</p></section>'}).join('');
- return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende pelo que você registra. Azul: estudado. Violeta: revisado, com um cartão lembrado depois de aprendido. Verde: dominado, com questão acertada depois de revisar. Apagado: sem registro. Toque em um tópico para enviar e ver os arquivos.</p>'+
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende pelo que você registra. Azul: estudado, com todas as partes do tópico lidas nas missões. Violeta: revisado, com um cartão lembrado depois de aprendido. Verde: dominado, com questão acertada depois de revisar. Apagado: sem registro. Toque em um tópico para enviar e ver os arquivos.</p>'+
  prepGlobal()+(regs||'<section class="card"><p class="muted">Nenhuma disciplina cadastrada. Toque em Nova disciplina.</p></section>')+painelTopico()+mapaCard()+'</div>'}
 
-var UI={modal:null,erro:'',msg:{},gmsg:{},gbusy:'',prepMsg:'',prepBusy:false};
+var UI={mbusy:false,mmsg:'',mst:null,modal:null,erro:'',msg:{},gmsg:{},gbusy:'',prepMsg:'',prepBusy:false};
 function painelTopico(){
  var t=S.topSel&&CONT.topico(S.topSel);
  if(!t)return '<section class="card" id="painel"><h2 class="h2" style="margin-bottom:6px">Arquivos do tópico</h2><p class="muted">Escolha um tópico acima para enviar PDF, TXT ou MD e ver o que já foi enviado.</p></section>';
@@ -716,12 +743,12 @@ function dialogo(){
  return '<dialog id="dlg" class="dlg" aria-labelledby="dlg-t"><form method="dialog" id="dlg-f"><h2 class="h2" id="dlg-t">'+esc(tit)+'</h2>'+corpo+err+'<div class="dlg-a"><button class="btn" type="button" id="dlg-c">Cancelar</button><button class="btn primary" type="submit">'+ok+'</button></div></form></dialog>'}
 
 function fimOps(){
- var ok=S.vf.res.filter(Boolean).length,sk=SIM.filter(function(q,i){return S.sim.pick[i]===q.r}).length;
+ var ok=S.vf.res.filter(Boolean).length,sk=(S.miss&&S.miss.sim?S.miss.sim:[]).filter(function(q,i){return S.sim.pick[i]===q.correta}).length;
  var d=new Date(),sel=d.getDate()+' '+['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'][d.getMonth()]+' '+d.getFullYear();
  var kp=[];
- if(temPasso('vf'))kp.push([ok+'/'+VF.length,'V ou F certas']);
+ if(temPasso('vf'))kp.push([ok+'/'+nVf(),'V ou F certas']);
  if(temPasso('cards'))kp.push([S.cd.rated,'Cartões revistos']);
- if(temPasso('sim'))kp.push([sk+'/'+SIM.length,'Simulado']);
+ if(temPasso('sim'))kp.push([sk+'/'+nSim(),'Simulado']);
  kp.push([S.erros.filter(function(e){return e.t.slice(0,10)===hoje()}).length,'Erros para o caderno']);
  return '<div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:12px;text-align:center"><div class="stamp"><span>Missão cumprida</span><small>'+sel+'</small></div><p class="muted">Os erros de hoje entram no Caderno de erros, dentro do Raio-X.</p></div><div class="summary">'+kp.map(function(x){return '<div class="card kpi"><span class="kpi-n">'+x[0]+'</span><span class="kpi-l">'+x[1]+'</span></div>'}).join('')+'</div><div style="text-align:center"><a class="btn" href="#raiox">Abrir o Raio-X</a></div>'}
 
@@ -729,10 +756,10 @@ function fimOps(){
 var scrollKeep=false,avaliando=false;
 function render(keep){
  var r=route(),app=$('#app'),y=window.scrollY;
- var views={inicio:briefing,estudo:estudo,disciplinas:edital,mapa:mapaTopico,plano:plano,raiox:raioX,redacao:redacao,ajustes:ajustes,sessao:sessao};
+ var views={inicio:briefing,disciplinas:edital,mapa:mapaTopico,plano:plano,raiox:raioX,redacao:redacao,ajustes:ajustes,sessao:sessao};
  if(r==='mapas')r='disciplinas';
  if(!views[r])r='inicio';
- if(r==='sessao'&&!passos().length)r='inicio';
+ if(r==='sessao'&&!(passos().length&&missPronta()))r='inicio';
  if(r==='sessao'){S.started=true}
  app.innerHTML=shell(views[r](),r==='sessao')+dialogo();
  var dl=$('#dlg');if(dl&&!dl.open){try{dl.showModal();var f=$('input',dl);if(f)f.focus()}catch(e){}}
@@ -742,41 +769,51 @@ window.addEventListener('hashchange',function(){render(false)});
 window.addEventListener('resize',function(){});
 
 function recAtivo(){return !!S.recall&&route()==='sessao'}
-function zerarMissao(){S.recall=domTop(TOP_DEMO)>=1;S.step=0;S.vf={i:0,res:[]};S.cd={i:0,flip:false,rated:0,fila:null};S.sim={i:0,pick:[],calc:false};S.done=false;S.started=false;S.why='';S.plan='';S.mv=S.mv||'gp'}
+function zerarMissao(manter){if(S.done&&!manter)S.miss=null;S.recall=!!(S.miss&&S.miss.rodada>0);S.step=0;S.vf={i:0,res:[]};S.cd={i:0,flip:false,rated:0,fila:null};S.sim={i:0,pick:[],calc:false};S.done=false;S.started=false;S.why='';S.plan='';S.chk={};S.opened={};S.area=-1}
 function nextStep(){
  emit('etapa_concluida',{etapa:S.step,passo:passoK()});
  var ult=S.step>=passos().length-1;
  S.step++;
  if(passoK()==='cards'){S.cd={i:0,flip:false,rated:0,fila:null}}
- S.vf.i=Math.min(S.vf.i,VF.length-1);
+ S.vf.i=Math.min(S.vf.i,Math.max(0,nVf()-1));
  if(ult)concluirMissao();
  render(false)}
 function concluirMissao(){
  S.done=true;
- if(temPasso('mapa'))domReg(TOP_DEMO,'e');
+ var m=S.miss;
+ if(m&&!m.concluida){
+  m.concluida=true;
+  var c=S.cob[m.tid]||(S.cob[m.tid]={j:0,fim:false,rodada:m.rodada||0});
+  c.j=m.j+1;c.ult=new Date().toISOString();c.rodada=m.rodada||0;
+  if(c.j>=m.n){c.fim=true;domReg(m.tid,'e')}
+  (S.mapas[m.tid]=S.mapas[m.tid]||{})[m.j]={mapa:m.mapa,em:c.ult,dn:m.dn,tn:m.tn,j:m.j,n:m.n,rodada:m.rodada||0};
+  var v=(S.vistos[m.tid]||[]).concat((m.vf||[]).map(function(x){return x.afirmacao}),(m.sim||[]).map(function(x){return x.enunciado}));
+  S.vistos[m.tid]=v.slice(-200);
+ }
  if(S.dias.indexOf(hoje())<0)S.dias.push(hoje());
- emit('missao_concluida',{xp:S.xp})}
+ emit('missao_concluida',{xp:S.xp,topico_id:m?m.tid:null,parte:m?m.j+1:null,de:m?m.n:null})}
 document.addEventListener('click',function(ev){
  var t=ev.target.closest('button,[data-rv]');if(!t)return;
- if(t.id==='start'){S.started=true;if(S.done){S.step=passos().length}go('sessao');return}
+ if(t.id==='start'){if(S.done){S.started=true;S.step=passos().length;go('sessao');return}if(missPronta()){S.started=true;go('sessao');return}prepararMissao();return}
+ if(t.id==='disc-hoje'){var Rd=redUI(),tp=CONT.topico(missTid());Rd.modo='tecnica';Rd.did=tp?tp.disciplina_id:'';Rd.tid=missTid()||'';go('redacao');return}
+ if(t.dataset.mapa!==undefined){S.mapaVer=t.dataset.mapa;go('mapa');return}
  if(t.id==='net'||t.id==='sync-now'){SYNC.enviar();toast(navigator.onLine?'Sincronizando':'Sem rede, fica na fila');return}
  if(t.id==='reauth'){try{localStorage.removeItem('aprovacao-sefaz-acesso');localStorage.removeItem('aprovacao-sefaz-token')}catch(e){}location.reload();return}
  if(t.id==='col'){var cur=S.collapsed===null?(window.innerWidth<1100):S.collapsed;S.collapsed=!cur;render(true);return}
  if(t.id==='exit'){go('inicio');return}
-  if(t.dataset.mv){S.mv=t.dataset.mv;render(true);return}
  if(t.dataset.ck!==undefined){S.chk=S.chk||{};S.chk[t.dataset.ck]=!S.chk[t.dataset.ck];render(true);return}
  if(t.dataset.rv){if(recAtivo()){S.opened[t.dataset.rv]=true;render(true)}return}
  if(t.dataset.ar!==undefined){S.area=+t.dataset.ar;if(recAtivo()){S.opened.d=true}render(true);return}
  if(t.dataset.d){S.openD=S.openD===t.dataset.d?'':t.dataset.d;render(true);return}
- if(t.dataset.v!==undefined){var i=S.vf.i,ok=(t.dataset.v==='1')===VF[i].a,porque=S.why.trim();S.vf.res[i]=ok;S.why='';emit('vf_resposta',{i:i,ok:ok});registrarResp('vf',i,ok);
-  if(!ok){S.vf.err=S.vf.err||{};S.vf.err[i]=registrarErro('vf',i,'Marquei '+(t.dataset.v==='1'?'Verdadeiro':'Falso')+'.'+(porque?' Meu motivo: '+porque:''),VF[i].c,'Mapa do assunto, conteúdo de exemplo',VF[i].t)}
+ if(t.dataset.v!==undefined){var i=S.vf.i,Q=S.miss.vf[i],ok=(t.dataset.v==='1')===!!Q.gabarito,porque=S.why.trim();S.vf.res[i]=ok;S.why='';emit('vf_resposta',{i:i,ok:ok});registrarResp('vf',i,ok);
+  if(!ok){S.vf.err=S.vf.err||{};S.vf.err[i]=registrarErro('vf',i,'Marquei '+(t.dataset.v==='1'?'Verdadeiro':'Falso')+'.'+(porque?' Meu motivo: '+porque:''),Q.comentario,fonteCurta(Q.fonte),Q.afirmacao)}
   if(ok)addXp(10);render(true);return}
  if(t.id==='flip'){S.cd.flip=!S.cd.flip;render(true);return}
  if(t.dataset.r){var cc=cardAtual();if(!cc||avaliando)return;avaliando=true;
-  SRS.avaliar(cc,+t.dataset.r).then(function(r){avaliando=false;emit('cartao_avaliado',r.evento);if(r.evento.revisao&&r.evento.revisao.estado_antes===2&&r.evento.nota>=3)domReg(cc.topico_id||TOP_DEMO,'r');S.cd.rated++;S.cd.flip=false;addXp(5);if(S.cd.i<filaCartoes().length-1){S.cd.i++;render(false)}else{nextStep()}}).catch(function(){avaliando=false;toast('Não foi possível salvar o cartão')});return}
- if(t.dataset.o!==undefined){var j=S.sim.i,k=+t.dataset.o,qs=SIM[j];S.sim.pick[j]=k;emit('sim_resposta',{i:j,k:k,ok:k===qs.r});registrarResp('sim',j,k===qs.r);
-  if(k!==qs.r){S.sim.err=S.sim.err||{};S.sim.err[j]=registrarErro('sim',j,'Marquei '+'ABCDE'[k]+') '+qs.o[k],'Alternativa '+'ABCDE'[qs.r]+') '+qs.o[qs.r]+'. '+qs.why[qs.r],qs.calc||qs.why[k],qs.t)}
-  if(k===qs.r)addXp(15);render(true);return}
+  SRS.avaliar(cc,+t.dataset.r).then(function(r){avaliando=false;emit('cartao_avaliado',r.evento);if(r.evento.revisao&&r.evento.revisao.estado_antes===2&&r.evento.nota>=3){if(cc.topico_id)domReg(cc.topico_id,'r')};S.cd.rated++;S.cd.flip=false;addXp(5);if(S.cd.i<filaCartoes().length-1){S.cd.i++;render(false)}else{nextStep()}}).catch(function(){avaliando=false;toast('Não foi possível salvar o cartão')});return}
+ if(t.dataset.o!==undefined){var j=S.sim.i,k=+t.dataset.o,qs=S.miss.sim[j],cor=qs.correta;S.sim.pick[j]=k;emit('sim_resposta',{i:j,k:k,ok:k===cor});registrarResp('sim',j,k===cor);
+  if(k!==cor){S.sim.err=S.sim.err||{};S.sim.err[j]=registrarErro('sim',j,'Marquei '+'ABCDE'[k]+') '+qs.alternativas[k],'Alternativa '+'ABCDE'[cor]+') '+qs.alternativas[cor]+'. '+qs.porques[cor],fonteCurta(qs.fonte),qs.enunciado)}
+  if(k===cor)addXp(15);render(true);return}
  if(t.dataset.cx){var a=t.dataset.cx.split(':'),er=erroPorId(a[0]);if(er){er.caixa=er.caixa===a[1]?null:a[1];if(er.caixa!=='banca')er.truque=null;emit('erro_classificado',{id:er.id,caixa:er.caixa,truque:er.truque});render(true)}return}
  if(t.dataset.tq){var b=t.dataset.tq.split(':'),e2=erroPorId(b[0]);if(e2){e2.truque=e2.truque===b[1]?null:b[1];emit('erro_classificado',{id:e2.id,caixa:e2.caixa,truque:e2.truque});render(true)}return}
  if(t.dataset.res){var e3=erroPorId(t.dataset.res);if(e3){e3.resolvido=!e3.resolvido;emit('erro_classificado',{id:e3.id,caixa:e3.caixa,truque:e3.truque,resolvido:e3.resolvido});render(true)}return}
@@ -803,12 +840,13 @@ document.addEventListener('click',function(ev){
  if(t.id==='next'){
   var s=S.step,k=passoK();
   if(s>=passos().length){S.done=true;go('inicio');return}
-  if(k==='vf'){if(S.vf.i<VF.length-1){S.vf.i++;render(false)}else{nextStep()}return}
-  if(k==='sim'){if(S.sim.i<SIM.length-1){S.sim.i++;S.sim.calc=false;render(false)}else{nextStep()}return}
+  if(k==='cards'&&pendHoje().length&&!S.cd.aprovOk){S.cd.aprovOk=true;S.cd.fila=null;render(false);return}
+  if(k==='vf'){if(S.vf.i<nVf()-1){S.vf.i++;render(false)}else{nextStep()}return}
+  if(k==='sim'){if(S.sim.i<nSim()-1){S.sim.i++;S.sim.calc=false;render(false)}else{nextStep()}return}
   nextStep();return
  }
  if(t.dataset.mic){mic(t);return}
- if(t.id==='reset'){zerarMissao();toast('Missão de hoje reiniciada');render(true);return}
+ if(t.id==='reset'){zerarMissao(true);toast('Missão de hoje reiniciada');render(true);return}
  if(t.id==='add'){UI.modal={t:'disc'};UI.erro='';render(true);return}
  if(t.dataset.novoTop){UI.modal={t:'top',id:t.dataset.novoTop};UI.erro='';render(true);return}
  if(t.dataset.top){S.topSel=S.topSel===t.dataset.top?null:t.dataset.top;UI.ver=null;render(true);var pn=$('#painel');if(S.topSel&&pn)pn.scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -877,20 +915,22 @@ function preencherArmazenamento(){
  DB.dispositivo().then(function(d){var e=el('st-disp');if(e)e.textContent='Identificador '+d.slice(0,8)+', usado para evitar envios duplicados.'});
 }
 SYNC.onMudou(atualizarRede);
-window.addEventListener('hashchange',function(){if(route()==='disciplinas')prepCarregar();if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao')iaCarregar()});
+window.addEventListener('hashchange',function(){if(route()==='disciplinas')prepCarregar();if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar()});
 var antigo=null;try{antigo=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
  var migrado=false;
  if(!sv&&antigo){sv=antigo;migrado=true}
  if(sv)for(var k in sv)S[k]=sv[k];
- delete S.off;delete S.pend;
+ delete S.off;
  var mudou=false;
  if(sv&&sv.xpv!==2){S.xp=Math.max(0,(+sv.xp||0)-840);S.xpv=2;mudou=true}
- ['dom','resp','erros','dias','descansos','pend','ger','redacoes','gerD'].forEach(function(c){if(!S[c]||typeof S[c]!=='object'){S[c]=(c==='dom'||c==='ger'||c==='gerD')?{}:[];mudou=true}});
+ ['dom','resp','erros','dias','descansos','pend','ger','redacoes','gerD','cob','mapas','vistos'].forEach(function(c){if(!S[c]||typeof S[c]!=='object'){S[c]=(c==='dom'||c==='ger'||c==='gerD'||c==='cob'||c==='mapas'||c==='vistos')?{}:[];mudou=true}});
+ if(S.miss===undefined)S.miss=null;
+ if(sv&&sv.limpo!==1){S.limpo=1;S.dom={};S.resp=S.resp.filter(function(x){return x.topico!==DEMO_TOP});S.erros=S.erros.filter(function(e){return e.topico!==DEMO_TOP});S.xp=0;S.xpv=2;S.dias=[];S.miss=null;mudou=true}
  if(S.red===undefined)S.red=null;
  if(S.diaMissao!==hoje()){zerarMissao();S.diaMissao=hoje();mudou=true}
  lastSaved=mudou?'':JSON.stringify(snapshot());
  if(migrado||mudou){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
  return SYNC.iniciar();
-}).then(function(){return SRS.iniciar(CARDS)}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){render(false);if(route()==='disciplinas')prepCarregar();if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao')iaCarregar()});
+}).then(function(){return SRS.iniciar([])}).then(function(){return SRS.remover(DEMO_CARDS)}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){render(false);if(route()==='disciplinas')prepCarregar();if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar()});
 })();

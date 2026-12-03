@@ -127,6 +127,10 @@ var cards={
   if(!db){lista.forEach(function(c){if(!memCards[c.id])memCards[c.id]=c});return Promise.resolve()}
   return tx('cards','readwrite',function(s){lista.forEach(function(c){var g=s.get(c.id);g.onsuccess=function(){if(!g.result)s.put(c)}})});
  },
+ apagar:function(ids){
+  if(!db){ids.forEach(function(i){delete memCards[i]});return Promise.resolve()}
+  return tx('cards','readwrite',function(s){ids.forEach(function(i){s.delete(i)})});
+ },
  limpar:function(){
   if(!db){memCards={};return Promise.resolve()}
   return tx('cards','readwrite',function(s){s.clear()});
