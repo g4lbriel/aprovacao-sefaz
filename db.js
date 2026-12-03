@@ -1,7 +1,7 @@
 /* Banco local (IndexedDB) e fila de eventos. Tudo que o app grava passa por aqui. */
 (function(){
 'use strict';
-var NOME='aprovacao-sefaz',VERSAO=3,db=null,mem={},memCards={},memCol={};
+var NOME='aprovacao-sefaz',VERSAO=4,db=null,mem={},memCards={},memCol={};
 var ST={persistente:null,idb:true};
 
 function uuid(){
@@ -20,7 +20,7 @@ function abrir(){
    if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');
    if(!d.objectStoreNames.contains('fila')){var f=d.createObjectStore('fila',{keyPath:'id'});f.createIndex('ts','ts')}
    if(!d.objectStoreNames.contains('cards')){var c=d.createObjectStore('cards',{keyPath:'id'});c.createIndex('due','due')}
-   ['disciplinas','topicos','arquivos','blobs'].forEach(function(n){if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});
+   ['disciplinas','topicos','arquivos','blobs','historico'].forEach(function(n){if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});
    if(!d.objectStoreNames.contains('trechos')){var t=d.createObjectStore('trechos',{keyPath:'id'});t.createIndex('arquivo_id','arquivo_id')}
   };
   rq.onsuccess=function(){db=rq.result;db.onversionchange=function(){db.close()};ok(db)};
@@ -50,9 +50,11 @@ function del(k){
 }
 
 /* ---- Fila de eventos ---- */
-var filaMem=[],ouvintes=[];
+var filaMem=[],ouvintes=[],ouvEv=[];
 function avisar(){contar().then(function(n){ouvintes.forEach(function(f){try{f(n)}catch(e){}})})}
 function onFila(f){ouvintes.push(f)}
+// Quem quiser espelhar os eventos assim que são criados (o Histórico guarda uma cópia local).
+function onEvento(f){ouvEv.push(f)}
 function contar(){
  if(!db)return Promise.resolve(filaMem.length);
  return new Promise(function(ok,err){var r=db.transaction('fila').objectStore('fila').count();r.onsuccess=function(){ok(r.result)};r.onerror=function(){err(r.error)}});
@@ -65,7 +67,7 @@ function enfileirar(tipo,payload){return enfileirarLote([[tipo,payload]]).then(f
 function enfileirarLote(itens){
  var es=itens.map(function(i){return novoEvento(i[0],i[1])});
  var p=db?tx('fila','readwrite',function(s){es.forEach(function(e){s.put(e)})}):(es.forEach(function(e){filaMem.push(e)}),Promise.resolve());
- return p.then(function(){avisar();return es});
+ return p.then(function(){avisar();ouvEv.forEach(function(f){try{f(es)}catch(e){}});return es});
 }
 function lote(max){
  if(!db)return Promise.resolve(filaMem.slice(0,max));
@@ -154,7 +156,7 @@ function dispositivo(){
 
 window.DB={
  pronto:null,estado:ST,uuid:uuid,get:get,set:set,del:del,
- enfileirar:enfileirar,lote:lote,remover:remover,contar:contar,onFila:onFila,
+ enfileirar:enfileirar,onEvento:onEvento,lote:lote,remover:remover,contar:contar,onFila:onFila,
  cards:cards,col:col,enfileirarLote:enfileirarLote,persistencia:persistencia,uso:uso,dispositivo:dispositivo
 };
 window.DB.pronto=abrir().then(function(){return persistencia()}).then(function(){return contar()});

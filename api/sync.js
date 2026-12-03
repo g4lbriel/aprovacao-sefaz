@@ -1,10 +1,10 @@
 const { tokenValido, lerJson, responder } = require('./_lib/auth');
 const { rest } = require('./_lib/supabase');
+const registro = require('./_lib/registro');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TIPO = /^[a-z][a-z0-9_]{0,39}$/;
 const MAX_LOTE = 200;
-const MAX_PAYLOAD = 16000;
 
 function texto(v, max) {
   return typeof v === 'string' && v.length > 0 && v.length <= max ? v : null;
@@ -82,7 +82,7 @@ module.exports = async function handler(req, res) {
     const id = e && typeof e.id === 'string' ? e.id.toLowerCase() : '';
     const ts = e && dataValida(e.ts);
     const pl = e && e.payload && typeof e.payload === 'object' ? e.payload : {};
-    if (!UUID.test(id) || !TIPO.test(String(e.tipo)) || !ts || JSON.stringify(pl).length > MAX_PAYLOAD) {
+    if (!UUID.test(id) || !TIPO.test(String(e.tipo)) || !ts || JSON.stringify(pl).length > registro.limitePayload(String(e.tipo))) {
       if (id) rejeitados.push(id);
       continue;
     }
@@ -96,6 +96,11 @@ module.exports = async function handler(req, res) {
       await rest('eventos?on_conflict=id', { body: linhas, prefer: 'resolution=ignore-duplicates,return=minimal' });
     }
     await gravarEntidades(entidades(linhas));
+    // Respostas, missões, erros, redações e demais registros do histórico (ver api/_lib/registro.js).
+    const reg = registro.registros(linhas);
+    await registro.gravar(reg);
+    // Cartão criado sobe com o agendamento inicial; a avaliação seguinte só atualiza o agendamento.
+    for (const c of reg.cartoesNovos.values()) await rest('rpc/gravar_card', { body: c });
     // Agendamento FSRS: o último avaliado de cada cartão vence (a função SQL ainda confere a data).
     const porCartao = new Map();
     for (const l of linhas) {
@@ -104,6 +109,7 @@ module.exports = async function handler(req, res) {
       if (c && (!porCartao.has(c.p_id) || porCartao.get(c.p_id).p_ts < c.p_ts)) porCartao.set(c.p_id, c);
     }
     for (const c of porCartao.values()) await rest('rpc/gravar_card', { body: c });
+    await registro.gravarExtrasDeCartao(reg);
     const st = b.estado;
     if (st && typeof st.chave === 'string' && /^[a-z0-9_.-]{1,40}$/.test(st.chave) && st.valor && typeof st.valor === 'object' && JSON.stringify(st.valor).length < 500000) {
       const ts = dataValida(st.ts);

@@ -19,7 +19,8 @@ var IC={
  upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
  hour:'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
- chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>'
+ chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>',
+ hist:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
 };
 function ic(n){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[n]+'</svg>'}
 
@@ -55,6 +56,7 @@ var lastSaved='',saveT=null;
 function snapshot(){return JSON.parse(JSON.stringify(S))}
 function flushSave(){
  saveT=null;
+ if(window.HIST){try{HIST.observar(S)}catch(e){}}
  var snap=snapshot(),js=JSON.stringify(snap);
  if(js===lastSaved)return;
  lastSaved=js;
@@ -86,9 +88,11 @@ function importarVarios(tid,lista){
   render(true);
  });
 }
-function emit(tipo,payload){SYNC.registrar(tipo,payload)}
+function emit(tipo,payload){SYNC.registrar(tipo,window.HIST?HIST.enriquecer(tipo,payload,S):payload)}
 function route(){return (location.hash||'#inicio').slice(1)||'inicio'}
 function go(h){if(location.hash==='#'+h){render(true)}else{location.hash=h}}
+/* Pontos de contato com o Histórico (historico.js). */
+window.APP={rota:route,render:function(k){render(k)},go:go,mapaHtml:function(m,meta){return mapaHtml(m,meta)}};
 
 /* ---------- Peças visuais ---------- */
 function ring(p,size,sw,label){var vazio=(p===null||p===undefined);if(vazio)p=0;var r=(size-sw)/2,c=2*Math.PI*r,m=size/2;
@@ -131,7 +135,7 @@ function erroPorId(id){for(var i=0;i<S.erros.length;i++){if(S.erros[i].id===id)r
 function addXp(n){S.xp+=n;toast('+'+n+' XP')}
 function nivel(){return Math.floor(S.xp/250)+1}
 
-var NAV=[['inicio','Missão','play'],['disciplinas','Edital','layers'],['plano','Plano','cal'],['raiox','Raio-X','chart'],['ajustes','Ajustes','sliders']];
+var NAV=[['inicio','Missão','play'],['disciplinas','Edital','layers'],['plano','Plano','cal'],['raiox','Raio-X','chart'],['historico','Histórico','hist'],['ajustes','Ajustes','sliders']];
 function shell(inner,focus){
  var r=route(),col=S.collapsed===null?(window.innerWidth<1100):S.collapsed;
  var cur=function(id){return (r===id||(id==='inicio'&&r==='sessao')||(id==='disciplinas'&&r==='mapa'))?' aria-current="page"':''};
@@ -873,7 +877,7 @@ function fimOps(){
 var scrollKeep=false,avaliando=false;
 function render(keep){
  var r=route(),app=$('#app'),y=window.scrollY;
- var views={inicio:briefing,disciplinas:edital,mapa:mapaTopico,plano:plano,raiox:raioX,redacao:redacao,ajustes:ajustes,sessao:sessao};
+ var views={inicio:briefing,disciplinas:edital,mapa:mapaTopico,plano:plano,raiox:raioX,redacao:redacao,historico:function(){return window.HIST?HIST.pagina():''},ajustes:ajustes,sessao:sessao};
  if(r==='mapas')r='disciplinas';
  if(!views[r])r='inicio';
  if(r==='sessao'&&!(passos().length&&missPronta()))r='inicio';

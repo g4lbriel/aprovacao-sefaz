@@ -1,0 +1,225 @@
+// Registro do que o Gabriel responde e do que o sistema produz: eventos viram linhas das tabelas
+// missoes, respostas, erros, redacoes, redacao_versoes, cartoes_sugeridos, dias e cards.
+// Lógica pura (sem rede) em registros(); a gravação fica em gravar(). Tolerante a campos extras ou ausentes.
+const { rest } = require('./supabase');
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+
+// Eventos que a aba Histórico lê de volta (api/historico.js) e o aparelho espelha no IndexedDB.
+const TIPOS_HISTORICO = [
+  'missao_salva', 'missao_concluida', 'vf_resposta', 'sim_resposta', 'cartao_avaliado', 'cartao_criado',
+  'cartao_sugerido', 'cartao_descartado', 'erro_registrado', 'erro_classificado', 'dia_descanso',
+  'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada'
+];
+// Eventos com conteúdo grande (mapa, questões, correção completa) têm limite maior que o padrão.
+const TIPOS_GRANDES = new Set(['missao_salva', 'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada']);
+const MAX_PAYLOAD = 16000;
+const MAX_PAYLOAD_GRANDE = 300000;
+function limitePayload(tipo) { return TIPOS_GRANDES.has(tipo) ? MAX_PAYLOAD_GRANDE : MAX_PAYLOAD; }
+
+const T = (v, max) => (typeof v === 'string' && v.length > 0 ? v.slice(0, max || 20000) : null);
+const ID = (v) => (typeof v === 'string' && UUID.test(v) ? v.toLowerCase() : null);
+const N = (v) => { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+const I = (v, min, max) => { const n = N(v); if (n === null) return null; const k = Math.trunc(n); return k >= min && k <= max ? k : null; };
+const B = (v) => (typeof v === 'boolean' ? v : null);
+const J = (v) => (v !== null && typeof v === 'object' ? v : null);
+function D(v) { if (typeof v !== 'string' && !(v instanceof Date)) return null; const t = Date.parse(v); return Number.isFinite(t) ? new Date(t).toISOString() : null; }
+const rotuloVF = (v) => (v === true ? 'Verdadeiro' : v === false ? 'Falso' : null);
+const ROT_NOTA = { 1: 'Errei', 2: 'Difícil', 3: 'Bom', 4: 'Fácil' };
+
+// Agrupa linhas com o mesmo conjunto de colunas: um upsert parcial só atualiza as colunas que vieram.
+function grupos(rows) {
+  const m = new Map();
+  for (const r of rows) {
+    const k = Object.keys(r).sort().join(',');
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(r);
+  }
+  return [...m.values()];
+}
+
+// Dentro do lote, o evento mais recente de cada id vence, campo a campo.
+function juntar(mapa, id, campos) {
+  mapa.set(id, Object.assign(mapa.get(id) || {}, campos));
+}
+
+function registros(linhas) {
+  const R = {
+    missoes: new Map(), respostas: new Map(), erros: new Map(), errosPatch: new Map(), redacoes: new Map(),
+    versoes: new Map(), sugeridos: new Map(), sugeridosPatch: new Map(), dias: new Map(),
+    cartoesNovos: new Map(), cartoesExtras: new Map(), cartoesRemovidos: new Map()
+  };
+  for (const l of linhas) {
+    const p = l.payload || {}, ts = l.ocorrido_em, disp = l.dispositivo || null;
+    const em = D(p.em) || ts;
+    switch (l.tipo) {
+      case 'missao_salva': {
+        const id = ID(p.id); if (!id) break;
+        R.missoes.set(id, {
+          id, topico_id: ID(p.topico_id), disciplina: T(p.disciplina, 200), topico: T(p.topico, 200),
+          parte: I(p.parte, 0, 100000), total_partes: I(p.total, 0, 100000), fase: T(p.fase, 40), rodada: I(p.rodada, 0, 100000),
+          modelo_mapa: T(p.modelo_mapa, 100), modelo_questoes: T(p.modelo_questoes, 100),
+          mapa: J(p.mapa), vf: J(p.vf), sim: J(p.sim), resultado: J(p.resultado),
+          preparada_em: D(p.preparada_em), iniciada_em: D(p.iniciada_em), concluida: p.concluida === true,
+          concluida_em: D(p.concluida_em), dispositivo: disp, atualizado_em: ts
+        });
+        break;
+      }
+      case 'vf_resposta': {
+        R.respostas.set(l.id, {
+          id: l.id, tipo: 'vf', topico_id: ID(p.topico_id), missao_id: ID(p.missao_id), ocorrido_em: ts,
+          correta: B(p.ok), enunciado: T(p.afirmacao), marcada: rotuloVF(p.marcou), gabarito: rotuloVF(p.gabarito),
+          explicacao: T(p.porque), tempo_ms: I(p.tempo_ms, 0, 2147483647), dados: p, dispositivo: disp
+        });
+        break;
+      }
+      case 'sim_resposta': {
+        R.respostas.set(l.id, {
+          id: l.id, tipo: 'simulado', topico_id: ID(p.topico_id), missao_id: ID(p.missao_id), ocorrido_em: ts,
+          correta: B(p.ok), enunciado: T(p.enunciado), marcada: T(p.marcada_texto), gabarito: T(p.correta_texto),
+          explicacao: T(p.porque), tempo_ms: I(p.tempo_ms, 0, 2147483647), dados: p, dispositivo: disp
+        });
+        break;
+      }
+      case 'cartao_avaliado': {
+        const c = J(p.cartao) || {}, nota = I(p.nota, 1, 4);
+        R.respostas.set(l.id, {
+          id: l.id, tipo: 'cartao', topico_id: ID(p.topico_id) || ID(c.topico_id), missao_id: ID(p.missao_id), ocorrido_em: ts,
+          correta: nota === null ? null : nota >= 3, enunciado: T(c.frente), marcada: nota === null ? null : ROT_NOTA[nota],
+          gabarito: T(c.verso), explicacao: null, tempo_ms: I(p.tempo_ms, 0, 2147483647), dados: p, dispositivo: disp
+        });
+        const cid = ID(c.id);
+        if (cid && (ID(p.topico_id) || p.fonte)) juntar(R.cartoesExtras, cid, { topico_id: ID(p.topico_id), fonte: J(p.fonte) });
+        break;
+      }
+      case 'erro_registrado': {
+        const id = ID(p.id); if (!id) break;
+        R.erros.set(id, {
+          id, tipo: T(p.tipo, 20), topico_id: ID(p.topico_id) || ID(p.topico), missao_id: ID(p.missao_id),
+          ocorrido_em: D(p.t) || ts, enunciado: T(p.enunciado), pensou: T(p.pensou), certo: T(p.certo), fonte: T(p.fonte),
+          caixa: T(p.caixa, 40), truque: T(p.truque, 40), resolvido: p.resolvido === true, dispositivo: disp, atualizado_em: ts
+        });
+        break;
+      }
+      case 'erro_classificado': {
+        const id = ID(p.id); if (!id) break;
+        const c = { caixa: T(p.caixa, 40), truque: T(p.truque, 40), atualizado_em: ts };
+        if (typeof p.resolvido === 'boolean') c.resolvido = p.resolvido;
+        juntar(R.errosPatch, id, c);
+        break;
+      }
+      case 'redacao_proposta': {
+        const id = ID(p.id); if (!id) break;
+        const pr = J(p.proposta), tid = ID(p.topico_id);
+        juntar(R.redacoes, id, {
+          id, modo: T(p.modo, 20) || (tid ? 'tecnica' : 'redacao'), topico_id: tid,
+          titulo: T(pr && pr.titulo, 300) || T(p.titulo, 300), tema: T(pr && pr.tema, 1000),
+          proposta: pr, dados_proposta: p, modelo_proposta: T(p.modelo, 100), reserva_proposta: B(p.reserva),
+          proposta_em: em, dispositivo: disp, atualizado_em: ts
+        });
+        break;
+      }
+      case 'redacao_avaliada': {
+        const id = ID(p.id); if (!id) break;
+        const av = J(p.avaliacao) || {};
+        const c = {
+          id, texto: T(p.texto, 100000), avaliacao: J(p.avaliacao), dados_avaliacao: p,
+          nota_total: N(av.nota_total !== undefined ? av.nota_total : p.nota_total),
+          nota_maxima: N(av.nota_maxima !== undefined ? av.nota_maxima : p.nota_maxima),
+          linhas: I(p.linhas, 0, 100000), modelo_correcao: T(p.modelo, 100), reserva_correcao: B(p.reserva),
+          motivo_reserva: T(p.motivo_reserva, 500), avaliada_em: em, dispositivo: disp, atualizado_em: ts
+        };
+        // Evento sem texto nem correção (formato antigo) não pode apagar o que já foi gravado.
+        if (c.texto === null) delete c.texto;
+        if (c.avaliacao === null) { delete c.avaliacao; }
+        if (c.dados_avaliacao === null) delete c.dados_avaliacao;
+        juntar(R.redacoes, id, c);
+        break;
+      }
+      case 'redacao_melhorada': {
+        const id = ID(p.id), rid = ID(p.redacao_id); if (!id || !rid) break;
+        R.versoes.set(id, {
+          id, redacao_id: rid, texto_melhorado: T(p.texto_melhorado, 100000), alteracoes: J(p.alteracoes),
+          parecer: T(p.parecer, 40), parecer_texto: T(p.parecer_texto, 4000), modelo: T(p.modelo, 100), reserva: B(p.reserva),
+          dados: p, criado_em_app: em, dispositivo: disp
+        });
+        break;
+      }
+      case 'cartao_sugerido': {
+        const id = ID(p.id); if (!id) break;
+        R.sugeridos.set(id, {
+          id, topico_id: ID(p.topico_id), frente: T(p.frente, 4000), verso: T(p.verso, 8000), citacao: T(p.citacao, 4000),
+          arquivo: T(p.arquivo, 300), pagina: I(p.pagina, 0, 100000), origem: T(p.origem, 20) || 'ia',
+          gerado_em: D(p.gerado_em) || ts, situacao: 'pendente', dispositivo: disp, atualizado_em: ts
+        });
+        break;
+      }
+      case 'cartao_descartado': {
+        const id = ID(p.id); if (!id) break;
+        juntar(R.sugeridosPatch, id, { situacao: 'descartada', decidido_em: ts, atualizado_em: ts });
+        break;
+      }
+      case 'cartao_criado': {
+        const id = ID(p.id); if (!id) break;
+        juntar(R.sugeridosPatch, id, {
+          situacao: 'aprovada', decidido_em: ts, frente_final: T(p.frente, 4000), verso_final: T(p.verso, 8000),
+          editada: B(p.editado), atualizado_em: ts
+        });
+        const f = J(p.fsrs), disciplina = T(p.disciplina, 200), frente = T(p.frente, 4000), verso = T(p.verso, 8000);
+        if (f && disciplina && frente && verso) {
+          R.cartoesNovos.set(id, { p_id: id, p_disciplina: disciplina, p_topico: T(p.topico, 200), p_frente: frente, p_verso: verso, p_fsrs: f, p_ts: ts });
+          juntar(R.cartoesExtras, id, { topico_id: ID(p.topico_id), fonte: J(p.fonte), origem: T(p.origem, 20) });
+        }
+        break;
+      }
+      case 'cartao_removido': {
+        const id = ID(p.id); if (id) R.cartoesRemovidos.set(id, { removido_em: ts });
+        break;
+      }
+      case 'dia_descanso': {
+        if (typeof p.dia === 'string' && DIA.test(p.dia)) juntar(R.dias, p.dia + ':d', { dia: p.dia, descanso: true, atualizado_em: ts });
+        break;
+      }
+      case 'missao_concluida': {
+        if (typeof p.dia === 'string' && DIA.test(p.dia)) juntar(R.dias, p.dia + ':e', { dia: p.dia, estudado: true, atualizado_em: ts });
+        break;
+      }
+      default: break;
+    }
+  }
+  return R;
+}
+
+// Grava tudo. `cartaoDeAvaliacao` (de api/sync.js) mantém o comportamento antigo do agendamento FSRS.
+async function gravar(R) {
+  const up = async (tab, rows, onConflict, prefer) => {
+    for (const g of grupos(rows)) {
+      await rest(tab + '?on_conflict=' + onConflict, { body: g, prefer: (prefer || 'resolution=merge-duplicates') + ',return=minimal' });
+    }
+  };
+  const patch = (tab, id, body) => rest(tab + '?id=eq.' + id, { method: 'PATCH', body, prefer: 'return=minimal' });
+  const todos = (m) => [...m.values()];
+  if (R.missoes.size) await up('missoes', todos(R.missoes), 'id');
+  if (R.respostas.size) await up('respostas', todos(R.respostas), 'id', 'resolution=ignore-duplicates');
+  if (R.erros.size) await up('erros', todos(R.erros), 'id', 'resolution=ignore-duplicates');
+  for (const [id, c] of R.errosPatch) await patch('erros', id, c);
+  if (R.redacoes.size) await up('redacoes', todos(R.redacoes), 'id');
+  if (R.versoes.size) await up('redacao_versoes', todos(R.versoes), 'id', 'resolution=ignore-duplicates');
+  if (R.sugeridos.size) await up('cartoes_sugeridos', todos(R.sugeridos), 'id', 'resolution=ignore-duplicates');
+  for (const [id, c] of R.sugeridosPatch) await patch('cartoes_sugeridos', id, c);
+  if (R.dias.size) await up('dias', todos(R.dias), 'dia');
+}
+
+// Depois que o cartão existe na tabela cards (gravar_card), completa tópico, fonte e origem; e remoções.
+async function gravarExtrasDeCartao(R) {
+  const patch = (id, body) => rest('cards?id=eq.' + id, { method: 'PATCH', body, prefer: 'return=minimal' });
+  for (const [id, c] of R.cartoesExtras) {
+    const corpo = {};
+    for (const k of Object.keys(c)) if (c[k] !== null && c[k] !== undefined) corpo[k] = c[k];
+    if (Object.keys(corpo).length) await patch(id, corpo);
+  }
+  for (const [id, c] of R.cartoesRemovidos) await patch(id, c);
+}
+
+module.exports = { registros, gravar, gravarExtrasDeCartao, TIPOS_HISTORICO, limitePayload };

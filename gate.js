@@ -1,7 +1,7 @@
 (function(){
  var K='aprovacao-sefaz-acesso',T='aprovacao-sefaz-token';
  function ok(){try{return localStorage.getItem(K)==='1'&&!!localStorage.getItem(T)}catch(e){return false}}
- function boot(){['vendor/ts-fsrs.umd.js','db.js','sync.js','srs.js','conteudo.js','prioridade.js','redacao-plano.js','app.js'].reduce(function(p,src){return p.then(function(){return new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.body.appendChild(s)})})},Promise.resolve()).catch(function(){app.textContent='Falha ao carregar o app. Recarregue a página.'})}
+ function boot(){['vendor/ts-fsrs.umd.js','db.js','sync.js','srs.js','conteudo.js','prioridade.js','redacao-plano.js','historico.js','app.js'].reduce(function(p,src){return p.then(function(){return new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.body.appendChild(s)})})},Promise.resolve()).catch(function(){app.textContent='Falha ao carregar o app. Recarregue a página.'})}
  if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
  var app=document.getElementById('app');
  if(ok()){boot();return}

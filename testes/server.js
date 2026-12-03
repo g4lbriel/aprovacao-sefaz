@@ -1,7 +1,7 @@
 // Servidor de teste local: estáticos + funções /api (como no Vercel) + Supabase falso.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const ROOT=process.env.REPO||require('path').resolve(__dirname,'..');const P=+(process.env.PORT||4100);
-const fake={cfg:null,eventos:new Map(),estado:{},cards:{},disc:{},top:{},arq:{},tre:{},storage:{},chamadas:0,falhar:false};
+const fake={cfg:null,eventos:new Map(),estado:{},cards:{},disc:{},top:{},arq:{},tre:{},storage:{},chamadas:0,falhar:false,t:{},cardsX:{}};
 http.createServer((req,res)=>{
  const chunks=[];req.on('data',d=>chunks.push(d));req.on('end',()=>{
   fake.chamadas++;
@@ -16,6 +16,24 @@ http.createServer((req,res)=>{
   }
   let j=null;try{j=raw.length?JSON.parse(raw.toString()):null}catch(e){}
   const up=(m,rows,key)=>{for(const r of rows)m[key(r)]=Object.assign(m[key(r)]||{},r);res.statusCode=201;return res.end()};
+  const so=req.url.split('?')[0];
+  if(req.method==='GET'&&so==='/rest/v1/eventos'){
+   const q=new URL(req.url,'http://x').searchParams,tp=(q.get('tipo')||'').replace(/^in\.\(|\)$/g,'').split(',').filter(Boolean),or=q.get('or')||'',lim=+q.get('limit')||1000;
+   let m=or.match(/ocorrido_em\.gt\.([^,]+),and\(ocorrido_em\.eq\.[^,]+,id\.gt\.([^)]+)\)/),ts=null,id=null;
+   if(m){ts=m[1];id=m[2]}else{m=or.match(/ocorrido_em\.gt\.([^,)]+)/);if(m)ts=m[1]}
+   let l=[...fake.eventos.values()].filter(e=>e.ocorrido_em&&(!tp.length||tp.includes(e.tipo)));
+   if(ts)l=l.filter(e=>e.ocorrido_em>ts||(id&&e.ocorrido_em===ts&&e.id>id));
+   l.sort((a,b)=>a.ocorrido_em<b.ocorrido_em?-1:a.ocorrido_em>b.ocorrido_em?1:(a.id<b.id?-1:1));
+   fake.consultas=(fake.consultas||0)+1;
+   res.setHeader('content-type','application/json');return res.end(JSON.stringify(l.slice(0,lim).map(e=>({id:e.id,tipo:e.tipo,ocorrido_em:e.ocorrido_em,payload:e.payload}))));
+  }
+  const tm=so.match(/^\/rest\/v1\/(missoes|respostas|erros|redacoes|redacao_versoes|cartoes_sugeridos|dias)$/);
+  if(tm){
+   const tab=fake.t[tm[1]]||(fake.t[tm[1]]={}),pk=tm[1]==='dias'?'dia':'id';
+   if(req.method==='POST'){const ign=/ignore-duplicates/.test(req.headers.prefer||'');for(const r of j){const k=r[pk];if(ign&&tab[k])continue;tab[k]=Object.assign(tab[k]||{},r)}res.statusCode=201;return res.end()}
+   if(req.method==='PATCH'){const k=req.url.split('eq.')[1];if(tab[k])Object.assign(tab[k],j);res.statusCode=204;return res.end()}
+  }
+  if(req.method==='PATCH'&&so==='/rest/v1/cards'){const k=req.url.split('eq.')[1];fake.cardsX[k]=Object.assign(fake.cardsX[k]||{},j);res.statusCode=204;return res.end()}
   if(req.url.startsWith('/rest/v1/eventos')){for(const l of j){if(!fake.eventos.has(l.id))fake.eventos.set(l.id,l)}res.statusCode=201;return res.end()}
   if(req.url.startsWith('/rest/v1/rpc/gravar_estado')){const o=fake.estado[j.p_chave];if(!o||o.ts<j.p_ts)fake.estado[j.p_chave]={valor:j.p_valor,ts:j.p_ts};res.statusCode=204;return res.end()}
   if(req.url.startsWith('/rest/v1/rpc/gravar_card')){const o=fake.cards[j.p_id];if(!o||o.p_ts<j.p_ts)fake.cards[j.p_id]=j;res.statusCode=204;return res.end()}
@@ -107,8 +125,8 @@ process.env.ACCESS_CODE_HASH=crypto.createHash('sha256').update('1234').digest('
 const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.mjs':'text/javascript','.webmanifest':'application/manifest+json'};
 http.createServer((req,res)=>{
  const u=new URL(req.url,'http://x');
- if(u.pathname==='/__fake'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({eventos:[...fake.eventos.values()],estado:fake.estado,cfg:fake.cfg,cards:fake.cards,disc:fake.disc,top:fake.top,arq:fake.arq,tre:fake.tre,storage:fake.storage,chamadas:fake.chamadas}))}
- if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset').catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};return res.end('ok')}
+ if(u.pathname==='/__fake'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({eventos:[...fake.eventos.values()],estado:fake.estado,cfg:fake.cfg,cards:fake.cards,disc:fake.disc,top:fake.top,arq:fake.arq,tre:fake.tre,storage:fake.storage,chamadas:fake.chamadas,t:fake.t,cardsX:fake.cardsX,consultas:fake.consultas||0}))}
+ if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};fake.t={};fake.cardsX={};fake.consultas=0;return res.end('ok')}
  if(u.pathname==='/__ia'){return fetch('http://127.0.0.1:'+(P+2)+'/__ia',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(r=>r.text()).then(t=>{res.setHeader('content-type','application/json');res.end(t)})}
  if(u.pathname==='/__falhar'){fake.falhar=u.searchParams.get('v')==='1';return res.end('ok')}
  if(u.pathname.startsWith('/api/')){

@@ -1,7 +1,7 @@
 /* Envio da fila para o servidor. Estado de rede real: navigator.onLine mais o resultado do último envio. */
 (function(){
 'use strict';
-var TOKEN_KEY='aprovacao-sefaz-token',LOTE=100;
+var TOKEN_KEY='aprovacao-sefaz-token',LOTE=100,LOTE_BYTES=1500000;
 var S={online:navigator.onLine,enviando:false,erro:'',fila:0,ultimo:null,sujo:false};
 var ouvintes=[],timer=null,espera=0;
 function notificar(){ouvintes.forEach(function(f){try{f(S)}catch(e){}})}
@@ -23,7 +23,9 @@ function enviar(){
  if(!token()){S.erro='sem_token';notificar();return Promise.resolve()}
  S.enviando=true;notificar();
  return Promise.all([DB.lote(LOTE),lerEstadoParaEnvio(),DB.dispositivo()]).then(function(a){
-  var evs=a[0],est=a[1],disp=a[2];
+  var todos=a[0],est=a[1],disp=a[2],evs=[],tam=0;
+  // Eventos com mapa, questões ou correção completa são grandes: o lote também é limitado em bytes.
+  for(var q=0;q<todos.length;q++){var n=JSON.stringify(todos[q]).length;if(evs.length&&tam+n>LOTE_BYTES)break;evs.push(todos[q]);tam+=n}
   if(!evs.length&&!est)return {vazio:true};
   var estTs=est&&est.ts;
   return fetch('/api/sync',{method:'POST',headers:{'content-type':'application/json','x-token':token()},body:JSON.stringify({dispositivo:disp,eventos:evs.map(function(e){return {id:e.id,tipo:e.tipo,ts:e.ts,payload:e.payload}}),estado:est})})
@@ -36,7 +38,7 @@ function enviar(){
    var ids=(j.aceitos||[]).concat(j.rejeitados||[]);
    return DB.remover(ids).then(function(){
     if(est)return DB.get('estado_ts').then(function(t){if(t===estTs){S.sujo=false;return DB.del('estado_sujo')}});
-   }).then(function(){return {mais:evs.length>=LOTE}});
+   }).then(function(){return {mais:todos.length>=LOTE||evs.length<todos.length}});
   });
  }).then(function(r){
   S.online=true;S.erro='';espera=0;if(!(r&&r.vazio))S.ultimo=new Date();
