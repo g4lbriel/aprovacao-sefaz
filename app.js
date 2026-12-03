@@ -18,7 +18,8 @@ var IC={
  play:'<path d="M7 5l12 7-12 7z"/>',
  upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
  hour:'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
- plus:'<path d="M12 5v14M5 12h14"/>'
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>'
 };
 function ic(n){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[n]+'</svg>'}
 
@@ -30,13 +31,14 @@ var VF=[
  {t:'O caminho crítico é a sequência de atividades de menor duração do cronograma.',a:false,c:'Verdadeira seria: o caminho crítico é a sequência de maior duração e define o menor prazo possível para o projeto. Em geral, suas atividades têm folga zero.'},
  {t:'O grupo Monitoramento e Controle só começa depois que a Execução termina.',a:false,c:'Verdadeira seria: Monitoramento e Controle acontece ao longo de todo o projeto, em paralelo com os outros grupos.'}
 ];
+var TOP_DEMO='a6e6b33f-9439-4b5f-b49b-4635b2190919';
 var CARDS=[
  {id:'7302c460-689e-45c9-8e8b-de4713c9c76f',frente:'O que diferencia um projeto de uma operação?',verso:'Projeto é temporário e entrega um resultado único. Operação é contínua e repetitiva.'},
  {id:'f61dafed-a1aa-4781-9424-2ba714a9597e',frente:'O que é uma linha de base (baseline)?',verso:'A versão aprovada de escopo, cronograma ou custo, usada como referência para medir o desempenho.'},
  {id:'c98530ec-69e3-4c60-9d6a-01a6249c68d5',frente:'O que é um marco (milestone) no cronograma?',verso:'Um ponto ou evento significativo do projeto, com duração zero.'},
  {id:'0e476da3-d0a0-4ef4-8703-65ebdb7506d1',frente:'Qual a diferença entre programa e portfólio?',verso:'Programa reúne projetos relacionados, gerenciados de forma coordenada. Portfólio reúne projetos e programas alinhados à estratégia da organização.'},
  {id:'5f008f75-dfb9-4233-bd8a-253721b4ed3b',frente:'Qual o papel do escritório de projetos (PMO)?',verso:'Padronizar processos e apoiar a governança dos projetos da organização.'}
-].map(function(c){c.disciplina='Informática';c.topico='Gestão de projetos';return c});
+].map(function(c){c.disciplina='Informática';c.topico='Gestão de projetos';c.topico_id=TOP_DEMO;return c});
 
 var SIM=[
  {t:'Uma equipe de projeto tem 6 pessoas, contando o gerente. Quantos canais de comunicação possíveis existem entre elas?',o:['12','15','18','30','36'],r:1,calc:'Canais = n(n-1)/2. Com n = 6: 6 x 5 / 2 = 15.',why:['Não corresponde à fórmula.','Correto: 6 x 5 / 2 = 15.','Não corresponde à fórmula.','É 6 x 5 sem dividir por 2, o que conta cada canal duas vezes.','É 6 ao quadrado, que também conta canais repetidos e a pessoa consigo mesma.']},
@@ -46,11 +48,22 @@ var SIM=[
 var TEMA='Explique a relação entre os grupos de processos e as áreas de conhecimento do PMBOK e cite dois documentos produzidos no planejamento.';
 var AREAS=[['Integração','Coordena todas as demais. Inclui o termo de abertura e o plano de gerenciamento.'],['Escopo','Define e controla o que está no projeto. Inclui a EAP.'],['Tempo','Cronograma: atividades, durações e caminho crítico.'],['Custos','Estimativas, orçamento e controle de custos.'],['Qualidade','Planejar, garantir e controlar a qualidade.'],['Recursos Humanos','Montar e desenvolver a equipe.'],['Comunicações','Quem recebe qual informação, quando e como.'],['Riscos','Identificar, analisar e responder a riscos.'],['Aquisições','Contratar bens e serviços externos.'],['Partes Interessadas','Identificar e engajar quem afeta ou é afetado. Nova na 5ª edição.']];
 
-var STEPS=[{k:'mapa',t:'Mapa do assunto',m:6},{k:'vf',t:'Pré-teste V ou F',m:5},{k:'cards',t:'Cartões',m:5},{k:'sim',t:'Simulado mini',m:6},{k:'disc',t:'Discursiva',m:12}];
+var STEPS_ALL={mapa:{k:'mapa',t:'Mapa do assunto',m:6},vf:{k:'vf',t:'Pré-teste V ou F',m:5},cards:{k:'cards',t:'Cartões',m:5},sim:{k:'sim',t:'Simulado mini',m:6},disc:{k:'disc',t:'Discursiva',m:12}};
+/* Os modos só encurtam a mesma sequência. Quem decide a ordem das etapas continua sendo o sistema. */
+var MODOS={integral:{n:'Integral',d:'Sequência completa',k:['mapa','vf','cards','sim','disc']},reduzida:{n:'Reduzida',d:'Sem a discursiva',k:['mapa','vf','cards','sim']},manutencao:{n:'Manutenção',d:'Só revisão, sem conteúdo novo',k:['cards','sim']},descanso:{n:'Descanso',d:'Nada hoje, nada zera',k:[]}};
+function modo(){return MODOS[S.modo]?S.modo:'integral'}
+function passos(){return MODOS[modo()].k.map(function(k){return STEPS_ALL[k]})}
+function passoK(){var p=passos()[S.step];return p?p.k:null}
+function temPasso(k){return MODOS[modo()].k.indexOf(k)>=0}
+function minutos(){return passos().reduce(function(a,x){return a+x.m},0)}
+/* Truques usuais da banca. Servem para etiquetar os seus erros e, na geração por IA, para montar afirmações falsas realistas. */
+var TRUQUES=[['quem','Trocou quem faz'],['numero','Trocou prazo ou número'],['absoluta','Palavra absoluta'],['inverteu','Inverteu requisito ou termo'],['norma','Contrariou a norma ou o padrão']];
+var CAIXAS=[['nao_sabia','Não sabia'],['li_errado','Li errado'],['banca','A banca enganou']];
+function rotuloDe(l,k){for(var i=0;i<l.length;i++){if(l[i][0]===k)return l[i][1]}return ''}
 
 /* ---------- Estado ---------- */
 var KEY='aprovacao-proto-'+(document.body.dataset.tema||'x');
-var S={step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0,fila:null},sim:{i:0,pick:[],calc:false},xp:840,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:''};
+var S={step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0,fila:null},sim:{i:0,pick:[],calc:false},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[]};
 var lastSaved='',saveT=null;
 function snapshot(){return JSON.parse(JSON.stringify(S))}
 function flushSave(){
@@ -91,8 +104,8 @@ function route(){return (location.hash||'#inicio').slice(1)||'inicio'}
 function go(h){if(location.hash==='#'+h){render(true)}else{location.hash=h}}
 
 /* ---------- Peças visuais ---------- */
-function ring(p,size,sw,label){var r=(size-sw)/2,c=2*Math.PI*r,m=size/2;
- return '<div class="ring" style="--s:'+size+'px"><svg viewBox="0 0 '+size+' '+size+'" role="img" aria-label="'+esc(label)+' '+p+' por cento"><circle class="rt" cx="'+m+'" cy="'+m+'" r="'+r+'" stroke-width="'+sw+'"/><circle class="rf" cx="'+m+'" cy="'+m+'" r="'+r+'" stroke-width="'+sw+'" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+(c*(1-p/100)).toFixed(1)+'" transform="rotate(-90 '+m+' '+m+')"/></svg><span class="ring-c"><b>'+p+'<small>%</small></b></span></div>'}
+function ring(p,size,sw,label){var vazio=(p===null||p===undefined);if(vazio)p=0;var r=(size-sw)/2,c=2*Math.PI*r,m=size/2;
+ return '<div class="ring" style="--s:'+size+'px"><svg viewBox="0 0 '+size+' '+size+'" role="img" aria-label="'+esc(label)+(vazio?' sem dados':' '+p+' por cento')+'"><circle class="rt" cx="'+m+'" cy="'+m+'" r="'+r+'" stroke-width="'+sw+'"/><circle class="rf" cx="'+m+'" cy="'+m+'" r="'+r+'" stroke-width="'+sw+'" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+(c*(1-p/100)).toFixed(1)+'" transform="rotate(-90 '+m+' '+m+')"/></svg><span class="ring-c"><b>'+(vazio?'-':p+'<small>%</small>')+'</b></span></div>'}
 function redeInfo(){
  var o=SYNC.estado,n=o.fila,f=n+' na fila';
  if(o.erro==='nao_autorizado'||o.erro==='sem_token')return {cl:' off',t:'Entrar de novo, '+f,b:'auth'};
@@ -115,10 +128,23 @@ function atualizarRede(){
  if(route()==='ajustes')preencherArmazenamento();
 }
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},1600)}
+function p2(n){return (n<10?'0':'')+n}
+function hoje(){var d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function dataBr(iso){var a=String(iso).slice(0,10).split('-');return a[2]+'/'+a[1]}
+function uuid(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)})}
+/* Estado de domínio do tópico, só pelo que foi registrado: 0 sem registro, 1 estudado, 2 revisado, 3 dominado.
+   Revisado: um cartão do tópico foi revisto (já aprendido) e lembrado. Dominado: depois de revisar, acertou questão. */
+function domTop(tid){var x=S.dom[tid];if(!x||!x.e)return 0;if(x.r&&x.q&&x.q>=x.r)return 3;if(x.r)return 2;return 1}
+function domReg(tid,campo){var x=S.dom[tid]||(S.dom[tid]={});if(campo==='e'&&x.e)return;if(campo==='q'&&!(x.r&&x.e))return;if(campo!=='e'&&!x.e)return;x[campo]=new Date().toISOString()}
+function resumoDom(ts){var r=[0,0,0,0];ts.forEach(function(t){r[domTop(t[3])]++});return {sem:r[0],est:r[1],rev:r[2],dom:r[3],n:ts.length,visto:r[1]+r[2]+r[3]}}
+function pctDisc(d){var r=resumoDom(d.t);return r.visto?Math.round(r.dom/r.n*100):null}
+function registrarResp(tipo,i,ok){S.resp.push({t:new Date().toISOString(),tipo:tipo,i:i,ok:!!ok,topico:TOP_DEMO});if(S.resp.length>2000)S.resp=S.resp.slice(-2000);if(ok)domReg(TOP_DEMO,'q')}
+function registrarErro(tipo,i,pensou,certo,fonte,enunciado){var e={id:uuid(),t:new Date().toISOString(),tipo:tipo,topico:TOP_DEMO,enunciado:enunciado,pensou:pensou,certo:certo,fonte:fonte,caixa:null,truque:null,resolvido:false};S.erros.push(e);emit('erro_registrado',e);return e.id}
+function erroPorId(id){for(var i=0;i<S.erros.length;i++){if(S.erros[i].id===id)return S.erros[i]}return null}
 function addXp(n){S.xp+=n;toast('+'+n+' XP')}
 function nivel(){return Math.floor(S.xp/250)+1}
 
-var NAV=[['inicio','Missão','play'],['disciplinas','Edital','layers'],['mapas','Mapas','study'],['plano','Plano','cal'],['ajustes','Ajustes','sliders']];
+var NAV=[['inicio','Missão','play'],['disciplinas','Edital','layers'],['mapas','Mapas','study'],['plano','Plano','cal'],['raiox','Raio-X','chart'],['ajustes','Ajustes','sliders']];
 function shell(inner,focus){
  var r=route(),col=S.collapsed===null?(window.innerWidth<1100):S.collapsed;
  var cur=function(id){return (r===id||(id==='inicio'&&r==='sessao'))?' aria-current="page"':''};
@@ -131,23 +157,24 @@ function shell(inner,focus){
 
 /* ---------- Páginas ---------- */
 function estudo(){
- var items=STEPS.map(function(s,i){var st=S.done||i<S.step?'ok':(i===S.step&&S.started?'':'mute');return '<div class="row"><div><b>'+(i+1)+'. '+s.t+'</b><div class="muted" style="font-size:13px">'+s.m+' min</div></div><span class="chip '+(st==='ok'?'ok':(st===''?'':'mute'))+'">'+(st==='ok'?'Feito':(st===''?'Em andamento':'Pendente'))+'</span></div>'}).join('');
+ var items=passos().map(function(s,i){var st=S.done||i<S.step?'ok':(i===S.step&&S.started?'':'mute');return '<div class="row"><div><b>'+(i+1)+'. '+s.t+'</b><div class="muted" style="font-size:13px">'+s.m+' min</div></div><span class="chip '+(st==='ok'?'ok':(st===''?'':'mute'))+'">'+(st==='ok'?'Feito':(st===''?'Em andamento':'Pendente'))+'</span></div>'}).join('');
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Hoje</p><h1 class="h1">Estudo do dia</h1></div></header><section class="card"><h2 class="h2" style="margin-bottom:6px">Gestão de projetos, PMBOK 5ª edição</h2><p class="muted">Você não escolhe a próxima etapa. Ao começar, o sistema leva de um passo ao seguinte e registra cada um.</p><div class="list" style="margin-top:12px">'+items+'</div><div style="margin-top:16px"><button class="btn primary big" id="start" type="button">'+ic('play')+(S.started&&!S.done?'Continuar de onde parou':'Começar')+'</button></div></section></div>'}
 
 function plano(){
- var dias=Math.ceil(S.hrs/S.day),fim=new Date(2026,11,2+dias).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
+ var dias=Math.ceil(S.hrs/S.day),fim=new Date(Date.now()+dias*864e5).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
  var ph=[['Cobertura',.5],['Consolidação',.3],['Reta final',.2]].map(function(p){return '<div class="phase"><span>'+p[0]+'</span><div class="bar"><i style="width:'+p[1]*100+'%"></i></div><span class="num muted">'+Math.round(S.hrs*p[1])+' h</span></div>'}).join('');
- var wk=['Q','Q','S','S','D','S','T'].map(function(l,i){return '<div>'+l+'<b class="'+(i<5?'d':'')+(i===0?' t':'')+'">'+(2+i)+'</b></div>'}).join('');
+ var hj=new Date(),dw=(hj.getDay()+6)%7;
+ var wk=['S','T','Q','Q','S','S','D'].map(function(l,i){var d=new Date(hj.getFullYear(),hj.getMonth(),hj.getDate()-dw+i),iso=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());return '<div>'+l+'<b class="'+(S.dias.indexOf(iso)>=0?'d':(S.descansos.indexOf(iso)>=0?'r':''))+(iso===hoje()?' t':'')+'">'+d.getDate()+'</b></div>'}).join('');
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Projeto</p><h1 class="h1">Plano de estudo</h1></div><span class="chip warn">Simulação</span></header>'+
  '<section class="card"><div class="card-h"><h2 class="h2">Sefaz-BA, Agente de Tributos, Tecnologia</h2><span class="chip">Banca: Cesgranrio</span></div><div class="form"><div class="field"><label for="hrs">Tempo total, em horas</label><input id="hrs" class="input" type="number" min="10" max="1000" value="'+S.hrs+'"></div><div class="field"><label for="day">Tempo por dia, em horas</label><input id="day" class="input" type="number" min="0.5" max="10" step="0.5" value="'+S.day+'"></div></div>'+
  '<p style="margin-top:14px"><b>'+dias+' dias</b> de estudo. Se começar hoje, termina em <b>'+fim+'</b>.</p><p class="src" style="margin-top:4px">Valores definitivos de prazo e tempo diário ficam para depois do edital.</p></section>'+
- '<section class="grid cols-2"><div class="card"><h2 class="h2" style="margin-bottom:12px">Fases</h2><div style="display:flex;flex-direction:column;gap:12px">'+ph+'</div></div><div class="card"><h2 class="h2" style="margin-bottom:12px">Esta semana</h2><div class="days">'+wk+'</div><p class="src" style="margin-top:12px">Dia sem estudo não zera nada. O sistema reagenda sem acumular tudo no dia seguinte.</p></div></section></div>'}
+ '<section class="grid cols-2"><div class="card"><h2 class="h2" style="margin-bottom:12px">Fases</h2><div style="display:flex;flex-direction:column;gap:12px">'+ph+'</div></div><div class="card"><h2 class="h2" style="margin-bottom:12px">Esta semana</h2><div class="days">'+wk+'</div><p class="src" style="margin-top:12px">Laranja: dia estudado. Azul: descanso registrado. Dia sem estudo não zera nada.</p></div></section></div>'}
 
 function ajustes(){
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Conta</p><h1 class="h1">Ajustes</h1></div></header>'+
  iaCard()+
  '<section class="card"><div class="card-h"><h2 class="h2">Armazenamento e sincronização</h2><span class="chip" id="st-rede">...</span></div><div class="list"><div class="row"><div><b>Armazenamento persistente</b><div class="muted" style="font-size:13px" id="st-pers">Verificando...</div></div></div><div class="row"><div><b>Espaço usado neste aparelho</b><div class="muted" style="font-size:13px" id="st-uso">Verificando...</div></div></div><div class="row"><div><b>Fila de envio</b><div class="muted" style="font-size:13px" id="st-fila">...</div></div><button class="btn" type="button" id="sync-now">Sincronizar agora</button></div><div class="row"><div><b>Aparelho</b><div class="muted" style="font-size:13px" id="st-disp">...</div></div></div></div></section>'+
- '<section class="card"><div class="card-h"><h2 class="h2">Voz e offline</h2></div><div class="list"><div class="row"><div><b>Microfone nos campos de texto</b><div class="muted" style="font-size:13px">Exceto na redação. O áudio é transcrito e você corrige antes de enviar.</div></div><span class="chip ok">Ligado</span></div><div class="row"><div><b>Reiniciar a demonstração</b><div class="muted" style="font-size:13px">Volta o estudo de hoje ao começo.</div></div><button class="btn" type="button" id="reset">Reiniciar</button></div></div></section></div>'}
+ '<section class="card"><div class="card-h"><h2 class="h2">Voz e offline</h2></div><div class="list"><div class="row"><div><b>Microfone nos campos de texto</b><div class="muted" style="font-size:13px">Exceto na redação. O áudio é transcrito e você corrige antes de enviar.</div></div><span class="chip ok">Ligado</span></div><div class="row"><div><b>Refazer a missão de hoje</b><div class="muted" style="font-size:13px">Volta a missão de hoje ao começo. Domínio, erros e cartões não mudam.</div></div><button class="btn" type="button" id="reset">Refazer</button></div></div></section></div>'}
 
 /* ---------- IA: token, teste e modelos (o token fica só no servidor) ---------- */
 var IA={est:null,modelos:null,msg:'',erro:false,ocupado:'',tok:'',p:'',f:'',carregou:false};
@@ -316,11 +343,16 @@ function mapasPage(){
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Biblioteca</p><h1 class="h1">Mapas por tipo de conteúdo</h1></div></header><p class="muted">Cada tipo de conteúdo ganha uma composição própria. Conceito pede definições e comparações. Cálculo pede o passo a passo com números. Fluxo pede o desenho do processo.</p><div class="tabs">'+tabs.map(function(t){return '<button type="button" class="sw" data-mv="'+t[0]+'" aria-pressed="'+(cur===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>'+body+'</div>'}
 
 function micBox(id,ph,val){return '<div class="mic-row"><textarea id="'+id+'" class="input" aria-label="'+esc(ph)+'" placeholder="'+esc(ph)+'">'+esc(val||'')+'</textarea><div><button type="button" class="mic" data-mic="'+id+'" aria-label="Gravar áudio">'+ic('mic')+'</button><div class="mst" id="mst-'+id+'">Voz</div></div></div>'}
+function classificador(id){
+ var e=id&&erroPorId(id);if(!e)return '';
+ var cx=CAIXAS.map(function(c){return '<button type="button" class="sw sm" data-cx="'+id+':'+c[0]+'" aria-pressed="'+(e.caixa===c[0])+'">'+c[1]+'</button>'}).join('');
+ var tr=e.caixa==='banca'?'<p class="src" style="margin-top:10px">Qual foi o truque?</p><div class="tabs">'+TRUQUES.map(function(t){return '<button type="button" class="sw sm" data-tq="'+id+':'+t[0]+'" aria-pressed="'+(e.truque===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>':'';
+ return '<div class="clf"><p class="eyebrow">Por que errou? (opcional)</p><div class="tabs">'+cx+'</div>'+tr+'</div>'}
 function vfStep(){
  var i=S.vf.i,q=VF[i],r=S.vf.res[i];
  var fb=r===undefined?'':'<div class="fb '+(r?'ok':'bad')+'"><b>'+(r?'Você acertou':'Você errou')+'</b><p>'+esc(q.c)+'</p></div>';
  return '<p class="eyebrow">Afirmação '+(i+1)+' de '+VF.length+'</p><div class="stmt">'+esc(q.t)+'</div>'+
- (r===undefined?'<div class="vf-row"><button class="btn" data-v="1" type="button">Verdadeiro</button><button class="btn" data-v="0" type="button">Falso</button></div>':fb)+
+ (r===undefined?'<div class="vf-row"><button class="btn" data-v="1" type="button">Verdadeiro</button><button class="btn" data-v="0" type="button">Falso</button></div>':fb+(r===false?classificador(S.vf.err&&S.vf.err[i]):''))+
  '<div class="field" style="margin-top:6px"><label>Explique por quê (opcional)</label>'+micBox('why','Fale ou escreva em uma frase',S.why)+'</div><p class="src">Simulação: no site real o áudio é transcrito e o texto aparece para você corrigir antes de enviar.</p>'}
 function filaCartoes(){
  if(!S.cd.fila)S.cd.fila=SRS.vencidos().map(function(c){return c.id});
@@ -340,7 +372,7 @@ function simStep(){
  var opts=q.o.map(function(o,k){var cl=d?(k===q.r?' right':(k===p?' wrong':'')):'';return '<button type="button" class="opt'+cl+'" data-o="'+k+'"'+(d?' disabled':'')+'><b>'+'ABCDE'[k]+'</b><span>'+esc(o)+(d?'<small>'+esc(q.why[k])+'</small>':'')+'</span></button>'}).join('');
  return '<p class="eyebrow">Questão '+(i+1)+' de '+SIM.length+'</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(q.t)+'</div><div style="display:flex;flex-direction:column;gap:8px">'+opts+'</div>'+
  (q.calc?'<button type="button" class="btn ghost" id="calc" style="align-self:flex-start">'+(S.sim.calc?'Ocultar o cálculo':'Ver o cálculo')+'</button>'+(S.sim.calc?'<div class="calc">'+esc(q.calc)+'</div>':''):'')+
- (d?'<p class="src">Cada alternativa errada vira uma afirmação para fixar. Nenhuma repete as perguntas dos passos anteriores.</p>':'')}
+ (d&&p!==q.r?classificador(S.sim.err&&S.sim.err[i]):'')+(d?'<p class="src">Nenhuma questão repete as perguntas dos passos anteriores. O erro vai para o Caderno de erros.</p>':'')}
 function discStep(){
  return '<p class="eyebrow">Discursiva técnica, exemplo</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(TEMA)+'</div><div class="field"><label>Plano de ideias, de memória</label>'+micBox('plan','3 a 5 tópicos que a resposta deve cobrir',S.plan)+'</div><div class="field"><label for="essay">Texto</label><textarea id="essay" class="input" style="min-height:220px" placeholder="Escreva aqui. Sem microfone nesta caixa, como na prova."></textarea><span class="mst" id="wc">0 palavras</span></div><p class="src">Você pode pular a escrita hoje. O plano de ideias já conta como treino de recuperação.</p>'}
 function fimStep(){
@@ -348,17 +380,19 @@ function fimStep(){
  return '<div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:10px"><div class="mnum" style="width:64px;height:64px">'+ic('check')+'</div><h2 class="h1">Estudo de hoje concluído</h2><p class="muted">As afirmações e questões erradas entram na fila de revisão.</p></div><div class="summary"><div class="card kpi"><span class="kpi-n">'+ok+'/'+VF.length+'</span><span class="kpi-l">V ou F certas</span></div><div class="card kpi"><span class="kpi-n">'+S.cd.rated+'</span><span class="kpi-l">Cartões revistos</span></div><div class="card kpi"><span class="kpi-n">'+sk+'/'+SIM.length+'</span><span class="kpi-l">Simulado</span></div><div class="card kpi"><span class="kpi-n">+'+Math.max(20,ok*10+sk*15+S.cd.rated*5)+'</span><span class="kpi-l">XP do dia</span></div></div><p class="muted">Próxima revisão deste assunto: amanhã.</p>'}
 
 function sessao(){
- var s=S.step,fim=s>=STEPS.length;
- var seg='<div class="seg">'+STEPS.map(function(_,i){return '<i class="'+(i<s?'d':(i===s?'c':''))+'"></i>'}).join('')+'</div>';
- var body=fim?fimOps():[mapa,vfStep,cardStep,simStep,discStep][s]();
- var lab='Continuar',dis=false,hint='';
+ var s=S.step,fim=s>=passos().length;
+ var seg='<div class="seg">'+passos().map(function(_,i){return '<i class="'+(i<s?'d':(i===s?'c':''))+'"></i>'}).join('')+'</div>';
+ var body=fim?fimOps():({mapa:mapa,vf:vfStep,cards:cardStep,sim:simStep,disc:discStep})[passoK()]();
+ var k=passoK(),ult=s===passos().length-1,lab='Continuar',dis=false,hint='';
+ var pr=passos()[s+1],PARA={vf:'o pré-teste',cards:'os cartões',sim:'o simulado',disc:'a discursiva'};
+ var fimLab=ult?'Concluir a missão':'Continuar para '+(pr?PARA[pr.k]:'');
  if(fim){lab='Voltar ao início'}
- else if(s===0){lab='Continuar para o pré-teste'}
- else if(s===1){var r=S.vf.res[S.vf.i];dis=r===undefined;lab=dis?'Responda para continuar':(S.vf.i<VF.length-1?'Próxima afirmação':'Continuar para os cartões');hint='Afirmação '+(S.vf.i+1)+' de '+VF.length}
- else if(s===2){var fl=filaCartoes();if(!fl.length){dis=false;lab='Continuar para o simulado';hint='Sem cartões hoje'}else{dis=true;lab=S.cd.flip?'Avalie o cartão':'Toque no cartão';hint='Cartão '+(S.cd.i+1)+' de '+fl.length}}
- else if(s===3){var p=S.sim.pick[S.sim.i];dis=p===undefined;lab=dis?'Escolha uma alternativa':(S.sim.i<SIM.length-1?'Próxima questão':'Continuar para a discursiva');hint='Questão '+(S.sim.i+1)+' de '+SIM.length}
- else if(s===4){lab='Concluir a missão';hint='Última fase'}
- var top='<header class="study-top"><div class="study-top-in"><div class="study-row"><button class="x" id="exit" type="button" aria-label="Sair, progresso salvo">'+ic('x')+'</button>'+seg+'</div><div class="study-t"><span>'+(fim?'Resumo':'Fase '+(s+1)+' de '+STEPS.length+': '+STEPS[s].t)+'</span><span>Ponto de controle salvo</span></div></div></header>';
+ else if(k==='mapa'){lab=fimLab}
+ else if(k==='vf'){var r=S.vf.res[S.vf.i];dis=r===undefined;lab=dis?'Responda para continuar':(S.vf.i<VF.length-1?'Próxima afirmação':fimLab);hint='Afirmação '+(S.vf.i+1)+' de '+VF.length}
+ else if(k==='cards'){var fl=filaCartoes();if(!fl.length){dis=false;lab=fimLab;hint='Sem cartões hoje'}else{dis=true;lab=S.cd.flip?'Avalie o cartão':'Toque no cartão';hint='Cartão '+(S.cd.i+1)+' de '+fl.length}}
+ else if(k==='sim'){var p=S.sim.pick[S.sim.i];dis=p===undefined;lab=dis?'Escolha uma alternativa':(S.sim.i<SIM.length-1?'Próxima questão':fimLab);hint='Questão '+(S.sim.i+1)+' de '+SIM.length}
+ else if(k==='disc'){lab='Concluir a missão';hint='Última fase'}
+ var top='<header class="study-top"><div class="study-top-in"><div class="study-row"><button class="x" id="exit" type="button" aria-label="Sair, progresso salvo">'+ic('x')+'</button>'+seg+'</div><div class="study-t"><span>'+(fim?'Resumo':'Fase '+(s+1)+' de '+passos().length+': '+passos()[s].t)+'</span><span>Ponto de controle salvo</span></div></div></header>';
  var foot='<footer class="study-foot"><div class="study-foot-in"><span class="muted" style="font-size:13px">'+hint+'</span><button class="btn primary big" id="next" type="button"'+(dis?' disabled':'')+'>'+lab+'</button></div></footer>';
  return '<div class="study">'+top+'<div class="study-body"'+(s===0?' style="max-width:1120px"':'')+'>'+body+'</div>'+foot+'</div>'}
 
@@ -366,27 +400,70 @@ function sessao(){
 var RANKS=[['Aspirante',0],['Analista',500],['Agente',1500],['Agente pleno',3000]];
 function patente(){var i=0;for(var k=0;k<RANKS.length;k++){if(S.xp>=RANKS[k][1])i=k}var nx=RANKS[i+1];return {n:RANKS[i][0],next:nx?nx[0]:null,pct:nx?Math.round((S.xp-RANKS[i][1])/(nx[1]-RANKS[i][1])*100):100,falta:nx?nx[1]-S.xp:0}}
 function briefing(){
- var rv=SRS.revisoesVencidas(),d=new Date(2026,11,2),dt=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),pt=patente();
- var inprog=S.started&&!S.done;
- var fases=STEPS.map(function(x,i){var st=(S.done||i<S.step)?'ok':((inprog&&i===S.step)||(!S.started&&i===0)?'now':'next');return '<li class="fase '+st+'"><i>'+(st==='ok'?ic('check'):(i+1))+'</i><span><b>'+x.t+'</b><small>'+x.m+' min</small></span><em>'+(st==='ok'?'Concluída':(st==='now'?(inprog?'Você parou aqui':'Primeira fase'):'Bloqueada'))+'</em></li>'}).join('');
- var btn=S.done?'Rever o resumo':(inprog?'Continuar: fase '+(S.step+1)+' de 5':'Iniciar missão');
- var rings=CONT.discs().map(function(x){return '<div class="rg">'+ring(x.p,84,8,x.n)+'<span>'+esc(x.n)+'<small>'+x.q+'</small></span></div>'}).join('');
+ var rv=SRS.revisoesVencidas(),dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),pt=patente();
+ var P=passos(),md=modo(),desc=md==='descanso',inprog=S.started&&!S.done,trava=S.started&&!S.done&&S.step>0||S.done;
+ var modos='<div class="modos" role="group" aria-label="Modo do dia">'+Object.keys(MODOS).map(function(k){return '<button type="button" class="sw" data-modo="'+k+'" aria-pressed="'+(md===k)+'"'+(trava?' disabled':'')+'>'+MODOS[k].n+'</button>'}).join('')+'</div><p class="src modo-d">'+MODOS[md].d+'. O modo só encurta a sequência, a ordem das etapas continua a mesma.'+(trava?' O modo fica travado depois que a missão começa.':'')+'</p>';
+ var fases=P.map(function(x,i){var st=(S.done||i<S.step)?'ok':((inprog&&i===S.step)||(!S.started&&i===0)?'now':'next');return '<li class="fase '+st+'"><i>'+(st==='ok'?ic('check'):(i+1))+'</i><span><b>'+x.t+'</b><small>'+x.m+' min</small></span><em>'+(st==='ok'?'Concluída':(st==='now'?(inprog?'Você parou aqui':'Primeira fase'):'Bloqueada'))+'</em></li>'}).join('');
+ var btn=S.done?'Rever o resumo':(inprog&&S.step>0?'Continuar: fase '+(S.step+1)+' de '+P.length:'Iniciar missão');
+ var ds=CONT.discs(),todos=[];ds.forEach(function(d){todos=todos.concat(d.t)});
+ var rt=resumoDom(todos),conq=rt.visto?Math.round(rt.dom/rt.n*100):null;
+ var rings=ds.map(function(x,i){var pc=pctDisc(x);return '<div class="rg d'+(i%6)+'">'+ring(pc,84,8,x.n)+'<span>'+esc(x.n)+'<small>'+x.q+'</small></span></div>'}).join('');
+ var mes=hoje().slice(0,7),nd=S.dias.filter(function(x){return x.slice(0,7)===mes}).length;
+ var lim=Date.now()-7*864e5,rw=S.resp.filter(function(x){return Date.parse(x.t)>=lim}),ac=rw.length?Math.round(rw.filter(function(x){return x.ok}).length/rw.length*100):null;
+ var miolo=desc?'<div class="fases"><p>'+(S.descansos.indexOf(hoje())>=0?'Descanso registrado para hoje. Nada foi zerado e as revisões continuam esperando.':'Hoje fica sem missão. Registre o descanso para o dia constar como descansado, sem cobrança.')+'</p></div><button class="btn primary big brief-b" id="descanso" type="button"'+(S.descansos.indexOf(hoje())>=0?' disabled':'')+'>'+ic('check')+(S.descansos.indexOf(hoje())>=0?'Descanso registrado':'Registrar descanso de hoje')+'</button>':'<ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button">'+ic(S.done?'check':'play')+btn+'</button>';
  return '<div class="page">'+
  '<header class="page-head"><div><p class="eyebrow">'+dt+' · fase de cobertura</p><h1 class="h1">Missão de hoje</h1></div><span class="chip rank">'+pt.n+' · '+S.xp+' XP</span></header>'+
- '<section class="card brief"><div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Missão 13 · Informática</p><h2 class="brief-t">Gestão de projetos</h2><p class="brief-o"><b>Objetivo:</b> fixar os 5 grupos de processos, as 10 áreas e os documentos que mais caem no PMBOK.</p><div class="brief-m"><span>'+ic('hour')+'34 min</span><span>5 fases</span><span>Recompensa: +60 XP</span></div></div>'+
- '<ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button">'+ic(S.done?'check':'play')+btn+'</button></section>'+
- '<section class="grid cols-2"><div class="card"><div class="card-h"><h2 class="h2">Patente</h2><span class="chip warn">Dados de exemplo</span></div><p><b>'+pt.n+'</b>'+(pt.next?' · faltam <b class="num">'+pt.falta+' XP</b> para '+pt.next:'')+'</p><div class="bar" style="margin-top:10px"><i style="width:'+pt.pct+'%"></i></div><p class="src" style="margin-top:10px">Patente sobe com a cobertura do edital. Nunca desce.</p></div>'+
- '<div class="card"><div class="card-h"><h2 class="h2">Edital conquistado</h2></div><div style="display:flex;gap:18px;align-items:center">'+ring(38,112,11,'Edital conquistado')+'<p style="font-size:14px">38% dos tópicos já vistos ao menos uma vez. Estimativa pelo edital de 2022.</p></div></div></section>'+
- '<section class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">12<small style="font-size:.45em;color:var(--muted)">/30</small></span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">71%</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">+4 pontos</span></div><div class="card kpi"><span class="kpi-n">'+rv.length+'</span><span class="kpi-l">Revisões vencidas</span><span class="kpi-d"'+(rv.length?' style="color:var(--warn)"':'')+'>'+(rv.length?'cerca de '+Math.max(1,Math.round(rv.length*0.6))+' min':'nenhuma para hoje')+'</span></div></section>'+
- '<section class="card"><div class="card-h"><h2 class="h2">Por disciplina</h2></div><div class="rings">'+rings+'</div></section></div>'}
+ '<section class="card brief"><div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Informática</p><h2 class="brief-t">Gestão de projetos</h2><p class="brief-o"><b>Objetivo:</b> fixar os 5 grupos de processos, as 10 áreas e os documentos que mais caem no PMBOK.</p><div class="brief-m"><span>'+ic('hour')+(desc?'0 min':minutos()+' min')+'</span><span>'+P.length+(P.length===1?' fase':' fases')+'</span><span class="chip warn">Conteúdo de exemplo</span></div>'+modos+'</div>'+miolo+'</section>'+
+ '<section class="grid cols-2"><div class="card"><div class="card-h"><h2 class="h2">Patente</h2></div><p><b>'+pt.n+'</b>'+(pt.next?' · faltam <b class="num">'+pt.falta+' XP</b> para '+pt.next:'')+'</p><div class="bar" style="margin-top:10px"><i style="width:'+pt.pct+'%"></i></div><p class="src" style="margin-top:10px">XP vem das suas respostas. A patente nunca desce.</p></div>'+
+ '<div class="card"><div class="card-h"><h2 class="h2">Edital dominado</h2></div><div style="display:flex;gap:18px;align-items:center">'+ring(conq,112,11,'Edital dominado')+'<p style="font-size:14px">'+(rt.visto?'<b>'+rt.dom+'</b> de '+rt.n+' tópicos dominados. Revisados: <b>'+rt.rev+'</b>. Só estudados: <b>'+rt.est+'</b>.':'Nenhum tópico com registro ainda. O painel mostra um traço até você concluir uma missão.')+'</p></div></div></section>'+
+ '<section class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">'+(nd||'-')+'</span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">'+(ac===null?'-':ac+'%')+'</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">'+(rw.length?rw.length+(rw.length===1?' resposta':' respostas'):'sem respostas ainda')+'</span></div><div class="card kpi"><span class="kpi-n">'+rv.length+'</span><span class="kpi-l">Revisões vencidas</span><span class="kpi-d"'+(rv.length?' style="color:var(--warn)"':'')+'>'+(rv.length?'cerca de '+Math.max(1,Math.round(rv.length*0.6))+' min':'nenhuma para hoje')+'</span></div></section>'+
+ '<section class="card"><div class="card-h"><h2 class="h2">Por disciplina</h2><span class="chip">Anel: tópicos dominados</span></div><div class="rings">'+rings+'</div></section></div>'}
+
+function barras(itens,total){return itens.map(function(x){return '<div class="phase"><span>'+esc(x[0])+'</span><div class="bar"><i style="width:'+(total?Math.round(x[1]/total*100):0)+'%;background:'+x[2]+'"></i></div><span class="num muted">'+x[1]+'</span></div>'}).join('')}
+function rxGeral(){
+ var ds=CONT.discs(),todos=[];ds.forEach(function(d){todos=todos.concat(d.t)});
+ var rt=resumoDom(todos),nr=S.resp.length,na=S.resp.filter(function(x){return x.ok}).length;
+ var cs=SRS.todos().length,cv=SRS.vencidos().length,mes=hoje().slice(0,7),nd=S.dias.filter(function(x){return x.slice(0,7)===mes}).length;
+ var pouco=nr<5;
+ var kp='<section class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+
+  '<div class="card kpi"><span class="kpi-n">'+(rt.visto?rt.dom+'<small style="font-size:.45em;color:var(--muted)">/'+rt.n+'</small>':'-')+'</span><span class="kpi-l">Tópicos dominados</span><span class="kpi-d">'+(rt.visto?rt.rev+' revisados, '+rt.est+' estudados':'sem registro ainda')+'</span></div>'+
+  '<div class="card kpi"><span class="kpi-n">'+(pouco?'-':Math.round(na/nr*100)+'%')+'</span><span class="kpi-l">Acerto nas respostas</span><span class="kpi-d">'+(nr?nr+(nr===1?' resposta':' respostas')+(pouco?', ainda poucos dados':''):'sem respostas ainda')+'</span></div>'+
+  '<div class="card kpi"><span class="kpi-n">'+(cs?(cs-cv)+'<small style="font-size:.45em;color:var(--muted)">/'+cs+'</small>':'-')+'</span><span class="kpi-l">Cartões em dia</span><span class="kpi-d">'+(cs?(cv?cv+' vencidos':'nenhum vencido'):'sem cartões ainda')+'</span></div>'+
+  '<div class="card kpi"><span class="kpi-n">'+(nd||'-')+'</span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">'+(S.descansos.filter(function(x){return x.slice(0,7)===mes}).length||'nenhum')+' de descanso</span></div></section>';
+ var disc='<section class="card"><div class="card-h"><h2 class="h2">Domínio por disciplina</h2><span class="chip">estudado, revisado, dominado</span></div><div class="list">'+ds.map(function(d,i){var r=resumoDom(d.t);return '<div class="row d'+(i%6)+'"><div><b style="color:var(--dc)">'+esc(d.n)+'</b><div class="muted" style="font-size:13px">'+(r.visto?r.dom+' dominados, '+r.rev+' revisados, '+r.est+' estudados, '+r.sem+' sem registro':'Sem registro. Não sei dizer nada ainda.')+'</div></div><div class="stack" style="grid-column:1/-1" role="img" aria-label="'+esc(d.n)+': '+r.dom+' dominados de '+r.n+'"><i class="d" style="width:'+(r.n?r.dom/r.n*100:0)+'%"></i><i class="r" style="width:'+(r.n?r.rev/r.n*100:0)+'%"></i><i class="e" style="width:'+(r.n?r.est/r.n*100:0)+'%"></i></div></div>'}).join('')+'</div><p class="src">Verde: dominado. Violeta: revisado. Azul: estudado.</p></section>';
+ var cl=S.erros.filter(function(e){return e.caixa}),pad;
+ if(cl.length<3)pad='<p>Ainda não sei o seu padrão de erros. Classifique pelo menos 3 erros no Caderno de erros, e o painel mostra por que você erra.</p>';
+ else{
+  var porCx=CAIXAS.map(function(c,i){return [c[1],cl.filter(function(e){return e.caixa===c[0]}).length,['var(--c-rose)','var(--warn)','var(--c-violet)'][i]]});
+  var tq=cl.filter(function(e){return e.truque});
+  pad='<div style="display:flex;flex-direction:column;gap:12px">'+barras(porCx,cl.length)+'</div>'+(tq.length?'<p class="src" style="margin-top:14px">Truques da banca que pegaram você</p><div style="display:flex;flex-direction:column;gap:12px;margin-top:6px">'+barras(TRUQUES.map(function(t){return [t[1],tq.filter(function(e){return e.truque===t[0]}).length,'var(--c-teal)']}),tq.length)+'</div>':'')}
+ return kp+disc+'<section class="card"><div class="card-h"><h2 class="h2">Padrão dos erros</h2><span class="chip rose">'+cl.length+' classificados</span></div>'+pad+'</section>'}
+function rxErros(){
+ var f=S.fx||'abertos',FIL=[['abertos','Abertos'],['sem','Sem classificar']].concat(CAIXAS).concat([['resolvidos','Resolvidos']]);
+ var lista=S.erros.slice().reverse().filter(function(e){
+  if(f==='resolvidos')return e.resolvido;
+  if(e.resolvido)return false;
+  if(f==='abertos')return true;
+  if(f==='sem')return !e.caixa;
+  return e.caixa===f});
+ var fb='<div class="tabs">'+FIL.map(function(x){return '<button type="button" class="sw sm" data-fx="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
+ var it=lista.map(function(e){
+  return '<article class="card erro"><div class="card-h"><p class="eyebrow">'+(e.tipo==='vf'?'V ou F':'Simulado')+' · '+dataBr(e.t)+'</p>'+(e.caixa?'<span class="chip rose">'+rotuloDe(CAIXAS,e.caixa)+(e.truque?' · '+rotuloDe(TRUQUES,e.truque):'')+'</span>':'<span class="chip mute">Sem classificar</span>')+'</div>'+
+  '<div class="stmt">'+esc(e.enunciado)+'</div>'+
+  '<div class="trio"><div><span class="lbl">O que eu pensei</span><p>'+esc(e.pensou)+'</p></div><div><span class="lbl">O certo</span><p>'+esc(e.certo)+'</p></div><div><span class="lbl">Fonte</span><p>'+esc(e.fonte)+'</p></div></div>'+
+  classificador(e.id)+'<div class="reg-a" style="margin-top:12px"><button type="button" class="btn" data-res="'+e.id+'">'+(e.resolvido?'Reabrir':'Marcar como resolvido')+'</button></div></article>'}).join('');
+ return fb+(it||'<section class="card"><p class="muted">'+(S.erros.length?'Nenhum erro neste filtro.':'Nenhum erro registrado ainda. Os erros do V ou F e do simulado entram aqui, com o que você pensou, o certo e a fonte.')+'</p></section>')}
+function raioX(){
+ var tabs=[['geral','Visão geral'],['erros','Caderno de erros']],cur=S.rx||'geral',ab=S.erros.filter(function(e){return !e.resolvido}).length;
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Diagnóstico</p><h1 class="h1">Raio-X</h1></div></header><p class="muted">Só aparece o que foi registrado. Onde faltam dados, o painel mostra um traço e diz que não sabe.</p><div class="tabs">'+tabs.map(function(t){return '<button type="button" class="sw" data-rx="'+t[0]+'" aria-pressed="'+(cur===t[0])+'">'+t[1]+(t[0]==='erros'&&ab?' ('+ab+')':'')+'</button>'}).join('')+'</div>'+(cur==='erros'?rxErros():rxGeral())+'</div>'}
 
 function edital(){
- var regs=CONT.discs().map(function(x){
+ var regs=CONT.discs().map(function(x,ri){
   var rs=CONT.resumoDisc(x.id),nc=SRS.todos().filter(function(c){return c.disciplina===x.n}).length;
-  var nodes=x.t.map(function(t){var st=t[1]>=50?'on':(t[1]>0?'part':'off'),nf=CONT.arquivosDe(t[3]).length,sel=S.topSel===t[3];
-   return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+t[2]+' · '+t[1]+'%'+(nf?' · '+nf+(nf===1?' arquivo':' arquivos'):'')+'</span></div></button>'}).join('');
-  return '<section class="card region"><div class="reg-h">'+ring(x.p,68,7,x.n)+'<div class="grow"><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+x.q+' na prova · '+x.t.length+(x.t.length===1?' tópico':' tópicos')+'</span></div></div><div class="nodes">'+nodes+(x.t.length?'':'<p class="muted" style="grid-column:1/-1">Nenhum tópico ainda.</p>')+'</div><div class="reg-a"><button class="btn" type="button" data-novo-top="'+x.id+'">'+ic('plus')+'Novo tópico</button><button class="btn ghost" type="button" data-rem-disc="'+x.id+'">Remover disciplina</button></div><p class="src">Conteúdo enviado: '+rs.arquivos+(rs.arquivos===1?' arquivo':' arquivos')+', '+rs.trechos+(rs.trechos===1?' trecho de texto':' trechos de texto')+', '+nc+(nc===1?' cartão':' cartões')+'. Nenhuma pergunta aparece em dois modos.</p></section>'}).join('');
- return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende conforme você conclui missões. Verde: já visto. Âmbar: em andamento. Apagado: não iniciado. Toque em um tópico para enviar e ver os arquivos.</p>'+
+  var nodes=x.t.map(function(t){var ds_=domTop(t[3]),st=['off','est','rev','on'][ds_],nf=CONT.arquivosDe(t[3]).length,sel=S.topSel===t[3];
+   return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+['Sem registro','Estudado','Revisado','Dominado'][ds_]+(nf?' · '+nf+(nf===1?' arquivo':' arquivos'):'')+'</span></div></button>'}).join('');
+  return '<section class="card region d'+(ri%6)+'"><div class="reg-h">'+ring(pctDisc(x),68,7,x.n)+'<div class="grow"><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+x.q+' na prova · '+x.t.length+(x.t.length===1?' tópico':' tópicos')+'</span></div></div><div class="nodes">'+nodes+(x.t.length?'':'<p class="muted" style="grid-column:1/-1">Nenhum tópico ainda.</p>')+'</div><div class="reg-a"><button class="btn" type="button" data-novo-top="'+x.id+'">'+ic('plus')+'Novo tópico</button><button class="btn ghost" type="button" data-rem-disc="'+x.id+'">Remover disciplina</button></div><p class="src">Conteúdo enviado: '+rs.arquivos+(rs.arquivos===1?' arquivo':' arquivos')+', '+rs.trechos+(rs.trechos===1?' trecho de texto':' trechos de texto')+', '+nc+(nc===1?' cartão':' cartões')+'. Nenhuma pergunta aparece em dois modos.</p></section>'}).join('');
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende pelo que você registra. Azul: estudado. Violeta: revisado, com um cartão lembrado depois de aprendido. Verde: dominado, com questão acertada depois de revisar. Apagado: sem registro. Toque em um tópico para enviar e ver os arquivos.</p>'+
  (regs||'<section class="card"><p class="muted">Nenhuma disciplina cadastrada. Toque em Nova disciplina.</p></section>')+painelTopico()+'</div>'}
 
 var UI={modal:null,erro:'',msg:{}};
@@ -415,14 +492,21 @@ function dialogo(){
 
 function fimOps(){
  var ok=S.vf.res.filter(Boolean).length,sk=SIM.filter(function(q,i){return S.sim.pick[i]===q.r}).length;
- return '<div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:12px;text-align:center"><div class="stamp"><span>Missão cumprida</span><small>02 DEZ 2026 · GESTÃO DE PROJETOS</small></div><p class="muted">As afirmações e questões erradas entram na fila de revisão.</p></div><div class="summary"><div class="card kpi"><span class="kpi-n">'+ok+'/'+VF.length+'</span><span class="kpi-l">V ou F certas</span></div><div class="card kpi"><span class="kpi-n">'+S.cd.rated+'</span><span class="kpi-l">Cartões revistos</span></div><div class="card kpi"><span class="kpi-n">'+sk+'/'+SIM.length+'</span><span class="kpi-l">Simulado</span></div><div class="card kpi"><span class="kpi-n">+'+Math.max(20,ok*10+sk*15+S.cd.rated*5)+'</span><span class="kpi-l">XP da missão</span></div></div><p class="muted">Próxima revisão deste assunto: amanhã. Próxima missão: Processos e BPMN.</p>'}
+ var d=new Date(),sel=d.getDate()+' '+['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'][d.getMonth()]+' '+d.getFullYear();
+ var kp=[];
+ if(temPasso('vf'))kp.push([ok+'/'+VF.length,'V ou F certas']);
+ if(temPasso('cards'))kp.push([S.cd.rated,'Cartões revistos']);
+ if(temPasso('sim'))kp.push([sk+'/'+SIM.length,'Simulado']);
+ kp.push([S.erros.filter(function(e){return e.t.slice(0,10)===hoje()}).length,'Erros para o caderno']);
+ return '<div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:12px;text-align:center"><div class="stamp"><span>Missão cumprida</span><small>'+sel+' · MODO '+MODOS[modo()].n.toUpperCase()+'</small></div><p class="muted">Os erros de hoje entram no Caderno de erros, dentro do Raio-X.</p></div><div class="summary">'+kp.map(function(x){return '<div class="card kpi"><span class="kpi-n">'+x[0]+'</span><span class="kpi-l">'+x[1]+'</span></div>'}).join('')+'</div><div style="text-align:center"><a class="btn" href="#raiox">Abrir o Raio-X</a></div>'}
 
 /* ---------- Render e eventos ---------- */
 var scrollKeep=false,avaliando=false;
 function render(keep){
  var r=route(),app=$('#app'),y=window.scrollY;
- var views={inicio:briefing,estudo:estudo,disciplinas:edital,mapas:mapasPage,plano:plano,ajustes:ajustes,sessao:sessao};
+ var views={inicio:briefing,estudo:estudo,disciplinas:edital,mapas:mapasPage,plano:plano,raiox:raioX,ajustes:ajustes,sessao:sessao};
  if(!views[r])r='inicio';
+ if(r==='sessao'&&!passos().length)r='inicio';
  if(r==='sessao'){S.started=true}
  app.innerHTML=shell(views[r](),r==='sessao')+dialogo();
  var dl=$('#dlg');if(dl&&!dl.open){try{dl.showModal();var f=$('input',dl);if(f)f.focus()}catch(e){}}
@@ -431,10 +515,23 @@ function render(keep){
 window.addEventListener('hashchange',function(){render(false)});
 window.addEventListener('resize',function(){});
 
-function nextStep(){emit('etapa_concluida',{etapa:S.step});S.step++;if(S.step===2){S.cd={i:0,flip:false,rated:0,fila:null}}S.vf.i=Math.min(S.vf.i,VF.length-1);render(false)}
+function zerarMissao(){S.step=0;S.vf={i:0,res:[]};S.cd={i:0,flip:false,rated:0,fila:null};S.sim={i:0,pick:[],calc:false};S.done=false;S.started=false;S.why='';S.plan='';S.mv=S.mv||'gp'}
+function nextStep(){
+ emit('etapa_concluida',{etapa:S.step,passo:passoK()});
+ var ult=S.step>=passos().length-1;
+ S.step++;
+ if(passoK()==='cards'){S.cd={i:0,flip:false,rated:0,fila:null}}
+ S.vf.i=Math.min(S.vf.i,VF.length-1);
+ if(ult)concluirMissao();
+ render(false)}
+function concluirMissao(){
+ S.done=true;
+ if(temPasso('mapa'))domReg(TOP_DEMO,'e');
+ if(S.dias.indexOf(hoje())<0)S.dias.push(hoje());
+ emit('missao_concluida',{xp:S.xp,modo:modo()})}
 document.addEventListener('click',function(ev){
  var t=ev.target.closest('button,[data-rv]');if(!t)return;
- if(t.id==='start'){S.started=true;if(S.done){S.step=STEPS.length}go('sessao');return}
+ if(t.id==='start'){S.started=true;if(S.done){S.step=passos().length}go('sessao');return}
  if(t.id==='net'||t.id==='sync-now'){SYNC.enviar();toast(navigator.onLine?'Sincronizando':'Sem rede, fica na fila');return}
  if(t.id==='reauth'){try{localStorage.removeItem('aprovacao-sefaz-acesso');localStorage.removeItem('aprovacao-sefaz-token')}catch(e){}location.reload();return}
  if(t.id==='col'){var cur=S.collapsed===null?(window.innerWidth<1100):S.collapsed;S.collapsed=!cur;render(true);return}
@@ -445,23 +542,32 @@ document.addEventListener('click',function(ev){
  if(t.dataset.rv){if(S.recall){S.opened[t.dataset.rv]=true;render(true)}return}
  if(t.dataset.ar!==undefined){S.area=+t.dataset.ar;if(S.recall){S.opened.d=true}render(true);return}
  if(t.dataset.d){S.openD=S.openD===t.dataset.d?'':t.dataset.d;render(true);return}
- if(t.dataset.v!==undefined){var i=S.vf.i,ok=(t.dataset.v==='1')===VF[i].a;S.vf.res[i]=ok;S.why='';emit('vf_resposta',{i:i,ok:ok});if(ok)addXp(10);render(true);return}
+ if(t.dataset.v!==undefined){var i=S.vf.i,ok=(t.dataset.v==='1')===VF[i].a,porque=S.why.trim();S.vf.res[i]=ok;S.why='';emit('vf_resposta',{i:i,ok:ok});registrarResp('vf',i,ok);
+  if(!ok){S.vf.err=S.vf.err||{};S.vf.err[i]=registrarErro('vf',i,'Marquei '+(t.dataset.v==='1'?'Verdadeiro':'Falso')+'.'+(porque?' Meu motivo: '+porque:''),VF[i].c,'Mapa do assunto, conteúdo de exemplo',VF[i].t)}
+  if(ok)addXp(10);render(true);return}
  if(t.id==='flip'){S.cd.flip=!S.cd.flip;render(true);return}
  if(t.dataset.r){var cc=cardAtual();if(!cc||avaliando)return;avaliando=true;
-  SRS.avaliar(cc,+t.dataset.r).then(function(r){avaliando=false;emit('cartao_avaliado',r.evento);S.cd.rated++;S.cd.flip=false;addXp(5);if(S.cd.i<filaCartoes().length-1){S.cd.i++;render(false)}else{nextStep()}}).catch(function(){avaliando=false;toast('Não foi possível salvar o cartão')});return}
- if(t.dataset.o!==undefined){var j=S.sim.i,k=+t.dataset.o;S.sim.pick[j]=k;emit('sim_resposta',{i:j,k:k,ok:k===SIM[j].r});if(k===SIM[j].r)addXp(15);render(true);return}
+  SRS.avaliar(cc,+t.dataset.r).then(function(r){avaliando=false;emit('cartao_avaliado',r.evento);if(r.evento.revisao&&r.evento.revisao.estado_antes===2&&r.evento.nota>=3)domReg(TOP_DEMO,'r');S.cd.rated++;S.cd.flip=false;addXp(5);if(S.cd.i<filaCartoes().length-1){S.cd.i++;render(false)}else{nextStep()}}).catch(function(){avaliando=false;toast('Não foi possível salvar o cartão')});return}
+ if(t.dataset.o!==undefined){var j=S.sim.i,k=+t.dataset.o,qs=SIM[j];S.sim.pick[j]=k;emit('sim_resposta',{i:j,k:k,ok:k===qs.r});registrarResp('sim',j,k===qs.r);
+  if(k!==qs.r){S.sim.err=S.sim.err||{};S.sim.err[j]=registrarErro('sim',j,'Marquei '+'ABCDE'[k]+') '+qs.o[k],'Alternativa '+'ABCDE'[qs.r]+') '+qs.o[qs.r]+'. '+qs.why[qs.r],qs.calc||qs.why[k],qs.t)}
+  if(k===qs.r)addXp(15);render(true);return}
+ if(t.dataset.cx){var a=t.dataset.cx.split(':'),er=erroPorId(a[0]);if(er){er.caixa=er.caixa===a[1]?null:a[1];if(er.caixa!=='banca')er.truque=null;emit('erro_classificado',{id:er.id,caixa:er.caixa,truque:er.truque});render(true)}return}
+ if(t.dataset.tq){var b=t.dataset.tq.split(':'),e2=erroPorId(b[0]);if(e2){e2.truque=e2.truque===b[1]?null:b[1];emit('erro_classificado',{id:e2.id,caixa:e2.caixa,truque:e2.truque});render(true)}return}
+ if(t.dataset.res){var e3=erroPorId(t.dataset.res);if(e3){e3.resolvido=!e3.resolvido;emit('erro_classificado',{id:e3.id,caixa:e3.caixa,truque:e3.truque,resolvido:e3.resolvido});render(true)}return}
+ if(t.dataset.rx){S.rx=t.dataset.rx;render(true);return}
+ if(t.dataset.fx){S.fx=t.dataset.fx;render(true);return}
+ if(t.dataset.modo){if(S.started&&!S.done&&S.step>0)return;var di=S.descansos.indexOf(hoje());if(di>=0)S.descansos.splice(di,1);zerarMissao();S.modo=t.dataset.modo;render(true);return}
+ if(t.id==='descanso'){if(S.descansos.indexOf(hoje())<0){S.descansos.push(hoje());emit('dia_descanso',{dia:hoje()})}toast('Descanso registrado. Nada foi zerado.');render(true);return}
  if(t.id==='calc'){S.sim.calc=!S.sim.calc;render(true);return}
  if(t.id==='next'){
-  var s=S.step;
-  if(s>=STEPS.length){S.done=true;go('inicio');return}
-  if(s===0){nextStep();return}
-  if(s===1){if(S.vf.i<VF.length-1){S.vf.i++;render(false)}else{nextStep()}return}
-  if(s===2){nextStep();return}
-  if(s===3){if(S.sim.i<SIM.length-1){S.sim.i++;S.sim.calc=false;render(false)}else{nextStep()}return}
-  if(s===4){S.done=true;S.step=STEPS.length;emit('etapa_concluida',{etapa:4});emit('missao_concluida',{xp:S.xp});render(false);return}
+  var s=S.step,k=passoK();
+  if(s>=passos().length){S.done=true;go('inicio');return}
+  if(k==='vf'){if(S.vf.i<VF.length-1){S.vf.i++;render(false)}else{nextStep()}return}
+  if(k==='sim'){if(S.sim.i<SIM.length-1){S.sim.i++;S.sim.calc=false;render(false)}else{nextStep()}return}
+  nextStep();return
  }
  if(t.dataset.mic){mic(t);return}
- if(t.id==='reset'){clearTimeout(saveT);saveT=null;DB.del('estado').then(function(){return DB.del('estado_ts')}).then(function(){return SRS.limpar()}).then(function(){location.hash='#inicio';location.reload()});return}
+ if(t.id==='reset'){zerarMissao();S.modo='integral';toast('Missão de hoje reiniciada');render(true);return}
  if(t.id==='add'){UI.modal={t:'disc'};UI.erro='';render(true);return}
  if(t.dataset.novoTop){UI.modal={t:'top',id:t.dataset.novoTop};UI.erro='';render(true);return}
  if(t.dataset.top){S.topSel=S.topSel===t.dataset.top?null:t.dataset.top;UI.ver=null;render(true);var pn=$('#painel');if(S.topSel&&pn)pn.scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -532,8 +638,12 @@ DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
  if(!sv&&antigo){sv=antigo;migrado=true}
  if(sv)for(var k in sv)S[k]=sv[k];
  delete S.off;delete S.pend;
- lastSaved=JSON.stringify(snapshot());
- if(migrado){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
+ var mudou=false;
+ if(sv&&sv.xpv!==2){S.xp=Math.max(0,(+sv.xp||0)-840);S.xpv=2;mudou=true}
+ ['dom','resp','erros','dias','descansos'].forEach(function(c){if(!S[c]||typeof S[c]!=='object'){S[c]=c==='dom'?{}:[];mudou=true}});
+ if(S.diaMissao!==hoje()){zerarMissao();S.modo='integral';S.diaMissao=hoje();mudou=true}
+ lastSaved=mudou?'':JSON.stringify(snapshot());
+ if(migrado||mudou){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
  return SYNC.iniciar();
 }).then(function(){return SRS.iniciar(CARDS)}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){render(false);if(route()==='ajustes'){preencherArmazenamento();iaCarregar()}});
 })();

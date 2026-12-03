@@ -1,7 +1,8 @@
 /* Tema Operação: grafite, latão como destaque, texto de estudo em serifa, números em mono. Lógica de missão. */
 :root{
  color-scheme:dark;
- --bg:#0d0f12;--surface:#14171c;--surface2:#1c2027;--ink:#ece8dd;--muted:#9b9788;--line:#292e37;--side-bg:#101317;
+ --bg:#0c0f14;--surface:#141922;--surface2:#1c222d;--ink:#ece8dd;--muted:#a09d90;--line:#2b3240;--side-bg:#0f1319;
+ --c-blue:#7ba6e3;--c-blue-s:#16223a;--c-teal:#5fbdb2;--c-teal-s:#10282a;--c-violet:#ab97e6;--c-violet-s:#201b36;--c-rose:#e18aa2;--c-rose-s:#2f1a22;
  --accent:#d9a548;--accent-ink:#1a1305;--accent-soft:#2a2214;
  --ok:#7cc79a;--ok-soft:#14271d;--bad:#e5806f;--bad-soft:#2b1815;--warn:#e9b95e;--warn-soft:#2b2312;
  --r:8px;--r-s:6px;--gap:14px;--w-display:600;--ls-display:-.01em;
@@ -109,7 +110,7 @@ ul.clean,ol.clean{margin:0;padding-left:20px;display:flex;flex-direction:column;
 /* Texto justificado em todo o conteúdo corrido */
 p,li,.stmt,.detail,.calc,.fb p,.opt span,.flip .q,.flip .a,.src,.mst,.pn-n,.mt td{text-align:justify;hyphens:auto;-webkit-hyphens:auto}
 .flip{text-align:left}
-.tabbar{grid-template-columns:repeat(5,1fr)}
+.tabbar{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
 /* Destaques e figuras dentro dos mapas */
 .hl{background:var(--accent-soft);color:var(--accent);padding:1px 5px;border-radius:3px;font-weight:600}
@@ -181,3 +182,73 @@ button.node.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-sof
 .dlg-a{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .ia-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ia-msg.err{color:var(--warn);font-weight:600}
+
+/* Equilíbrio de cores: o fundo continua escuro e o latão continua sendo a ação. Quatro tons de apoio dão sentido às áreas. */
+body{background:radial-gradient(900px 420px at 92% -8%,rgba(123,166,227,.09),transparent 65%),radial-gradient(700px 360px at -5% 0%,rgba(171,151,230,.06),transparent 60%),var(--bg);background-attachment:fixed}
+.chip.blue{background:var(--c-blue-s);color:var(--c-blue)}
+.chip.teal{background:var(--c-teal-s);color:var(--c-teal)}
+.chip.violet{background:var(--c-violet-s);color:var(--c-violet)}
+.chip.rose{background:var(--c-rose-s);color:var(--c-rose)}
+.d0{--dc:var(--c-blue);--dcs:var(--c-blue-s)}.d1{--dc:var(--c-teal);--dcs:var(--c-teal-s)}.d2{--dc:var(--c-violet);--dcs:var(--c-violet-s)}.d3{--dc:var(--accent);--dcs:var(--accent-soft)}.d4{--dc:var(--c-rose);--dcs:var(--c-rose-s)}.d5{--dc:var(--ok);--dcs:var(--ok-soft)}
+.ring .rf{stroke:var(--dc,var(--accent))}
+.region{border-top:3px solid var(--dc,var(--line))}
+.region .h2{color:var(--dc,var(--ink))}
+.rg .ring-c b{color:var(--dc,var(--ink))}
+/* mapas: cada tipo de caixa tem a sua cor */
+.k-conceito{--k:var(--c-blue)}
+.k-pilar{--k:var(--c-violet)}
+.k-como,.k-passo{--k:var(--c-teal)}
+.k-lembre{--k:var(--c-blue)}
+.k-cuidado{--k:var(--c-rose);border-color:rgba(225,138,162,.4)}
+.k-ideia{--k:var(--accent)}
+.pn{border-top:2px solid var(--k)}
+.pn-h{background:color-mix(in srgb,var(--k) 10%,var(--surface2))}
+.cstats div:nth-child(1) b{color:var(--c-blue)}
+.cstats div:nth-child(2) b{color:var(--c-teal)}
+.cstats div:nth-child(3) b{color:var(--c-violet)}
+/* estados de domínio do tópico */
+.node.est i{border-color:var(--c-blue);background:var(--c-blue);box-shadow:0 0 0 4px var(--c-blue-s)}
+.node.est{border-color:rgba(123,166,227,.35)}
+.node.rev i{border-color:var(--c-violet);background:var(--c-violet);box-shadow:0 0 0 4px var(--c-violet-s)}
+.node.rev{border-color:rgba(171,151,230,.4)}
+/* painel de início */
+.kpis .card:nth-child(1) .kpi-n{color:var(--c-teal)}
+.kpis .card:nth-child(2) .kpi-n{color:var(--c-blue)}
+.kpis .card:nth-child(3) .kpi-n{color:var(--c-violet)}
+.phase:nth-child(1) .bar>i{background:var(--c-blue)}
+.phase:nth-child(2) .bar>i{background:var(--c-teal)}
+.phase:nth-child(3) .bar>i{background:var(--c-violet)}
+.eyebrow{color:var(--c-teal)}
+.fase.next i{border-color:var(--c-blue);color:var(--c-blue)}
+.nav a:hover{color:var(--ink)}
+/* respostas: verdadeiro e falso, e as quatro notas do cartão */
+.vf-row .btn[data-v="1"]{border-color:rgba(124,199,154,.5);color:var(--ok)}
+.vf-row .btn[data-v="0"]{border-color:rgba(225,138,162,.5);color:var(--c-rose)}
+.rate4 .btn[data-r="1"]{border-color:rgba(225,138,162,.5)}
+.rate4 .btn[data-r="2"]{border-color:rgba(233,185,94,.5)}
+.rate4 .btn[data-r="4"]{border-color:rgba(124,199,154,.5)}
+.rate4 .btn[data-r="1"]:not(.primary){color:var(--c-rose)}
+.rate4 .btn[data-r="4"]:not(.primary){color:var(--ok)}
+.opt b{background:var(--c-blue-s);color:var(--c-blue)}
+.area[aria-pressed="true"]{border-color:var(--c-teal);background:var(--c-teal-s)}
+.drop{border-color:var(--c-blue);background:var(--c-blue-s);color:var(--ink)}
+.drop svg{color:var(--c-blue)}
+
+/* Modos do dia, classificação de erros, Raio-X */
+.sw.sm{padding:6px 12px;min-height:38px;font-size:13px}
+.sw:disabled{opacity:.45;cursor:default}
+.modos{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.modo-d{margin-top:8px}
+.days b.r{background:var(--c-blue-s);color:var(--c-blue)}
+.clf{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.clf .tabs{margin-top:6px}
+.stack{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--surface2)}
+.stack i{display:block;height:100%}
+.stack i.d{background:var(--ok)}.stack i.r{background:var(--c-violet)}.stack i.e{background:var(--c-blue)}
+.erro{display:flex;flex-direction:column;gap:10px}
+.erro .trio{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:900px){.erro .trio{grid-template-columns:repeat(3,1fr)}}
+.erro .trio>div{background:var(--surface2);border-radius:var(--r-s);padding:10px 12px}
+.erro .trio p{font-size:14px;margin-top:2px}
+.erro .lbl{font:600 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--c-teal)}
+.erro .stmt{font-size:16px}
