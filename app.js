@@ -49,12 +49,11 @@ var TEMA='Explique a relação entre os grupos de processos e as áreas de conhe
 var AREAS=[['Integração','Coordena todas as demais. Inclui o termo de abertura e o plano de gerenciamento.'],['Escopo','Define e controla o que está no projeto. Inclui a EAP.'],['Tempo','Cronograma: atividades, durações e caminho crítico.'],['Custos','Estimativas, orçamento e controle de custos.'],['Qualidade','Planejar, garantir e controlar a qualidade.'],['Recursos Humanos','Montar e desenvolver a equipe.'],['Comunicações','Quem recebe qual informação, quando e como.'],['Riscos','Identificar, analisar e responder a riscos.'],['Aquisições','Contratar bens e serviços externos.'],['Partes Interessadas','Identificar e engajar quem afeta ou é afetado. Nova na 5ª edição.']];
 
 var STEPS_ALL={mapa:{k:'mapa',t:'Mapa do assunto',m:6},vf:{k:'vf',t:'Pré-teste V ou F',m:5},cards:{k:'cards',t:'Cartões',m:5},sim:{k:'sim',t:'Simulado mini',m:6},disc:{k:'disc',t:'Discursiva',m:12}};
-/* Os modos só encurtam a mesma sequência. Quem decide a ordem das etapas continua sendo o sistema. */
-var MODOS={integral:{n:'Integral',d:'Sequência completa',k:['mapa','vf','cards','sim','disc']},reduzida:{n:'Reduzida',d:'Sem a discursiva',k:['mapa','vf','cards','sim']},manutencao:{n:'Manutenção',d:'Só revisão, sem conteúdo novo',k:['cards','sim']},descanso:{n:'Descanso',d:'Nada hoje, nada zera',k:[]}};
-function modo(){return MODOS[S.modo]?S.modo:'integral'}
-function passos(){return MODOS[modo()].k.map(function(k){return STEPS_ALL[k]})}
+/* Sequência única do dia. Não há escolha de modo nem de versão: quem decide o que entra é o plano (e, depois, a geração por IA). */
+var SEQ=['mapa','vf','cards','sim','disc'];
+function passos(){return SEQ.map(function(k){return STEPS_ALL[k]})}
 function passoK(){var p=passos()[S.step];return p?p.k:null}
-function temPasso(k){return MODOS[modo()].k.indexOf(k)>=0}
+function temPasso(k){return SEQ.indexOf(k)>=0}
 function minutos(){return passos().reduce(function(a,x){return a+x.m},0)}
 /* Truques usuais da banca. Servem para etiquetar os seus erros e, na geração por IA, para montar afirmações falsas realistas. */
 var TRUQUES=[['quem','Trocou quem faz'],['numero','Trocou prazo ou número'],['absoluta','Palavra absoluta'],['inverteu','Inverteu requisito ou termo'],['norma','Contrariou a norma ou o padrão']];
@@ -144,10 +143,10 @@ function erroPorId(id){for(var i=0;i<S.erros.length;i++){if(S.erros[i].id===id)r
 function addXp(n){S.xp+=n;toast('+'+n+' XP')}
 function nivel(){return Math.floor(S.xp/250)+1}
 
-var NAV=[['inicio','Missão','play'],['disciplinas','Edital','layers'],['mapas','Mapas','study'],['plano','Plano','cal'],['raiox','Raio-X','chart'],['ajustes','Ajustes','sliders']];
+var NAV=[['inicio','Missão','play'],['disciplinas','Edital','layers'],['plano','Plano','cal'],['raiox','Raio-X','chart'],['ajustes','Ajustes','sliders']];
 function shell(inner,focus){
  var r=route(),col=S.collapsed===null?(window.innerWidth<1100):S.collapsed;
- var cur=function(id){return (r===id||(id==='inicio'&&r==='sessao'))?' aria-current="page"':''};
+ var cur=function(id){return (r===id||(id==='inicio'&&r==='sessao')||(id==='disciplinas'&&r==='mapa'))?' aria-current="page"':''};
  var nav=NAV.map(function(n){return '<a href="#'+n[0]+'"'+cur(n[0])+'>'+ic(n[2])+'<span class="lb">'+n[1]+'</span></a>'}).join('');
  var tab=NAV.map(function(n){return '<a href="#'+n[0]+'"'+cur(n[0])+'>'+ic(n[2])+'<span>'+n[1]+'</span></a>'}).join('');
  return '<div class="shell'+(col?' collapsed':'')+(focus?' focus':'')+'">'+
@@ -168,7 +167,8 @@ function plano(){
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Projeto</p><h1 class="h1">Plano de estudo</h1></div><span class="chip warn">Simulação</span></header>'+
  '<section class="card"><div class="card-h"><h2 class="h2">Sefaz-BA, Agente de Tributos, Tecnologia</h2><span class="chip">Banca: Cesgranrio</span></div><div class="form"><div class="field"><label for="hrs">Tempo total, em horas</label><input id="hrs" class="input" type="number" min="10" max="1000" value="'+S.hrs+'"></div><div class="field"><label for="day">Tempo por dia, em horas</label><input id="day" class="input" type="number" min="0.5" max="10" step="0.5" value="'+S.day+'"></div></div>'+
  '<p style="margin-top:14px"><b>'+dias+' dias</b> de estudo. Se começar hoje, termina em <b>'+fim+'</b>.</p><p class="src" style="margin-top:4px">Valores definitivos de prazo e tempo diário ficam para depois do edital.</p></section>'+
- '<section class="grid cols-2"><div class="card"><h2 class="h2" style="margin-bottom:12px">Fases</h2><div style="display:flex;flex-direction:column;gap:12px">'+ph+'</div></div><div class="card"><h2 class="h2" style="margin-bottom:12px">Esta semana</h2><div class="days">'+wk+'</div><p class="src" style="margin-top:12px">Laranja: dia estudado. Azul: descanso registrado. Dia sem estudo não zera nada.</p></div></section></div>'}
+ '<section class="grid cols-2"><div class="card"><h2 class="h2" style="margin-bottom:12px">Fases</h2><div style="display:flex;flex-direction:column;gap:12px">'+ph+'</div></div><div class="card"><h2 class="h2" style="margin-bottom:12px">Esta semana</h2><div class="days">'+wk+'</div><p class="src" style="margin-top:12px">Laranja: dia estudado. Azul: descanso registrado. Dia sem estudo não zera nada.</p>'+descansoHoje()+'</div></section></div>'}
+function descansoHoje(){var h=hoje();if(S.dias.indexOf(h)>=0)return '';if(S.descansos.indexOf(h)>=0)return '<p style="margin-top:12px"><span class="chip ok">Descanso de hoje registrado</span></p>';return '<div style="margin-top:12px"><button class="btn" type="button" id="descanso">Registrar descanso de hoje</button><p class="src" style="margin-top:8px">Só marca o dia. Nada zera e as revisões continuam esperando.</p></div>'}
 
 function ajustes(){
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Conta</p><h1 class="h1">Ajustes</h1></div></header>'+
@@ -238,7 +238,7 @@ function iaAgir(acao){
 
 /* ---------- Sessão de estudo em passos ---------- */
 function mapa(){
- var rc=S.recall?' recall':'';
+ var rc=recAtivo()?' recall':'';
  function rv(id,html){return '<div class="rv'+(S.opened[id]?' open':'')+'" data-rv="'+id+'">'+html+'</div>'}
  function P(span,kind,label,body,id){return PN(span,kind,label,body,id)}
  var gb=[['Iniciação',1,5],['Planejamento',3,8],['Execução',5,11],['Monitoramento e Controle',2,11],['Encerramento',7,11]];
@@ -248,7 +248,7 @@ function mapa(){
  var ck=['Citei os 5 grupos de memória','Nomeei as 10 áreas','Expliquei o caminho crítico com minhas palavras','Resolvi um cálculo de canais'];
  var ckh=ck.map(function(c,i){return '<button type="button" class="ck'+(S.chk&&S.chk[i]?' on':'')+'" data-ck="'+i+'" aria-pressed="'+!!(S.chk&&S.chk[i])+'"><i>'+ic('check')+'</i><span>'+c+'</span></button>'}).join('');
  var cover='<div class="cover"><div><p class="eyebrow" style="color:var(--accent)">Mapa 013 · Informática</p><h2 class="h1" style="font-size:clamp(28px,4.4vw,40px)">Gestão de projetos</h2><p class="muted">PMBOK 5ª edição · folha de revisão visual</p></div><div class="cstats"><div><b>5</b>grupos</div><div><b>10</b>áreas</div><div><b>47</b>processos</div></div></div>';
- return '<div class="mapbar"><span class="chip warn">Conteúdo de exemplo</span><button type="button" class="sw" id="rc" aria-pressed="'+S.recall+'">Modo recordação</button></div>'+cover+
+ return mapbar()+cover+
  '<div class="sheet'+rc+'">'+
  P(4,'conceito','Conceito-chave','<p>Projeto é um esforço <mark class="hl">temporário</mark> para criar um produto, serviço ou resultado <mark class="hl">único</mark>. Gerenciar um projeto é aplicar <mark class="hl">5 grupos de processos</mark> sobre <mark class="hl">10 áreas de conhecimento</mark>.</p><svg class="tfig" viewBox="0 0 320 84" role="img" aria-label="Projeto tem começo e fim definidos. Operação é contínua."><text x="0" y="18">Projeto</text><circle class="td" cx="78" cy="14" r="4"/><path class="tl2" d="M78 14H200"/><path class="tl2" d="M200 6V22"/><text class="sm" x="78" y="38">começo e fim definidos</text><text x="0" y="62">Operação</text><circle class="td" cx="78" cy="58" r="4"/><path class="tl2" d="M78 58H300" stroke-dasharray="2 5"/><path class="tl2" d="M294 52l8 6-8 6"/><text class="sm" x="78" y="80">contínua, sem fim definido</text></svg>','a')+
  P(2,'ideia','Ideia central','<p class="big-i">Equilibrar escopo, prazo e custo sem perder a qualidade.</p>','b')+
@@ -281,7 +281,7 @@ function pic(n){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" 
 function rvH(id,html){return '<div class="rv'+(S.opened[id]?' open':'')+'" data-rv="'+id+'">'+html+'</div>'}
 function PN(span,kind,label,body,id,ico){return '<section class="pn k-'+kind+'" style="--sp:'+span+'"><header class="pn-h">'+pic(ico||KI[kind])+label+'</header><div class="pn-b">'+rvH(id,body)+'</div></section>'}
 function coverH(eb,title,sub,stats){return '<div class="cover"><div><p class="eyebrow" style="color:var(--accent)">'+eb+'</p><h2 class="h1" style="font-size:clamp(28px,4.4vw,40px)">'+title+'</h2><p class="muted">'+sub+'</p></div><div class="cstats">'+stats.map(function(x){return '<div><b>'+x[0]+'</b>'+x[1]+'</div>'}).join('')+'</div></div>'}
-function mapbar(){return '<div class="mapbar"><span class="chip warn">Conteúdo de exemplo</span><button type="button" class="sw" id="rc" aria-pressed="'+S.recall+'">Modo recordação</button></div>'}
+function mapbar(){return '<div class="mapbar"><span class="chip warn">Conteúdo de exemplo</span>'+(recAtivo()?'<span class="chip">Você já estudou este tópico: tente lembrar antes de abrir cada caixa</span>':'')+'</div>'}
 function fixar(prefix,items){return '<section class="pn k-fixar" style="--sp:6"><header class="pn-h">'+pic('shield')+'Para fixar</header><div class="pn-b ckl">'+items.map(function(c,i){var k=prefix+i,on=S.chk&&S.chk[k];return '<button type="button" class="ck'+(on?' on':'')+'" data-ck="'+k+'" aria-pressed="'+!!on+'"><i>'+ic('check')+'</i><span>'+c+'</span></button>'}).join('')+'</div></section>'}
 var SRC='<p class="src">Conteúdo de demonstração escrito para este protótipo e ainda não conferido com os seus arquivos. No site real, cada caixa aponta para o trecho do arquivo.</p>';
 
@@ -289,8 +289,8 @@ function bitsRow(lab,oct,bin){return '<div class="bit-row"><span class="bit-l">'
 function mapSub(){
  var bits='<div class="figscroll"><div class="bits">'+bitsRow('Máscara',['255','255','255'],'11000000')+bitsRow('Endereço',['192','168','10'],'01001101')+bitsRow('Rede (AND)',['192','168','10'],'01000000')+'<div class="bit-leg"><span><i class="n"></i>bits de rede (26 ao todo)</span><span><i class="h"></i>6 bits de host</span></div></div></div><p class="pn-n">Onde a máscara tem 1, o resultado copia o endereço. Onde tem 0, o resultado zera.</p>';
  var range='<svg class="range" viewBox="0 0 340 100" role="img" aria-label="Faixa do último octeto de 0 a 255, com o bloco de 64 a 127 em destaque e o endereço 77 marcado"><rect class="rb" x="10" y="42" width="320" height="18" rx="3"/><rect class="rh" x="90" y="42" width="80" height="18"/><path class="rd" d="M10 38v26M90 38v26M170 38v26M250 38v26M330 38v26"/><line class="rm" x1="106" y1="30" x2="106" y2="68"/><text x="106" y="22" text-anchor="middle">.77 (o endereço)</text><text x="130" y="55" text-anchor="middle" class="in">62 hosts úteis</text><text x="86" y="84" text-anchor="end">rede .64</text><text x="174" y="84" text-anchor="start">broadcast .127</text><text x="10" y="96" class="sm">.0</text><text x="330" y="96" text-anchor="end" class="sm">.255</text></svg><p class="pn-n">Blocos de 64: 0 a 63, 64 a 127, 128 a 191 e 192 a 255. O .77 cai no segundo.</p>';
- return mapbar()+coverH('Mapa 031 · Informática · Redes','Endereçamento IP e sub-redes','Mapa de cálculo: números primeiro, texto depois',[['/26','prefixo'],['64','bloco'],['62','hosts úteis']])+
- '<div class="sheet'+(S.recall?' recall':'')+'">'+
+ return mapbar()+coverH('Mapa 031 · Informática · Redes','Endereçamento IP e sub-redes','Números primeiro, texto depois',[['/26','prefixo'],['64','bloco'],['62','hosts úteis']])+
+ '<div class="sheet'+(recAtivo()?' recall':'')+'">'+
  PN(4,'conceito','Conceito-chave','<p>Um endereço IPv4 tem <mark class="hl">32 bits</mark>. A <mark class="hl">máscara</mark> diz quantos bits identificam a <mark class="hl">rede</mark> e quantos identificam o <mark class="hl">host</mark>. No prefixo /26, são 26 bits de rede e 6 bits de host.</p>','s1')+
  PN(2,'ideia','Ideia central','<p class="big-i">Rede = endereço AND máscara.</p>','s2')+
  PN(6,'pilar','Os bits do exemplo 192.168.10.77/26',bits,'s3','calc')+
@@ -324,8 +324,8 @@ function mapBpmn(){
  var flows='<div class="syms">'+
  sym('<path class="ln" d="M4 16H36" marker-end="url(#ah)"/>','Fluxo de sequência','Linha contínua com seta. Ordem das atividades.')+
  sym('<circle class="msgc" cx="6" cy="16" r="3"/><path class="msg" d="M9 16H38"/>','Fluxo de mensagem','Linha tracejada. Comunicação entre participantes diferentes.')+'</div>';
- return mapbar()+coverH('Mapa 044 · Informática · Processos','Processos de negócio e BPMN','Mapa de fluxo: o desenho vem antes do texto',[['3','tipos de evento'],['3','gateways comuns'],['2','tipos de fluxo']])+
- '<div class="sheet'+(S.recall?' recall':'')+'">'+
+ return mapbar()+coverH('Mapa 044 · Informática · Processos','Processos de negócio e BPMN','O desenho vem antes do texto',[['3','tipos de evento'],['3','gateways comuns'],['2','tipos de fluxo']])+
+ '<div class="sheet'+(recAtivo()?' recall':'')+'">'+
  PN(4,'conceito','Conceito-chave','<p>BPMN é uma <mark class="hl">notação gráfica padrão</mark> para desenhar processos de negócio. O desenho mostra <mark class="hl">quem faz</mark>, <mark class="hl">o que faz</mark> e <mark class="hl">em que ordem</mark>, para que áreas técnicas e de negócio leiam o mesmo diagrama.</p>','b1')+
  PN(2,'ideia','Ideia central','<p class="big-i">Cada símbolo tem forma própria. Leia pela forma.</p>','b2')+
  PN(6,'pilar','Exemplo: processo de pedido',bpmn(),'b3','flow')+
@@ -337,10 +337,15 @@ function mapBpmn(){
  fixar('bp',['Desenhei de memória um processo com um gateway X','Diferenciei fluxo de sequência e de mensagem','Nomeei os três tipos de evento'])+
  '</div>'+SRC}
 
-function mapasPage(){
- var tabs=[['gp','Conceito'],['sub','Cálculo'],['bp','Fluxo']],cur=S.mv||'gp';
- var body={gp:mapa,sub:mapSub,bp:mapBpmn}[cur]();
- return '<div class="page"><header class="page-head"><div><p class="eyebrow">Biblioteca</p><h1 class="h1">Mapas por tipo de conteúdo</h1></div></header><p class="muted">Cada tipo de conteúdo ganha uma composição própria. Conceito pede definições e comparações. Cálculo pede o passo a passo com números. Fluxo pede o desenho do processo.</p><div class="tabs">'+tabs.map(function(t){return '<button type="button" class="sw" data-mv="'+t[0]+'" aria-pressed="'+(cur===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>'+body+'</div>'}
+var MAPAS={};MAPAS[TOP_DEMO]=mapa;MAPAS['66b9e1b5-f8b8-47ad-808b-78545f065be4']=mapBpmn;MAPAS['598b400e-212d-469f-b44d-73bc090722c0']=mapSub;
+/* O mapa de um tópico fica no próprio tópico (Edital). A composição (texto, cálculo, fluxo) é escolha interna de cada mapa, nunca uma categoria para o usuário navegar. */
+function mapaCard(){
+ var t=S.topSel&&CONT.topico(S.topSel);if(!t||!MAPAS[t.id])return '';
+ return '<section class="card" id="mapa-top"><div class="card-h"><div><p class="eyebrow">Mapa do tópico</p><h2 class="h2">'+esc(t.nome)+'</h2></div><a class="btn" href="#mapa">Abrir o mapa</a></div><p class="src">Folha de revisão visual deste tópico. Conteúdo de exemplo até a geração por IA.</p></section>'}
+function mapaTopico(){
+ var t=S.topSel&&CONT.topico(S.topSel),f=t&&MAPAS[t.id],d=t&&CONT.disciplina(t.disciplina_id);
+ if(!f)return '<div class="page"><header class="page-head"><div><p class="eyebrow">Mapa do tópico</p><h1 class="h1">Sem mapa para este tópico</h1></div><a class="btn" href="#disciplinas">Voltar ao edital</a></header><p class="muted">Escolha um tópico no Mapa do edital. Quando ele tiver mapa, o botão aparece ali.</p></div>';
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">'+esc(d?d.nome:'')+'</p><h1 class="h1">Mapa do tópico</h1></div><a class="btn" href="#disciplinas">Voltar ao edital</a></header>'+f()+'</div>'}
 
 function micBox(id,ph,val){return '<div class="mic-row"><textarea id="'+id+'" class="input" aria-label="'+esc(ph)+'" placeholder="'+esc(ph)+'">'+esc(val||'')+'</textarea><div><button type="button" class="mic" data-mic="'+id+'" aria-label="Gravar áudio">'+ic('mic')+'</button><div class="mst" id="mst-'+id+'">Voz</div></div></div>'}
 function classificador(id){
@@ -401,8 +406,7 @@ var RANKS=[['Aspirante',0],['Analista',500],['Agente',1500],['Agente pleno',3000
 function patente(){var i=0;for(var k=0;k<RANKS.length;k++){if(S.xp>=RANKS[k][1])i=k}var nx=RANKS[i+1];return {n:RANKS[i][0],next:nx?nx[0]:null,pct:nx?Math.round((S.xp-RANKS[i][1])/(nx[1]-RANKS[i][1])*100):100,falta:nx?nx[1]-S.xp:0}}
 function briefing(){
  var rv=SRS.revisoesVencidas(),dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),pt=patente();
- var P=passos(),md=modo(),desc=md==='descanso',inprog=S.started&&!S.done,trava=S.started&&!S.done&&S.step>0||S.done;
- var modos='<div class="modos" role="group" aria-label="Modo do dia">'+Object.keys(MODOS).map(function(k){return '<button type="button" class="sw" data-modo="'+k+'" aria-pressed="'+(md===k)+'"'+(trava?' disabled':'')+'>'+MODOS[k].n+'</button>'}).join('')+'</div><p class="src modo-d">'+MODOS[md].d+'. O modo só encurta a sequência, a ordem das etapas continua a mesma.'+(trava?' O modo fica travado depois que a missão começa.':'')+'</p>';
+ var P=passos(),inprog=S.started&&!S.done;
  var fases=P.map(function(x,i){var st=(S.done||i<S.step)?'ok':((inprog&&i===S.step)||(!S.started&&i===0)?'now':'next');return '<li class="fase '+st+'"><i>'+(st==='ok'?ic('check'):(i+1))+'</i><span><b>'+x.t+'</b><small>'+x.m+' min</small></span><em>'+(st==='ok'?'Concluída':(st==='now'?(inprog?'Você parou aqui':'Primeira fase'):'Bloqueada'))+'</em></li>'}).join('');
  var btn=S.done?'Rever o resumo':(inprog&&S.step>0?'Continuar: fase '+(S.step+1)+' de '+P.length:'Iniciar missão');
  var ds=CONT.discs(),todos=[];ds.forEach(function(d){todos=todos.concat(d.t)});
@@ -410,10 +414,10 @@ function briefing(){
  var rings=ds.map(function(x,i){var pc=pctDisc(x);return '<div class="rg d'+(i%6)+'">'+ring(pc,84,8,x.n)+'<span>'+esc(x.n)+'<small>'+x.q+'</small></span></div>'}).join('');
  var mes=hoje().slice(0,7),nd=S.dias.filter(function(x){return x.slice(0,7)===mes}).length;
  var lim=Date.now()-7*864e5,rw=S.resp.filter(function(x){return Date.parse(x.t)>=lim}),ac=rw.length?Math.round(rw.filter(function(x){return x.ok}).length/rw.length*100):null;
- var miolo=desc?'<div class="fases"><p>'+(S.descansos.indexOf(hoje())>=0?'Descanso registrado para hoje. Nada foi zerado e as revisões continuam esperando.':'Hoje fica sem missão. Registre o descanso para o dia constar como descansado, sem cobrança.')+'</p></div><button class="btn primary big brief-b" id="descanso" type="button"'+(S.descansos.indexOf(hoje())>=0?' disabled':'')+'>'+ic('check')+(S.descansos.indexOf(hoje())>=0?'Descanso registrado':'Registrar descanso de hoje')+'</button>':'<ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button">'+ic(S.done?'check':'play')+btn+'</button>';
+ var miolo='<ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button">'+ic(S.done?'check':'play')+btn+'</button>';
  return '<div class="page">'+
  '<header class="page-head"><div><p class="eyebrow">'+dt+' · fase de cobertura</p><h1 class="h1">Missão de hoje</h1></div><span class="chip rank">'+pt.n+' · '+S.xp+' XP</span></header>'+
- '<section class="card brief"><div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Informática</p><h2 class="brief-t">Gestão de projetos</h2><p class="brief-o"><b>Objetivo:</b> fixar os 5 grupos de processos, as 10 áreas e os documentos que mais caem no PMBOK.</p><div class="brief-m"><span>'+ic('hour')+(desc?'0 min':minutos()+' min')+'</span><span>'+P.length+(P.length===1?' fase':' fases')+'</span><span class="chip warn">Conteúdo de exemplo</span></div>'+modos+'</div>'+miolo+'</section>'+
+ '<section class="card brief"><div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Informática</p><h2 class="brief-t">Gestão de projetos</h2><p class="brief-o"><b>Objetivo:</b> fixar os 5 grupos de processos, as 10 áreas e os documentos que mais caem no PMBOK.</p><div class="brief-m"><span>'+ic('hour')+minutos()+' min</span><span>'+P.length+(P.length===1?' fase':' fases')+'</span><span class="chip warn">Conteúdo de exemplo</span></div></div>'+miolo+'</section>'+
  '<section class="grid cols-2"><div class="card"><div class="card-h"><h2 class="h2">Patente</h2></div><p><b>'+pt.n+'</b>'+(pt.next?' · faltam <b class="num">'+pt.falta+' XP</b> para '+pt.next:'')+'</p><div class="bar" style="margin-top:10px"><i style="width:'+pt.pct+'%"></i></div><p class="src" style="margin-top:10px">XP vem das suas respostas. A patente nunca desce.</p></div>'+
  '<div class="card"><div class="card-h"><h2 class="h2">Edital dominado</h2></div><div style="display:flex;gap:18px;align-items:center">'+ring(conq,112,11,'Edital dominado')+'<p style="font-size:14px">'+(rt.visto?'<b>'+rt.dom+'</b> de '+rt.n+' tópicos dominados. Revisados: <b>'+rt.rev+'</b>. Só estudados: <b>'+rt.est+'</b>.':'Nenhum tópico com registro ainda. O painel mostra um traço até você concluir uma missão.')+'</p></div></div></section>'+
  '<section class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">'+(nd||'-')+'</span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">'+(ac===null?'-':ac+'%')+'</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">'+(rw.length?rw.length+(rw.length===1?' resposta':' respostas'):'sem respostas ainda')+'</span></div><div class="card kpi"><span class="kpi-n">'+rv.length+'</span><span class="kpi-l">Revisões vencidas</span><span class="kpi-d"'+(rv.length?' style="color:var(--warn)"':'')+'>'+(rv.length?'cerca de '+Math.max(1,Math.round(rv.length*0.6))+' min':'nenhuma para hoje')+'</span></div></section>'+
@@ -685,7 +689,7 @@ function edital(){
    return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+['Sem registro','Estudado','Revisado','Dominado'][ds_]+(nf?' · '+nf+(nf===1?' arquivo':' arquivos'):'')+'</span></div></button>'}).join('');
   return '<section class="card region d'+(ri%6)+'"><div class="reg-h">'+ring(pctDisc(x),68,7,x.n)+'<div class="grow"><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+x.q+' na prova · '+x.t.length+(x.t.length===1?' tópico':' tópicos')+'</span></div></div><div class="nodes">'+nodes+(x.t.length?'':'<p class="muted" style="grid-column:1/-1">Nenhum tópico ainda.</p>')+'</div><div class="reg-a"><button class="btn" type="button" data-novo-top="'+x.id+'">'+ic('plus')+'Novo tópico</button><button class="btn ghost" type="button" data-rem-disc="'+x.id+'">Remover disciplina</button></div><p class="src">Conteúdo enviado: '+rs.arquivos+(rs.arquivos===1?' arquivo':' arquivos')+', '+rs.trechos+(rs.trechos===1?' trecho de texto':' trechos de texto')+', '+nc+(nc===1?' cartão':' cartões')+'. Nenhuma pergunta aparece em dois modos.</p></section>'}).join('');
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende pelo que você registra. Azul: estudado. Violeta: revisado, com um cartão lembrado depois de aprendido. Verde: dominado, com questão acertada depois de revisar. Apagado: sem registro. Toque em um tópico para enviar e ver os arquivos.</p>'+
- prepGlobal()+(regs||'<section class="card"><p class="muted">Nenhuma disciplina cadastrada. Toque em Nova disciplina.</p></section>')+painelTopico()+'</div>'}
+ prepGlobal()+(regs||'<section class="card"><p class="muted">Nenhuma disciplina cadastrada. Toque em Nova disciplina.</p></section>')+painelTopico()+mapaCard()+'</div>'}
 
 var UI={modal:null,erro:'',msg:{},gmsg:{},gbusy:'',prepMsg:'',prepBusy:false};
 function painelTopico(){
@@ -719,13 +723,14 @@ function fimOps(){
  if(temPasso('cards'))kp.push([S.cd.rated,'Cartões revistos']);
  if(temPasso('sim'))kp.push([sk+'/'+SIM.length,'Simulado']);
  kp.push([S.erros.filter(function(e){return e.t.slice(0,10)===hoje()}).length,'Erros para o caderno']);
- return '<div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:12px;text-align:center"><div class="stamp"><span>Missão cumprida</span><small>'+sel+' · MODO '+MODOS[modo()].n.toUpperCase()+'</small></div><p class="muted">Os erros de hoje entram no Caderno de erros, dentro do Raio-X.</p></div><div class="summary">'+kp.map(function(x){return '<div class="card kpi"><span class="kpi-n">'+x[0]+'</span><span class="kpi-l">'+x[1]+'</span></div>'}).join('')+'</div><div style="text-align:center"><a class="btn" href="#raiox">Abrir o Raio-X</a></div>'}
+ return '<div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:12px;text-align:center"><div class="stamp"><span>Missão cumprida</span><small>'+sel+'</small></div><p class="muted">Os erros de hoje entram no Caderno de erros, dentro do Raio-X.</p></div><div class="summary">'+kp.map(function(x){return '<div class="card kpi"><span class="kpi-n">'+x[0]+'</span><span class="kpi-l">'+x[1]+'</span></div>'}).join('')+'</div><div style="text-align:center"><a class="btn" href="#raiox">Abrir o Raio-X</a></div>'}
 
 /* ---------- Render e eventos ---------- */
 var scrollKeep=false,avaliando=false;
 function render(keep){
  var r=route(),app=$('#app'),y=window.scrollY;
- var views={inicio:briefing,estudo:estudo,disciplinas:edital,mapas:mapasPage,plano:plano,raiox:raioX,redacao:redacao,ajustes:ajustes,sessao:sessao};
+ var views={inicio:briefing,estudo:estudo,disciplinas:edital,mapa:mapaTopico,plano:plano,raiox:raioX,redacao:redacao,ajustes:ajustes,sessao:sessao};
+ if(r==='mapas')r='disciplinas';
  if(!views[r])r='inicio';
  if(r==='sessao'&&!passos().length)r='inicio';
  if(r==='sessao'){S.started=true}
@@ -736,7 +741,8 @@ function render(keep){
 window.addEventListener('hashchange',function(){render(false)});
 window.addEventListener('resize',function(){});
 
-function zerarMissao(){S.step=0;S.vf={i:0,res:[]};S.cd={i:0,flip:false,rated:0,fila:null};S.sim={i:0,pick:[],calc:false};S.done=false;S.started=false;S.why='';S.plan='';S.mv=S.mv||'gp'}
+function recAtivo(){return !!S.recall&&route()==='sessao'}
+function zerarMissao(){S.recall=domTop(TOP_DEMO)>=1;S.step=0;S.vf={i:0,res:[]};S.cd={i:0,flip:false,rated:0,fila:null};S.sim={i:0,pick:[],calc:false};S.done=false;S.started=false;S.why='';S.plan='';S.mv=S.mv||'gp'}
 function nextStep(){
  emit('etapa_concluida',{etapa:S.step,passo:passoK()});
  var ult=S.step>=passos().length-1;
@@ -749,7 +755,7 @@ function concluirMissao(){
  S.done=true;
  if(temPasso('mapa'))domReg(TOP_DEMO,'e');
  if(S.dias.indexOf(hoje())<0)S.dias.push(hoje());
- emit('missao_concluida',{xp:S.xp,modo:modo()})}
+ emit('missao_concluida',{xp:S.xp})}
 document.addEventListener('click',function(ev){
  var t=ev.target.closest('button,[data-rv]');if(!t)return;
  if(t.id==='start'){S.started=true;if(S.done){S.step=passos().length}go('sessao');return}
@@ -757,11 +763,10 @@ document.addEventListener('click',function(ev){
  if(t.id==='reauth'){try{localStorage.removeItem('aprovacao-sefaz-acesso');localStorage.removeItem('aprovacao-sefaz-token')}catch(e){}location.reload();return}
  if(t.id==='col'){var cur=S.collapsed===null?(window.innerWidth<1100):S.collapsed;S.collapsed=!cur;render(true);return}
  if(t.id==='exit'){go('inicio');return}
- if(t.id==='rc'){S.recall=!S.recall;if(!S.recall)S.opened={};render(true);return}
- if(t.dataset.mv){S.mv=t.dataset.mv;render(true);return}
+  if(t.dataset.mv){S.mv=t.dataset.mv;render(true);return}
  if(t.dataset.ck!==undefined){S.chk=S.chk||{};S.chk[t.dataset.ck]=!S.chk[t.dataset.ck];render(true);return}
- if(t.dataset.rv){if(S.recall){S.opened[t.dataset.rv]=true;render(true)}return}
- if(t.dataset.ar!==undefined){S.area=+t.dataset.ar;if(S.recall){S.opened.d=true}render(true);return}
+ if(t.dataset.rv){if(recAtivo()){S.opened[t.dataset.rv]=true;render(true)}return}
+ if(t.dataset.ar!==undefined){S.area=+t.dataset.ar;if(recAtivo()){S.opened.d=true}render(true);return}
  if(t.dataset.d){S.openD=S.openD===t.dataset.d?'':t.dataset.d;render(true);return}
  if(t.dataset.v!==undefined){var i=S.vf.i,ok=(t.dataset.v==='1')===VF[i].a,porque=S.why.trim();S.vf.res[i]=ok;S.why='';emit('vf_resposta',{i:i,ok:ok});registrarResp('vf',i,ok);
   if(!ok){S.vf.err=S.vf.err||{};S.vf.err[i]=registrarErro('vf',i,'Marquei '+(t.dataset.v==='1'?'Verdadeiro':'Falso')+'.'+(porque?' Meu motivo: '+porque:''),VF[i].c,'Mapa do assunto, conteúdo de exemplo',VF[i].t)}
@@ -793,7 +798,6 @@ document.addEventListener('click',function(ev){
  if(t.id==='ap-todos'){var ids=S.pend.filter(function(x){return x.topico_id===t.dataset.topico}).map(function(x){return x.id}),n=0;ids.reduce(function(pr,id){return pr.then(function(){return aprovarCartao(id).then(function(ok){if(ok)n++})})},Promise.resolve()).then(function(){toast(n+(n===1?' cartão aprovado':' cartões aprovados'));render(true)});return}
  if(t.dataset.rx){S.rx=t.dataset.rx;render(true);return}
  if(t.dataset.fx){S.fx=t.dataset.fx;render(true);return}
- if(t.dataset.modo){if(S.started&&!S.done&&S.step>0)return;var di=S.descansos.indexOf(hoje());if(di>=0)S.descansos.splice(di,1);zerarMissao();S.modo=t.dataset.modo;render(true);return}
  if(t.id==='descanso'){if(S.descansos.indexOf(hoje())<0){S.descansos.push(hoje());emit('dia_descanso',{dia:hoje()})}toast('Descanso registrado. Nada foi zerado.');render(true);return}
  if(t.id==='calc'){S.sim.calc=!S.sim.calc;render(true);return}
  if(t.id==='next'){
@@ -804,7 +808,7 @@ document.addEventListener('click',function(ev){
   nextStep();return
  }
  if(t.dataset.mic){mic(t);return}
- if(t.id==='reset'){zerarMissao();S.modo='integral';toast('Missão de hoje reiniciada');render(true);return}
+ if(t.id==='reset'){zerarMissao();toast('Missão de hoje reiniciada');render(true);return}
  if(t.id==='add'){UI.modal={t:'disc'};UI.erro='';render(true);return}
  if(t.dataset.novoTop){UI.modal={t:'top',id:t.dataset.novoTop};UI.erro='';render(true);return}
  if(t.dataset.top){S.topSel=S.topSel===t.dataset.top?null:t.dataset.top;UI.ver=null;render(true);var pn=$('#painel');if(S.topSel&&pn)pn.scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -884,7 +888,7 @@ DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
  if(sv&&sv.xpv!==2){S.xp=Math.max(0,(+sv.xp||0)-840);S.xpv=2;mudou=true}
  ['dom','resp','erros','dias','descansos','pend','ger','redacoes','gerD'].forEach(function(c){if(!S[c]||typeof S[c]!=='object'){S[c]=(c==='dom'||c==='ger'||c==='gerD')?{}:[];mudou=true}});
  if(S.red===undefined)S.red=null;
- if(S.diaMissao!==hoje()){zerarMissao();S.modo='integral';S.diaMissao=hoje();mudou=true}
+ if(S.diaMissao!==hoje()){zerarMissao();S.diaMissao=hoje();mudou=true}
  lastSaved=mudou?'':JSON.stringify(snapshot());
  if(migrado||mudou){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
  return SYNC.iniciar();

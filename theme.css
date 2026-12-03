@@ -237,8 +237,6 @@ body{background:radial-gradient(900px 420px at 92% -8%,rgba(123,166,227,.09),tra
 /* Modos do dia, classificação de erros, Raio-X */
 .sw.sm{padding:6px 12px;min-height:38px;font-size:13px}
 .sw:disabled{opacity:.45;cursor:default}
-.modos{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.modo-d{margin-top:8px}
 .days b.r{background:var(--c-blue-s);color:var(--c-blue)}
 .clf{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
 .clf .tabs{margin-top:6px}
