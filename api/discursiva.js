@@ -2,6 +2,7 @@ const { tokenValido, lerJson, responder } = require('./_lib/auth');
 const { lerConfig, tokenSalvo } = require('./_lib/ia/config');
 const openai = require('./_lib/ia/openai');
 const D = require('./_lib/ia/discursiva');
+const M = require('./_lib/ia/melhoria');
 
 // Tenta o modelo principal e, se falhar de forma recuperável (ou se a resposta não passar na conferência),
 // o de reserva. `montar` recebe o JSON da IA e devolve { erro } ou o resultado já conferido.
@@ -32,31 +33,42 @@ function logErro(err) {
 }
 
 // POST /api/discursiva
-//  { acao:'proposta', modo:'redacao'|'tecnica', disciplina, topico, trechos:[{id,arquivo,pagina,texto}], evitar:[...] }
+//  { acao:'proposta', disciplina?, topico?, trechos?:[{id,arquivo,pagina,texto}], evitar:[...] }
 //  { acao:'avaliar', proposta:{...}, texto:'...' }
+//  { acao:'melhorar', proposta:{...}, texto:'...', avaliacao:{...} }
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return responder(res, 405, { ok: false });
   if (!tokenValido(req)) return responder(res, 401, { ok: false, erro: 'nao_autorizado', mensagem: 'Acesso não autorizado. Abra o app e informe o código de acesso.' });
   const b = lerJson(req) || {};
-  if (b.acao !== 'proposta' && b.acao !== 'avaliar') return responder(res, 400, { ok: false, erro: 'acao_invalida', mensagem: 'Ação inválida.' });
+  if (!['proposta', 'avaliar', 'melhorar'].includes(b.acao)) return responder(res, 400, { ok: false, erro: 'acao_invalida', mensagem: 'Ação inválida.' });
 
   let entrada, sistema, usuario, montar;
   if (b.acao === 'proposta') {
     entrada = D.validarEntradaProposta(b);
     if (entrada.erro) return responder(res, 400, { ok: false, erro: 'entrada_invalida', mensagem: entrada.erro });
-    const eixo = D.CONFIG.EIXOS_REDACAO[Math.floor(Math.random() * D.CONFIG.EIXOS_REDACAO.length)];
-    sistema = D.sistemaProposta(entrada.modo);
-    usuario = D.usuarioProposta(entrada, eixo);
-    montar = (dados) => D.montarProposta(dados, entrada.modo, entrada);
-  } else {
+    const tema = D.CONFIG.TEMAS_TI[Math.floor(Math.random() * D.CONFIG.TEMAS_TI.length)];
+    sistema = D.sistemaProposta();
+    usuario = D.usuarioProposta(entrada, tema);
+    montar = (dados) => D.montarProposta(dados, entrada);
+  } else if (b.acao === 'avaliar') {
     entrada = D.validarEntradaAvaliar(b);
     if (entrada.erro) return responder(res, 400, { ok: false, erro: 'entrada_invalida', mensagem: entrada.erro });
     const { proposta, texto } = entrada;
     // Texto curto demais: nem chama a IA.
-    if (D.textoCurto(texto, proposta.modo)) return responder(res, 200, { ok: false, erro: 'texto_curto', mensagem: D.mensagemTextoCurto(proposta.modo) });
-    sistema = D.sistemaAvaliacao(proposta.modo);
+    if (D.textoCurto(texto)) return responder(res, 200, { ok: false, erro: 'texto_curto', mensagem: D.mensagemTextoCurto() });
+    sistema = D.sistemaAvaliacao();
     usuario = D.usuarioAvaliacao(proposta, texto, D.contarTexto(texto, proposta.formato));
     montar = (dados) => D.montarAvaliacao(dados, proposta, texto);
+  } else {
+    entrada = M.validarEntradaMelhorar(b);
+    if (entrada.erro) return responder(res, 400, { ok: false, erro: 'entrada_invalida', mensagem: entrada.erro });
+    const { proposta, texto, avaliacao } = entrada;
+    // Base fraca demais: orientações em vez de reescrita, decidido por código, sem chamar a IA.
+    const fraco = M.textoFraco(texto, avaliacao);
+    if (fraco) return responder(res, 200, Object.assign({ ok: true, modelo: null, reserva: false, motivo_reserva: null }, M.respostaTextoFraco(fraco.motivo, avaliacao)));
+    sistema = M.sistemaMelhoria();
+    usuario = M.usuarioMelhoria(proposta, texto, avaliacao);
+    montar = (dados) => M.montarMelhoria(dados, texto, proposta, avaliacao);
   }
 
   try {
@@ -68,7 +80,8 @@ module.exports = async function handler(req, res) {
     if (!r.ok) return responder(res, 200, r);
     const corpo = { ok: true, modelo: r.modelo, reserva: r.reserva, motivo_reserva: r.motivo_reserva };
     if (b.acao === 'proposta') corpo.proposta = r.resultado.proposta;
-    else corpo.avaliacao = r.resultado.avaliacao;
+    else if (b.acao === 'avaliar') corpo.avaliacao = r.resultado.avaliacao;
+    else corpo.melhoria = r.resultado.melhoria;
     return responder(res, 200, corpo);
   } catch (err) {
     logErro(err);
