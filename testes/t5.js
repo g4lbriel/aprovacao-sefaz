@@ -19,7 +19,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok(/quinta-feira, 3 de dezembro/i.test(t),'data real no cabeçalho');
   await preparar(pg);
   const fases=async()=>(await pg.$$('.fase')).length;
-  ok(await fases()===5,'5 fases, mesma sequência para todo mundo');
+  ok(await fases()===4,'4 fases num dia sem redação (a redação é espaçada, não é todo dia)');
   ok(!(await pg.$('[data-modo]'))&&!(await pg.$('.modos')),'início sem escolha de modo ou de versão');
   ok(!/Mapas/.test(await pg.$eval('.tabbar','e=>e.innerText')),'menu sem a aba Mapas');
   await pg.screenshot({path:'inicio-'+nome+'.png',fullPage:true});
@@ -66,7 +66,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   // dia 2: última parte do tópico, tudo certo; o tópico passa a Estudado
   await pg.clock.setFixedTime(new Date('2026-12-04T10:00:00'));
   await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');
-  ok(await fases()===5&&/parte 2 de 2/.test(await txt()),'novo dia: missão volta ao início, agora na parte 2 de 2');
+  ok(await fases()===4&&/parte 2 de 2/.test(await txt()),'novo dia: missão volta ao início, agora na parte 2 de 2');
   await iniciar(pg);
   ok(!(await pg.$('.sheet.recall')),'tópico ainda não lido por inteiro: mapa completo');
   await passarVf(pg);

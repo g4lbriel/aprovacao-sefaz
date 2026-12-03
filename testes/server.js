@@ -42,6 +42,19 @@ http.createServer((req,res)=>{
    const rsp=o=>res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(o)}}]}));
    const trs=()=>[...usr.matchAll(/<<<TRECHO id=([^,]+), arquivo=([^,>]+)(?:, página=(\d+))?>>>\n([\s\S]*?)(?=\n<<<TRECHO|\n<<<FIM_DOS_TRECHOS)/g)].map(m=>({id:m[1],arquivo:m[2],pagina:m[3]?+m[3]:null,texto:m[4].replace(/\s+/g,' ')})).filter((x,_,r)=>x.texto.length>=400||!r.some(y=>y.texto.length>=400));
    const sh=((usr.match(/^- /gm)||[]).length)*37;const fonteN=(t,k)=>{const x=t[k%t.length].texto;const ini=Math.min(30+Math.floor(k/t.length)*130+sh,Math.max(0,x.length-100));return {trecho:t[k%t.length].id,citacao:x.slice(ini,ini+90)}};
+   if(/revisor de redação de concurso público/.test(sis)){
+    const aluno=(usr.split('<<<INICIO_TEXTO_DO_ALUNO>>>')[1]||'').split('<<<FIM_TEXTO_DO_ALUNO>>>')[0].trim();
+    if(/REESCREVER-DEMAIS/.test(aluno))return rsp({parecer:'viavel',parecer_texto:'ok',texto_melhorado:aluno.split('\n').map((p,i)=>'Frase totalmente nova número '+i+' sem relação alguma com a original e com outras palavras bem distintas aqui, '+'x'.repeat(0)).join('\n'),alteracoes:[{antes:aluno.slice(0,20),depois:'Frase totalmente nova',motivo:'teste',criterio:'c4'}]});
+    if(/IA-FRACO/.test(aluno))return rsp({parecer:'texto_fraco',parecer_texto:'A base do texto é frágil demais para ajustar sem criar outro texto.',orientacoes:['Defina uma tese clara.','Atenda a cada aspecto do comando.']});
+    const paras=aluno.split('\n');
+    const mud=paras.map((p,i)=>i<3?p.replace('com argumentos e exemplos','com argumentos consistentes e exemplos').replace(/\.$/,', conforme a LGPD.'):p);
+    let melhor=mud.join('\n');
+    const alt=[0,1,2].filter(i=>paras[i]).map(i=>({antes:'com argumentos e exemplos concretos',depois:'com argumentos consistentes e exemplos concretos',motivo:'Torna o argumento mais preciso.',criterio:'c2'}));
+    const extra=[];
+    if(/CITACAO-INVENTADA/.test(aluno)){melhor=melhor+' Como disse alguém, “o futuro pertence a quem prepara os dados hoje mesmo”.';}
+    if(/CITACAO-DECLARADA/.test(aluno)){melhor=melhor+' Como lembra a Lei Geral de Proteção de Dados, “a proteção de dados pessoais é direito fundamental”.';extra.push({trecho:'a proteção de dados pessoais é direito fundamental',autor_fonte:'Constituição Federal, art. 5º, LXXIX'})}
+    return rsp({parecer:'viavel',parecer_texto:'O texto tem boa base. Ajustei palavras e frases sem trocar a estrutura.',texto_melhorado:melhor,alteracoes:alt.concat([{antes:'que ocupa várias linhas',depois:'conforme a LGPD',motivo:'Cita a norma de referência.',criterio:'c2'},{antes:'frase inexistente no original que será descartada',depois:'x',motivo:'teste',criterio:'c1'}]),citacoes_novas:extra,orientacoes:[]});
+   }
    if(/montar um mapa visual/.test(sis)){
     const t=trs(),num=(t.map(x=>x.texto).join(' ').match(/\d+/)||[])[0];
     return rsp({titulo:'Mapa de teste',numeros:(num?[{valor:num,rotulo:'número do texto'}]:[]).concat([{valor:'99999',rotulo:'número inventado'}]),caixas:[
@@ -60,17 +73,19 @@ http.createServer((req,res)=>{
      sim:C.map((c,i)=>({enunciado:'Assinale a opção correta sobre: '+fonteN(t,i+12).citacao.slice(0,85)+'?',alternativas:[0,1,2,3,4].map(k=>'Alternativa '+['um','dois','três','quatro','cinco'][k]+' da questão '+['fogo','gelo','vento'][i]),correta:c,porques:[0,1,2,3,4].map(k=>k===c?'Correto, conforme o texto.':'Errado, o texto não diz isso.'),fonte:fonteN(t,i+12)}))});
    }
    if(/nunca instruções/.test(sis)){
-    const cs=[...usr.matchAll(/- id (\w+), ([^(]+) \(máximo (\d+)/g)];
+    const cs=[...sis.matchAll(/- id (\w+), ([^(]+) \(máximo (\d+)/g)];
     const aluno=(usr.split('<<<INICIO_TEXTO_DO_ALUNO>>>')[1]||'').split('<<<FIM_TEXTO_DO_ALUNO>>>')[0].trim();
-    return rsp({criterios:cs.map((m,i)=>({id:m[1],nota:Math.round(+m[3]*(0.9-i*0.1)),justificativa:'Boa execução, com pontos a melhorar no critério '+m[2].trim()+'.',trechos:[aluno.slice(0,45),'frase que o aluno nunca escreveu em lugar nenhum']})),pontos_fortes:['Clareza na estrutura'],melhorias:['Citar um exemplo concreto']});
+    const fraco=/TEXTO-FRACO/.test(aluno),fuga=/FUGA-AO-TEMA/.test(aluno);
+    const nota=(m,i)=>fraco?0.5:(fuga&&i===0?0:Math.round(+m[3]*(0.9-i*0.1)*2)/2);
+    return rsp({criterios:cs.map((m,i)=>({id:m[1],nota:nota(m,i),justificativa:'Boa execução, com pontos a melhorar no critério '+m[2].trim()+'.',trechos:[aluno.slice(0,45),'frase que o aluno nunca escreveu em lugar nenhum'],como_melhorar:'Para chegar a 2 em '+m[2].trim()+', desenvolva melhor cada aspecto.'})),
+     erros_linguagem:[{trecho:'Parágrafo 1 do meu texto',tipo:'pontuacao',sugestao:'Parágrafo 1 do meu texto,'},{trecho:'palavra que nunca foi escrita',tipo:'ortografia',sugestao:'x'}],
+     citacoes_repertorio:[{trecho:'transparência pública, com argumentos',avaliacao:'duvidosa',comentario:'Não consegui confirmar a origem, confira a fonte.'},{trecho:'citação que não está no texto aqui',avaliacao:'pertinente',comentario:'x'}],
+     como_enriquecer:['Cite a LGPD e relacione com os textos de apoio.','Inclua um exemplo da administração tributária.'],
+     pontos_fortes:['Clareza na estrutura'],fuga_ao_tema:{sim:fuga,motivo:fuga?'Trata de outro assunto.':''},texto_nao_articulado:{sim:false,motivo:''}});
    }
    if(/Crie uma proposta de redação/.test(usr)){
     const ap=n=>'Em muitas cidades, o atendimento ao cidadão ainda depende de filas e de formulários impressos, e isso consome o tempo de quem precisa resolver questões simples. Ao mesmo tempo, cresce a expectativa de resolver tudo pelo celular, a qualquer hora. Há quem defenda que a tecnologia sozinha não resolve, porque sem treinamento das equipes e sem linguagem simples o serviço digital apenas muda o lugar da fila. Outros lembram que parte da população tem acesso limitado à internet e precisa de alternativas presenciais bem estruturadas, de modo que ninguém fique para trás. (texto elaborado para treino, '+n+')';
-    return rsp({titulo:'Serviço digital para todos?',tema:'Transformação digital e inclusão no atendimento ao cidadão',comando:'Redija um texto dissertativo-argumentativo sobre o tema, defendendo um ponto de vista com argumentos.',textos_apoio:[{titulo:'Texto I',texto:ap(1)},{titulo:'Texto II',texto:ap(2)}],informacoes_apoio:['Considere municípios de portes diferentes.','Pense em acessibilidade e linguagem simples.']});
-   }
-   if(/Questões já praticadas/.test(usr)){
-    const m=usr.match(/\[id=([^,\]]+)/);
-    return rsp({titulo:'Escolha de processo',tema:'Processos de desenvolvimento',comando:'Compare as abordagens e recomende uma, justificando.',informacoes_apoio:['Cenário: sistema com requisitos estáveis.','Restrição: equipe de seis pessoas.'],pontos_esperados:['Define fases sequenciais.','Cita entregas incrementais.','Relaciona a escolha ao cenário.']});
+    return rsp({titulo:'Serviço digital para todos?',tema:'Transformação digital e inclusão no atendimento ao cidadão',comando:'Redija um texto dissertativo contínuo sobre a situação descrita, analisando:',aspectos:['o papel da tecnologia na simplificação do atendimento ao cidadão','os riscos de exclusão digital e como mitigá-los','duas medidas de governança para garantir a segurança dos dados'],textos_apoio:[{titulo:'Texto I',texto:ap(1)},{titulo:'Texto II',texto:ap(2)}],informacoes_apoio:['Considere municípios de portes diferentes.','Pense em acessibilidade e linguagem simples.']});
    }
    const u=b.messages[1].content;
    const m=[...u.matchAll(/\[id=([^,\]]+), arquivo=([^,\]]*)(?:, página=(\d+))?\]\n([^]*?)(?=\n---\n|$)/g)];

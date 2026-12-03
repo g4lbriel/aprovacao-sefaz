@@ -55,6 +55,9 @@ async function passarSim(pg,resp=SIM_OK,antes){
   if(antes)await antes(i);
   await pg.click('#next');await sleep(120);
  }
- await pg.waitForSelector('#disc-hoje');await pg.click('#next');await pg.waitForSelector('.stamp');
+ // Dia de redação: a fase da redação vem depois do simulado. Dia comum: a missão termina no simulado.
+ await pg.waitForSelector('#disc-hoje,.stamp');
+ if(await pg.$('#disc-hoje')){await pg.click('#next')}
+ await pg.waitForSelector('.stamp');
 }
 module.exports={B,sleep,LOGICA,GESTAO,TOK,VF_OK,SIM_OK,txt,preparar,iniciar,passarVf,passarCartoes,passarSim};
