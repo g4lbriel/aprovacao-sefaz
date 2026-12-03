@@ -1,7 +1,7 @@
 /* Banco local (IndexedDB) e fila de eventos. Tudo que o app grava passa por aqui. */
 (function(){
 'use strict';
-var NOME='aprovacao-sefaz',VERSAO=1,db=null,mem={};
+var NOME='aprovacao-sefaz',VERSAO=2,db=null,mem={},memCards={};
 var ST={persistente:null,idb:true};
 
 function uuid(){
@@ -19,6 +19,7 @@ function abrir(){
    var d=rq.result;
    if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');
    if(!d.objectStoreNames.contains('fila')){var f=d.createObjectStore('fila',{keyPath:'id'});f.createIndex('ts','ts')}
+   if(!d.objectStoreNames.contains('cards')){var c=d.createObjectStore('cards',{keyPath:'id'});c.createIndex('due','due')}
   };
   rq.onsuccess=function(){db=rq.result;db.onversionchange=function(){db.close()};ok(db)};
   rq.onerror=function(){ST.idb=false;ok(null)};
@@ -73,6 +74,26 @@ function remover(ids){
  return tx('fila','readwrite',function(s){ids.forEach(function(i){s.delete(i)})}).then(avisar);
 }
 
+/* ---- Cartões (agendamento FSRS) ---- */
+var cards={
+ todos:function(){
+  if(!db)return Promise.resolve(Object.keys(memCards).map(function(k){return memCards[k]}));
+  return new Promise(function(ok,err){var r=db.transaction('cards').objectStore('cards').getAll();r.onsuccess=function(){ok(r.result)};r.onerror=function(){err(r.error)}});
+ },
+ put:function(c){
+  if(!db){memCards[c.id]=c;return Promise.resolve()}
+  return tx('cards','readwrite',function(s){s.put(c)});
+ },
+ semear:function(lista){
+  if(!db){lista.forEach(function(c){if(!memCards[c.id])memCards[c.id]=c});return Promise.resolve()}
+  return tx('cards','readwrite',function(s){lista.forEach(function(c){var g=s.get(c.id);g.onsuccess=function(){if(!g.result)s.put(c)}})});
+ },
+ limpar:function(){
+  if(!db){memCards={};return Promise.resolve()}
+  return tx('cards','readwrite',function(s){s.clear()});
+ }
+};
+
 /* ---- Armazenamento persistente ---- */
 function persistencia(){
  if(!(navigator.storage&&navigator.storage.persist))return Promise.resolve(null);
@@ -91,7 +112,7 @@ function dispositivo(){
 window.DB={
  pronto:null,estado:ST,uuid:uuid,get:get,set:set,del:del,
  enfileirar:enfileirar,lote:lote,remover:remover,contar:contar,onFila:onFila,
- persistencia:persistencia,uso:uso,dispositivo:dispositivo
+ cards:cards,persistencia:persistencia,uso:uso,dispositivo:dispositivo
 };
 window.DB.pronto=abrir().then(function(){return persistencia()}).then(function(){return contar()});
 })();

@@ -159,6 +159,8 @@ textarea.input{min-height:120px;resize:vertical;line-height:1.55}
 .rate{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .rate .btn{flex-direction:column;gap:0;min-height:64px}
 .rate small{font-weight:400;color:var(--muted)}
+.rate .btn.primary small{color:inherit;opacity:.8}
+@media(min-width:640px){.rate4{grid-template-columns:repeat(4,1fr)}}
 .mic-row{display:flex;gap:10px;align-items:flex-start}
 .mic{width:52px;height:52px;border-radius:50%;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
 .mic.rec{background:var(--bad);border-color:var(--bad);color:#fff;animation:pulse 1.2s infinite}

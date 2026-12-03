@@ -6,6 +6,20 @@ const TIPO = /^[a-z][a-z0-9_]{0,39}$/;
 const MAX_LOTE = 200;
 const MAX_PAYLOAD = 16000;
 
+function texto(v, max) {
+  return typeof v === 'string' && v.length > 0 && v.length <= max ? v : null;
+}
+
+// Cartão a gravar a partir de um evento cartao_avaliado, ou null se vier malformado.
+function cartaoDoEvento(l) {
+  const c = l.payload && l.payload.cartao;
+  const f = l.payload && l.payload.fsrs;
+  if (!c || !f || typeof f !== 'object' || !UUID.test(String(c.id))) return null;
+  const disciplina = texto(c.disciplina, 200), frente = texto(c.frente, 4000), verso = texto(c.verso, 8000);
+  if (!disciplina || !frente || !verso) return null;
+  return { p_id: String(c.id).toLowerCase(), p_disciplina: disciplina, p_topico: texto(c.topico, 200), p_frente: frente, p_verso: verso, p_fsrs: f, p_ts: l.ocorrido_em };
+}
+
 function dataValida(v) {
   const t = Date.parse(v);
   return Number.isFinite(t) ? new Date(t).toISOString() : null;
@@ -43,6 +57,14 @@ module.exports = async function handler(req, res) {
     if (linhas.length) {
       await rest('eventos?on_conflict=id', { body: linhas, prefer: 'resolution=ignore-duplicates,return=minimal' });
     }
+    // Agendamento FSRS: o último avaliado de cada cartão vence (a função SQL ainda confere a data).
+    const porCartao = new Map();
+    for (const l of linhas) {
+      if (l.tipo !== 'cartao_avaliado') continue;
+      const c = cartaoDoEvento(l);
+      if (c && (!porCartao.has(c.p_id) || porCartao.get(c.p_id).p_ts < c.p_ts)) porCartao.set(c.p_id, c);
+    }
+    for (const c of porCartao.values()) await rest('rpc/gravar_card', { body: c });
     const st = b.estado;
     if (st && typeof st.chave === 'string' && /^[a-z0-9_.-]{1,40}$/.test(st.chave) && st.valor && typeof st.valor === 'object' && JSON.stringify(st.valor).length < 500000) {
       const ts = dataValida(st.ts);

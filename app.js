@@ -30,12 +30,13 @@ var VF=[
  {t:'O grupo Monitoramento e Controle só começa depois que a Execução termina.',a:false,c:'Verdadeira seria: Monitoramento e Controle acontece ao longo de todo o projeto, em paralelo com os outros grupos.'}
 ];
 var CARDS=[
- ['O que diferencia um projeto de uma operação?','Projeto é temporário e entrega um resultado único. Operação é contínua e repetitiva.'],
- ['O que é uma linha de base (baseline)?','A versão aprovada de escopo, cronograma ou custo, usada como referência para medir o desempenho.'],
- ['O que é um marco (milestone) no cronograma?','Um ponto ou evento significativo do projeto, com duração zero.'],
- ['Qual a diferença entre programa e portfólio?','Programa reúne projetos relacionados, gerenciados de forma coordenada. Portfólio reúne projetos e programas alinhados à estratégia da organização.'],
- ['Qual o papel do escritório de projetos (PMO)?','Padronizar processos e apoiar a governança dos projetos da organização.']
-];
+ {id:'7302c460-689e-45c9-8e8b-de4713c9c76f',frente:'O que diferencia um projeto de uma operação?',verso:'Projeto é temporário e entrega um resultado único. Operação é contínua e repetitiva.'},
+ {id:'f61dafed-a1aa-4781-9424-2ba714a9597e',frente:'O que é uma linha de base (baseline)?',verso:'A versão aprovada de escopo, cronograma ou custo, usada como referência para medir o desempenho.'},
+ {id:'c98530ec-69e3-4c60-9d6a-01a6249c68d5',frente:'O que é um marco (milestone) no cronograma?',verso:'Um ponto ou evento significativo do projeto, com duração zero.'},
+ {id:'0e476da3-d0a0-4ef4-8703-65ebdb7506d1',frente:'Qual a diferença entre programa e portfólio?',verso:'Programa reúne projetos relacionados, gerenciados de forma coordenada. Portfólio reúne projetos e programas alinhados à estratégia da organização.'},
+ {id:'5f008f75-dfb9-4233-bd8a-253721b4ed3b',frente:'Qual o papel do escritório de projetos (PMO)?',verso:'Padronizar processos e apoiar a governança dos projetos da organização.'}
+].map(function(c){c.disciplina='Informática';c.topico='Gestão de projetos';return c});
+
 var SIM=[
  {t:'Uma equipe de projeto tem 6 pessoas, contando o gerente. Quantos canais de comunicação possíveis existem entre elas?',o:['12','15','18','30','36'],r:1,calc:'Canais = n(n-1)/2. Com n = 6: 6 x 5 / 2 = 15.',why:['Não corresponde à fórmula.','Correto: 6 x 5 / 2 = 15.','Não corresponde à fórmula.','É 6 x 5 sem dividir por 2, o que conta cada canal duas vezes.','É 6 ao quadrado, que também conta canais repetidos e a pessoa consigo mesma.']},
  {t:'Ao contratar um seguro contra danos a um equipamento crítico do projeto, a equipe adotou, diante da ameaça, a estratégia de',o:['evitar.','transferir.','mitigar.','aceitar.','explorar.'],r:1,why:['Evitar eliminaria a causa da ameaça, por exemplo mudando o plano.','Correto: o seguro passa o impacto financeiro a um terceiro.','Mitigar reduz a probabilidade ou o impacto, mas o risco continua com o projeto.','Aceitar não age sobre a ameaça.','Explorar é resposta a oportunidades, não a ameaças.']},
@@ -54,7 +55,7 @@ var STEPS=[{k:'mapa',t:'Mapa do assunto',m:6},{k:'vf',t:'Pré-teste V ou F',m:5}
 
 /* ---------- Estado ---------- */
 var KEY='aprovacao-proto-'+(document.body.dataset.tema||'x');
-var S={step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0},sim:{i:0,pick:[],calc:false},xp:840,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:''};
+var S={step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0,fila:null},sim:{i:0,pick:[],calc:false},xp:840,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:''};
 var lastSaved='',saveT=null;
 function snapshot(){return JSON.parse(JSON.stringify(S))}
 function flushSave(){
@@ -270,10 +271,19 @@ function vfStep(){
  return '<p class="eyebrow">Afirmação '+(i+1)+' de '+VF.length+'</p><div class="stmt">'+esc(q.t)+'</div>'+
  (r===undefined?'<div class="vf-row"><button class="btn" data-v="1" type="button">Verdadeiro</button><button class="btn" data-v="0" type="button">Falso</button></div>':fb)+
  '<div class="field" style="margin-top:6px"><label>Explique por quê (opcional)</label>'+micBox('why','Fale ou escreva em uma frase',S.why)+'</div><p class="src">Simulação: no site real o áudio é transcrito e o texto aparece para você corrigir antes de enviar.</p>'}
+function filaCartoes(){
+ if(!S.cd.fila)S.cd.fila=SRS.vencidos().map(function(c){return c.id});
+ return S.cd.fila;
+}
+function cardAtual(){var f=filaCartoes();return S.cd.i<f.length?SRS.get(f[S.cd.i]):null}
 function cardStep(){
- var i=S.cd.i,c=CARDS[i];
- return '<p class="eyebrow">Cartão '+(i+1)+' de '+CARDS.length+'</p><button type="button" class="flip" id="flip" aria-label="Virar o cartão">'+(S.cd.flip?'<div><span class="lbl">Resposta</span><div class="a">'+esc(c[1])+'</div></div>':'<div><span class="lbl">Pergunta</span><div class="q">'+esc(c[0])+'</div><p class="muted" style="margin-top:14px;font-size:14px">Tente responder em voz alta e toque para conferir</p></div>')+'</button>'+
- (S.cd.flip?'<div class="rate"><button class="btn" data-r="1" type="button">Não lembrei<small>volta hoje</small></button><button class="btn primary" data-r="3" type="button">Lembrei<small>volta em 5 dias</small></button></div><p class="src">Intervalos ilustrativos. No site real vêm do agendador de revisão espaçada.</p>':'')}
+ var f=filaCartoes(),c=cardAtual();
+ if(!c)return '<p class="eyebrow">Cartões</p><div class="stmt">Nenhum cartão vencido hoje.</div><p class="muted">Quando houver revisões marcadas para hoje, elas aparecem aqui.</p>';
+ var i=S.cd.i,novo=c.fsrs.reps===0;
+ var op=S.cd.flip?SRS.previa(c):[];
+ var btns=op.map(function(o){return '<button class="btn'+(o.nota===3?' primary':'')+'" data-r="'+o.nota+'" type="button">'+o.rotulo+'<small>'+SRS.rotuloDias(o.dias)+'</small></button>'}).join('');
+ return '<p class="eyebrow">Cartão '+(i+1)+' de '+f.length+' · '+(novo?'novo':'revisão')+'</p><button type="button" class="flip" id="flip" aria-label="Virar o cartão">'+(S.cd.flip?'<div><span class="lbl">Resposta</span><div class="a">'+esc(c.verso)+'</div></div>':'<div><span class="lbl">Pergunta</span><div class="q">'+esc(c.frente)+'</div><p class="muted" style="margin-top:14px;font-size:14px">Tente responder em voz alta e toque para conferir</p></div>')+'</button>'+
+ (S.cd.flip?'<div class="rate rate4">'+btns+'</div><p class="src">O intervalo vem da repetição espaçada (FSRS): quanto mais fácil, mais tarde o cartão volta.</p>':'')}
 function simStep(){
  var i=S.sim.i,q=SIM[i],p=S.sim.pick[i],d=p!==undefined;
  var opts=q.o.map(function(o,k){var cl=d?(k===q.r?' right':(k===p?' wrong':'')):'';return '<button type="button" class="opt'+cl+'" data-o="'+k+'"'+(d?' disabled':'')+'><b>'+'ABCDE'[k]+'</b><span>'+esc(o)+(d?'<small>'+esc(q.why[k])+'</small>':'')+'</span></button>'}).join('');
@@ -294,7 +304,7 @@ function sessao(){
  if(fim){lab='Voltar ao início'}
  else if(s===0){lab='Continuar para o pré-teste'}
  else if(s===1){var r=S.vf.res[S.vf.i];dis=r===undefined;lab=dis?'Responda para continuar':(S.vf.i<VF.length-1?'Próxima afirmação':'Continuar para os cartões');hint='Afirmação '+(S.vf.i+1)+' de '+VF.length}
- else if(s===2){dis=true;lab=S.cd.flip?'Avalie o cartão':'Toque no cartão';hint='Cartão '+(S.cd.i+1)+' de '+CARDS.length}
+ else if(s===2){var fl=filaCartoes();if(!fl.length){dis=false;lab='Continuar para o simulado';hint='Sem cartões hoje'}else{dis=true;lab=S.cd.flip?'Avalie o cartão':'Toque no cartão';hint='Cartão '+(S.cd.i+1)+' de '+fl.length}}
  else if(s===3){var p=S.sim.pick[S.sim.i];dis=p===undefined;lab=dis?'Escolha uma alternativa':(S.sim.i<SIM.length-1?'Próxima questão':'Continuar para a discursiva');hint='Questão '+(S.sim.i+1)+' de '+SIM.length}
  else if(s===4){lab='Concluir a missão';hint='Última fase'}
  var top='<header class="study-top"><div class="study-top-in"><div class="study-row"><button class="x" id="exit" type="button" aria-label="Sair, progresso salvo">'+ic('x')+'</button>'+seg+'</div><div class="study-t"><span>'+(fim?'Resumo':'Fase '+(s+1)+' de '+STEPS.length+': '+STEPS[s].t)+'</span><span>Ponto de controle salvo</span></div></div></header>';
@@ -305,7 +315,7 @@ function sessao(){
 var RANKS=[['Aspirante',0],['Analista',500],['Agente',1500],['Agente pleno',3000]];
 function patente(){var i=0;for(var k=0;k<RANKS.length;k++){if(S.xp>=RANKS[k][1])i=k}var nx=RANKS[i+1];return {n:RANKS[i][0],next:nx?nx[0]:null,pct:nx?Math.round((S.xp-RANKS[i][1])/(nx[1]-RANKS[i][1])*100):100,falta:nx?nx[1]-S.xp:0}}
 function briefing(){
- var d=new Date(2026,11,2),dt=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),pt=patente();
+ var rv=SRS.revisoesVencidas(),d=new Date(2026,11,2),dt=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),pt=patente();
  var inprog=S.started&&!S.done;
  var fases=STEPS.map(function(x,i){var st=(S.done||i<S.step)?'ok':((inprog&&i===S.step)||(!S.started&&i===0)?'now':'next');return '<li class="fase '+st+'"><i>'+(st==='ok'?ic('check'):(i+1))+'</i><span><b>'+x.t+'</b><small>'+x.m+' min</small></span><em>'+(st==='ok'?'Concluída':(st==='now'?(inprog?'Você parou aqui':'Primeira fase'):'Bloqueada'))+'</em></li>'}).join('');
  var btn=S.done?'Rever o resumo':(inprog?'Continuar: fase '+(S.step+1)+' de 5':'Iniciar missão');
@@ -316,7 +326,7 @@ function briefing(){
  '<ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button">'+ic(S.done?'check':'play')+btn+'</button></section>'+
  '<section class="grid cols-2"><div class="card"><div class="card-h"><h2 class="h2">Patente</h2><span class="chip warn">Dados de exemplo</span></div><p><b>'+pt.n+'</b>'+(pt.next?' · faltam <b class="num">'+pt.falta+' XP</b> para '+pt.next:'')+'</p><div class="bar" style="margin-top:10px"><i style="width:'+pt.pct+'%"></i></div><p class="src" style="margin-top:10px">Patente sobe com a cobertura do edital. Nunca desce.</p></div>'+
  '<div class="card"><div class="card-h"><h2 class="h2">Edital conquistado</h2></div><div style="display:flex;gap:18px;align-items:center">'+ring(38,112,11,'Edital conquistado')+'<p style="font-size:14px">38% dos tópicos já vistos ao menos uma vez. Estimativa pelo edital de 2022.</p></div></div></section>'+
- '<section class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">12<small style="font-size:.45em;color:var(--muted)">/30</small></span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">71%</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">+4 pontos</span></div><div class="card kpi"><span class="kpi-n">9</span><span class="kpi-l">Revisões vencidas</span><span class="kpi-d" style="color:var(--warn)">cerca de 12 min</span></div></section>'+
+ '<section class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">12<small style="font-size:.45em;color:var(--muted)">/30</small></span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">71%</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">+4 pontos</span></div><div class="card kpi"><span class="kpi-n">'+rv.length+'</span><span class="kpi-l">Revisões vencidas</span><span class="kpi-d"'+(rv.length?' style="color:var(--warn)"':'')+'>'+(rv.length?'cerca de '+Math.max(1,Math.round(rv.length*0.6))+' min':'nenhuma para hoje')+'</span></div></section>'+
  '<section class="card"><div class="card-h"><h2 class="h2">Por disciplina</h2></div><div class="rings">'+rings+'</div></section></div>'}
 
 function edital(){
@@ -331,7 +341,7 @@ function fimOps(){
  return '<div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:12px;text-align:center"><div class="stamp"><span>Missão cumprida</span><small>02 DEZ 2026 · GESTÃO DE PROJETOS</small></div><p class="muted">As afirmações e questões erradas entram na fila de revisão.</p></div><div class="summary"><div class="card kpi"><span class="kpi-n">'+ok+'/'+VF.length+'</span><span class="kpi-l">V ou F certas</span></div><div class="card kpi"><span class="kpi-n">'+S.cd.rated+'</span><span class="kpi-l">Cartões revistos</span></div><div class="card kpi"><span class="kpi-n">'+sk+'/'+SIM.length+'</span><span class="kpi-l">Simulado</span></div><div class="card kpi"><span class="kpi-n">+'+Math.max(20,ok*10+sk*15+S.cd.rated*5)+'</span><span class="kpi-l">XP da missão</span></div></div><p class="muted">Próxima revisão deste assunto: amanhã. Próxima missão: Processos e BPMN.</p>'}
 
 /* ---------- Render e eventos ---------- */
-var scrollKeep=false;
+var scrollKeep=false,avaliando=false;
 function render(keep){
  var r=route(),app=$('#app'),y=window.scrollY;
  var views={inicio:briefing,estudo:estudo,disciplinas:edital,mapas:mapasPage,plano:plano,ajustes:ajustes,sessao:sessao};
@@ -343,7 +353,7 @@ function render(keep){
 window.addEventListener('hashchange',function(){render(false)});
 window.addEventListener('resize',function(){});
 
-function nextStep(){emit('etapa_concluida',{etapa:S.step});S.step++;S.vf.i=Math.min(S.vf.i,VF.length-1);render(false)}
+function nextStep(){emit('etapa_concluida',{etapa:S.step});S.step++;if(S.step===2){S.cd={i:0,flip:false,rated:0,fila:null}}S.vf.i=Math.min(S.vf.i,VF.length-1);render(false)}
 document.addEventListener('click',function(ev){
  var t=ev.target.closest('button,[data-rv]');if(!t)return;
  if(t.id==='start'){S.started=true;if(S.done){S.step=STEPS.length}go('sessao');return}
@@ -359,7 +369,8 @@ document.addEventListener('click',function(ev){
  if(t.dataset.d){S.openD=S.openD===t.dataset.d?'':t.dataset.d;render(true);return}
  if(t.dataset.v!==undefined){var i=S.vf.i,ok=(t.dataset.v==='1')===VF[i].a;S.vf.res[i]=ok;S.why='';emit('vf_resposta',{i:i,ok:ok});if(ok)addXp(10);render(true);return}
  if(t.id==='flip'){S.cd.flip=!S.cd.flip;render(true);return}
- if(t.dataset.r){S.cd.rated++;S.cd.flip=false;emit('cartao_avaliado',{i:S.cd.i,nota:+t.dataset.r});addXp(5);if(S.cd.i<CARDS.length-1){S.cd.i++;render(false)}else{nextStep()}return}
+ if(t.dataset.r){var cc=cardAtual();if(!cc||avaliando)return;avaliando=true;
+  SRS.avaliar(cc,+t.dataset.r).then(function(r){avaliando=false;emit('cartao_avaliado',r.evento);S.cd.rated++;S.cd.flip=false;addXp(5);if(S.cd.i<filaCartoes().length-1){S.cd.i++;render(false)}else{nextStep()}}).catch(function(){avaliando=false;toast('Não foi possível salvar o cartão')});return}
  if(t.dataset.o!==undefined){var j=S.sim.i,k=+t.dataset.o;S.sim.pick[j]=k;emit('sim_resposta',{i:j,k:k,ok:k===SIM[j].r});if(k===SIM[j].r)addXp(15);render(true);return}
  if(t.id==='calc'){S.sim.calc=!S.sim.calc;render(true);return}
  if(t.id==='next'){
@@ -367,11 +378,12 @@ document.addEventListener('click',function(ev){
   if(s>=STEPS.length){S.done=true;go('inicio');return}
   if(s===0){nextStep();return}
   if(s===1){if(S.vf.i<VF.length-1){S.vf.i++;render(false)}else{nextStep()}return}
+  if(s===2){nextStep();return}
   if(s===3){if(S.sim.i<SIM.length-1){S.sim.i++;S.sim.calc=false;render(false)}else{nextStep()}return}
   if(s===4){S.done=true;S.step=STEPS.length;emit('etapa_concluida',{etapa:4});emit('missao_concluida',{xp:S.xp});render(false);return}
  }
  if(t.dataset.mic){mic(t);return}
- if(t.id==='reset'){clearTimeout(saveT);saveT=null;DB.del('estado').then(function(){return DB.del('estado_ts')}).then(function(){location.hash='#inicio';location.reload()});return}
+ if(t.id==='reset'){clearTimeout(saveT);saveT=null;DB.del('estado').then(function(){return DB.del('estado_ts')}).then(function(){return SRS.limpar()}).then(function(){location.hash='#inicio';location.reload()});return}
  if(t.id==='add'){toast('No site real, abre o cadastro de disciplina');return}
 });
 document.addEventListener('input',function(ev){
@@ -417,5 +429,5 @@ DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
  lastSaved=JSON.stringify(snapshot());
  if(migrado){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
  return SYNC.iniciar();
-}).catch(function(){}).then(function(){render(false);if(route()==='ajustes')preencherArmazenamento()});
+}).then(function(){return SRS.iniciar(CARDS)}).catch(function(){}).then(function(){render(false);if(route()==='ajustes')preencherArmazenamento()});
 })();

@@ -7,10 +7,11 @@ Plataforma de estudo pessoal do Gabriel para o concurso Sefaz-BA 2026-2027, carg
 - Supabase (projeto `ojpqllbzfvdcwurgwdkg`, us-east-1): tabelas `eventos`, `estado`, `cards`, com RLS ligado e sem policies. Acesso só por service role em funções do servidor.
 - `index.html`, `base.css`, `theme.css`, `gate.css`, `gate.js`, `app.js`: protótipo navegável do tema "Operação" (grafite, latão, serifa para texto de estudo). Todo o conteúdo é de exemplo. Microfone, upload e correção por IA são simulados.
 - `api/unlock.js`: valida o código de acesso contra a variável `ACCESS_CODE_HASH` (sha256, já configurada no Vercel). O código nunca vai para o repositório.
-- `sw.js` e `manifest.webmanifest`: PWA com cache do shell para abrir offline (versão do cache em `V`, subir ao adicionar arquivos ao shell).
+- `sw.js` e `manifest.webmanifest`: PWA com cache do shell para abrir offline (versão do cache em `V`, subir ao adicionar arquivos ao shell; hoje `aprovacao-v3`).
 - `db.js`: IndexedDB (`kv` para estado, `fila` para eventos), pedido de armazenamento persistente, id do aparelho. `sync.js`: envia a fila para `/api/sync` (lotes de 100, backoff, reenvio ao voltar a rede), mostra o estado real no menu e em Ajustes. O estado do app (`S` em `app.js`) é salvo no IndexedDB com debounce e sobe como snapshot (`estado.app`, última escrita vence pela função SQL `gravar_estado`).
 - `api/unlock.js` devolve também um token (HMAC do `ACCESS_CODE_HASH`); `api/sync.js` exige esse token no cabeçalho `x-token`. `api/_lib/` tem auth e cliente PostgREST (usa `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`, já no Vercel pela integração, só no alvo production).
-- Eventos já emitidos: `vf_resposta`, `cartao_avaliado`, `sim_resposta`, `etapa_concluida`, `missao_concluida`. O id do evento é a chave primária em `eventos`, então reenviar não duplica.
+- `srs.js` + `vendor/ts-fsrs.umd.js` (ts-fsrs 5.4.2, UMD, sem build): agendamento FSRS no aparelho, com `enable_short_term:false` (intervalos em dias, sem passos de minutos) e fuzz ligado. Cartões ficam no IndexedDB (store `cards`, índice `due`) e em memória no `SRS`. A prévia dos intervalos é calculada uma vez por cartão e estado, então o rótulo do botão é o agendamento gravado. Cada avaliação emite `cartao_avaliado` com o cartão e o estado FSRS novo; `api/sync.js` grava em `cards` pela função SQL `gravar_card` (última escrita vence). Os 5 cartões de exemplo têm UUIDs fixos em `app.js`.
+- Eventos já emitidos: `vf_resposta`, `cartao_avaliado` (payload `{cartao,nota,fsrs,revisao}`), `sim_resposta`, `etapa_concluida`, `missao_concluida`. O id do evento é a chave primária em `eventos`, então reenviar não duplica.
 - `supabase/migrations/`: versões iguais às aplicadas no projeto (conferir com `list_migrations`).
 
 ## Decisões já tomadas
@@ -30,7 +31,7 @@ Plataforma de estudo pessoal do Gabriel para o concurso Sefaz-BA 2026-2027, carg
 
 ## Próximos passos
 1. (feito) Estado em IndexedDB com fila de sincronização.
-2. Repetição espaçada nos cartões com `ts-fsrs`.
+2. (feito) Repetição espaçada nos cartões com `ts-fsrs`.
 3. Cadastro de disciplinas, tópicos e upload de arquivos (PDF, TXT, MD).
 4. Camada de IA trocável: gerar mapas, afirmações V ou F, cartões e simulados a partir dos arquivos, conferidos contra o texto.
 5. Microfone real com transcrição, mais gravação offline.
