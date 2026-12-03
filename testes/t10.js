@@ -106,7 +106,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   await pg.reload();await pg.waitForSelector('.brief');
   t=await txt();
   if(n>1){
-   ok(/parte 2 de \d+/.test(t)&&/fase de cobertura/i.test(t),'dia seguinte: planejador segue para a parte 2');
+   ok(/parte 2 de \d+/.test(t)&&/fase de núcleo/i.test(t),'dia seguinte: planejador segue para a parte 2 (fase de núcleo)');
    await iniciar(pg);
    const ev=(await (await fetch(B+'/__ia')).json());
    ok(ev.chamadas.length>=antes+3,'preparou a parte 2');
