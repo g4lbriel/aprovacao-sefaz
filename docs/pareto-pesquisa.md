@@ -45,6 +45,10 @@ Resultado fraco. Não existe, nas fontes encontradas, um levantamento de incidê
 - Em buscas gerais, banco de dados relacionais aparece como tema recorrente em provas de TI de várias bancas, e a análise de uma prova do Cebraspe diz que alguns assuntos não são cobrados e outros são cobrados em excesso. São observações qualitativas, de bancas diferentes da Cesgranrio. Não entram como número no plano.
 - Para a Cesgranrio, a busca não trouxe análise de incidência. A única base sólida disponível é a das provas da própria banca que o Gabriel enviou, que três analistas estão classificando para gerar `docs/frequencia-informatica.json` e `docs/frequencia-outras-disciplinas.json`.
 
+## 5b. Frequência nas provas enviadas pelo Gabriel (levantamento dos analistas)
+
+`docs/frequencia-informatica.json` (462 questões de TI em 12 provas: Sefaz-BA TI 2022 da FGV e 11 provas da Cesgranrio de 2006 a 2024) e `docs/frequencia-outras-disciplinas.json` (403 questões de 21 provas ou cadernos). Maiores em TI: Redes e segurança 127, Banco de dados 53, Sistemas operacionais, virtualização e nuvem 42 (sem tópico no catálogo), Engenharia de software 39, Linguagens e web 29 (sem tópico), Gestão de projetos 22. Só uma prova tem a estrutura do cargo-alvo (Sefaz TI 2022, que espalhou as 20 questões por quase todos os blocos, no máximo 3 por bloco), então a confiança dos pesos é no máximo média. Essas contagens são fato dos arquivos dos analistas, não desta pesquisa na web.
+
 ## 6. Como isso entra no plano
 
 - Os pontos por disciplina são fato (edital 2022). O reparto entre os tópicos de cada disciplina parte do número de blocos do Anexo I que cada tópico cobre (estimativa, confiança baixa) e é corrigido pela frequência observada nas provas da Cesgranrio quando esses arquivos existirem. A fórmula está em `docs/prioridade-formato.md`.
