@@ -7,7 +7,11 @@ Plataforma de estudo pessoal do Gabriel para o concurso Sefaz-BA 2026-2027, carg
 - Supabase (projeto `ojpqllbzfvdcwurgwdkg`, us-east-1): tabelas `eventos`, `estado`, `cards`, com RLS ligado e sem policies. Acesso só por service role em funções do servidor.
 - `index.html`, `base.css`, `theme.css`, `gate.css`, `gate.js`, `app.js`: protótipo navegável do tema "Operação" (grafite, latão, serifa para texto de estudo). Todo o conteúdo é de exemplo. Microfone, upload e correção por IA são simulados.
 - `api/unlock.js`: valida o código de acesso contra a variável `ACCESS_CODE_HASH` (sha256, já configurada no Vercel). O código nunca vai para o repositório.
-- `sw.js` e `manifest.webmanifest`: PWA com cache do shell para abrir offline.
+- `sw.js` e `manifest.webmanifest`: PWA com cache do shell para abrir offline (versão do cache em `V`, subir ao adicionar arquivos ao shell).
+- `db.js`: IndexedDB (`kv` para estado, `fila` para eventos), pedido de armazenamento persistente, id do aparelho. `sync.js`: envia a fila para `/api/sync` (lotes de 100, backoff, reenvio ao voltar a rede), mostra o estado real no menu e em Ajustes. O estado do app (`S` em `app.js`) é salvo no IndexedDB com debounce e sobe como snapshot (`estado.app`, última escrita vence pela função SQL `gravar_estado`).
+- `api/unlock.js` devolve também um token (HMAC do `ACCESS_CODE_HASH`); `api/sync.js` exige esse token no cabeçalho `x-token`. `api/_lib/` tem auth e cliente PostgREST (usa `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`, já no Vercel pela integração, só no alvo production).
+- Eventos já emitidos: `vf_resposta`, `cartao_avaliado`, `sim_resposta`, `etapa_concluida`, `missao_concluida`. O id do evento é a chave primária em `eventos`, então reenviar não duplica.
+- `supabase/migrations/`: versões iguais às aplicadas no projeto (conferir com `list_migrations`).
 
 ## Decisões já tomadas
 - Acesso por código na primeira visita, sem login. Barreira leve. Dados protegidos por RLS.
@@ -25,7 +29,7 @@ Plataforma de estudo pessoal do Gabriel para o concurso Sefaz-BA 2026-2027, carg
 - Mapas de conteúdo variam de composição conforme o tipo (conceito, cálculo, fluxo, e depois legislação e prazos). Misturar figuras, destaques e números grandes para aliviar o peso do texto.
 
 ## Próximos passos
-1. Trocar o estado em localStorage por IndexedDB com fila de sincronização para o Supabase (função de servidor com service role).
+1. (feito) Estado em IndexedDB com fila de sincronização.
 2. Repetição espaçada nos cartões com `ts-fsrs`.
 3. Cadastro de disciplinas, tópicos e upload de arquivos (PDF, TXT, MD).
 4. Camada de IA trocável: gerar mapas, afirmações V ou F, cartões e simulados a partir dos arquivos, conferidos contra o texto.

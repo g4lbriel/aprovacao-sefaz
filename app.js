@@ -54,16 +54,48 @@ var STEPS=[{k:'mapa',t:'Mapa do assunto',m:6},{k:'vf',t:'Pré-teste V ou F',m:5}
 
 /* ---------- Estado ---------- */
 var KEY='aprovacao-proto-'+(document.body.dataset.tema||'x');
-var S={step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0},sim:{i:0,pick:[],calc:false},xp:840,done:false,collapsed:null,recall:false,opened:{},area:-1,off:false,pend:0,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:''};
-try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv)for(var k in sv)S[k]=sv[k]}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function act(){if(S.off){S.pend++}}
+var S={step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0},sim:{i:0,pick:[],calc:false},xp:840,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:''};
+var lastSaved='',saveT=null;
+function snapshot(){return JSON.parse(JSON.stringify(S))}
+function flushSave(){
+ saveT=null;
+ var snap=snapshot(),js=JSON.stringify(snap);
+ if(js===lastSaved)return;
+ lastSaved=js;
+ var ts=new Date().toISOString();
+ DB.set('estado',snap).then(function(){return DB.set('estado_ts',ts)}).then(function(){SYNC.estadoMudou()}).catch(function(){lastSaved=''});
+}
+function save(){if(!saveT)saveT=setTimeout(flushSave,200)}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&saveT){clearTimeout(saveT);flushSave()}});
+window.addEventListener('pagehide',function(){if(saveT){clearTimeout(saveT);flushSave()}});
+function emit(tipo,payload){SYNC.registrar(tipo,payload)}
 function route(){return (location.hash||'#inicio').slice(1)||'inicio'}
 function go(h){if(location.hash==='#'+h){render(true)}else{location.hash=h}}
 
 /* ---------- Peças visuais ---------- */
 function ring(p,size,sw,label){var r=(size-sw)/2,c=2*Math.PI*r,m=size/2;
  return '<div class="ring" style="--s:'+size+'px"><svg viewBox="0 0 '+size+' '+size+'" role="img" aria-label="'+esc(label)+' '+p+' por cento"><circle class="rt" cx="'+m+'" cy="'+m+'" r="'+r+'" stroke-width="'+sw+'"/><circle class="rf" cx="'+m+'" cy="'+m+'" r="'+r+'" stroke-width="'+sw+'" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+(c*(1-p/100)).toFixed(1)+'" transform="rotate(-90 '+m+' '+m+')"/></svg><span class="ring-c"><b>'+p+'<small>%</small></b></span></div>'}
+function redeInfo(){
+ var o=SYNC.estado,n=o.fila,f=n+' na fila';
+ if(o.erro==='nao_autorizado'||o.erro==='sem_token')return {cl:' off',t:'Entrar de novo, '+f,b:'auth'};
+ if(!navigator.onLine)return {cl:' off',t:n?'Sem rede, '+f:'Sem rede, nada pendente',b:'off'};
+ if(o.erro==='falha')return {cl:' off',t:'Servidor sem resposta, '+f,b:'falha'};
+ if(o.enviando)return {cl:'',t:'Enviando '+(n||'estado'),b:''};
+ if(n||o.sujo)return {cl:'',t:'Online, '+f,b:''};
+ return {cl:'',t:'Online, sincronizado',b:''};
+}
+function bannerRede(){
+ var i=redeInfo();
+ if(i.b==='off')return '<div class="page" style="margin-bottom:12px"><div class="banner">Sem rede. Seu progresso está salvo neste aparelho e sobe quando a conexão voltar.</div></div>';
+ if(i.b==='auth')return '<div class="page" style="margin-bottom:12px"><div class="banner">O código de acesso precisa ser digitado de novo neste aparelho para sincronizar. <button class="btn" type="button" id="reauth" style="margin-left:8px">Digitar o código</button></div></div>';
+ return '';
+}
+function atualizarRede(){
+ var i=redeInfo(),b=$('#net'),bn=$('#bn');
+ if(b){b.className='net'+i.cl;b.title=i.t;b.setAttribute('aria-label',i.t);var t=$('.net-t',b);if(t)t.textContent=i.t}
+ if(bn){var h=bannerRede();if(bn.dataset.h!==h){bn.dataset.h=h;bn.innerHTML=h}}
+ if(route()==='ajustes')preencherArmazenamento();
+}
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},1600)}
 function addXp(n){S.xp+=n;toast('+'+n+' XP')}
 function nivel(){return Math.floor(S.xp/250)+1}
@@ -76,8 +108,8 @@ function shell(inner,focus){
  var tab=NAV.map(function(n){return '<a href="#'+n[0]+'"'+cur(n[0])+'>'+ic(n[2])+'<span>'+n[1]+'</span></a>'}).join('');
  return '<div class="shell'+(col?' collapsed':'')+(focus?' focus':'')+'">'+
  '<aside class="side"><div class="brand"><span class="brand-mark">A</span><span class="brand-t">Aprovação Sefaz<small>Agente de Tributos, TI</small></span></div><nav class="nav" aria-label="Principal">'+nav+'</nav>'+
- '<div class="side-foot"><button class="net'+(S.off?' off':'')+'" id="net" type="button"><i></i><span class="net-t">'+(S.off?'Sem rede, '+S.pend+' na fila':'Online, sincronizado')+'</span></button><button class="collapse" id="col" type="button" aria-label="Recolher ou expandir o menu">'+ic(col?'right':'left')+'<span class="lb">Recolher menu</span></button></div></aside>'+
- '<main class="main" id="main">'+(S.off?'<div class="page" style="margin-bottom:12px"><div class="banner">Sem rede. Seu progresso está salvo neste aparelho e sobe quando a conexão voltar.</div></div>':'')+inner+'</main><nav class="tabbar" aria-label="Principal">'+tab+'</nav></div>'}
+ '<div class="side-foot"><button class="net'+redeInfo().cl+'" id="net" type="button" title="'+esc(redeInfo().t)+'" aria-label="'+esc(redeInfo().t)+'"><i></i><span class="net-t">'+redeInfo().t+'</span></button><button class="collapse" id="col" type="button" aria-label="Recolher ou expandir o menu">'+ic(col?'right':'left')+'<span class="lb">Recolher menu</span></button></div></aside>'+
+ '<main class="main" id="main"><div id="bn" data-h="'+esc(bannerRede())+'">'+bannerRede()+'</div>'+inner+'</main><nav class="tabbar" aria-label="Principal">'+tab+'</nav></div>'}
 
 /* ---------- Páginas ---------- */
 function inicio(){
@@ -122,7 +154,8 @@ function plano(){
 function ajustes(){
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Conta</p><h1 class="h1">Ajustes</h1></div></header>'+
  '<section class="card"><div class="card-h"><h2 class="h2">Inteligência artificial</h2><span class="chip">Provedor trocável</span></div><div class="form"><div class="field"><label for="prov">Provedor</label><select id="prov" class="input"><option>OpenAI (GPT)</option><option>Anthropic (Claude)</option></select></div><div class="field"><label for="mod">Modelo</label><input id="mod" class="input" placeholder="a definir após testar custo"></div><div class="field"><label for="tok">Token da API</label><input id="tok" class="input" type="password" autocomplete="off" placeholder="Cole aqui no site real"></div><div class="field"><label for="lim">Limite mensal, em reais</label><input id="lim" class="input" type="number" placeholder="a definir"></div></div><p class="src" style="margin-top:10px">Neste protótipo nada é salvo ou enviado. No site real o token fica no servidor, nunca no navegador.</p></section>'+
- '<section class="card"><div class="card-h"><h2 class="h2">Voz e offline</h2></div><div class="list"><div class="row"><div><b>Microfone nos campos de texto</b><div class="muted" style="font-size:13px">Exceto na redação. O áudio é transcrito e você corrige antes de enviar.</div></div><span class="chip ok">Ligado</span></div><div class="row"><div><b>Reiniciar a demonstração</b><div class="muted" style="font-size:13px">Volta o estudo de hoje ao começo.</div></div><button class="btn" type="button" id="reset">Reiniciar</button></div><div class="row"><div><b>Modo offline</b><div class="muted" style="font-size:13px">Progresso salvo no aparelho e enviado quando a rede voltar.</div></div><button class="btn" type="button" id="net2">'+(S.off?'Voltar online':'Simular sem rede')+'</button></div></div></section></div>'}
+ '<section class="card"><div class="card-h"><h2 class="h2">Armazenamento e sincronização</h2><span class="chip" id="st-rede">...</span></div><div class="list"><div class="row"><div><b>Armazenamento persistente</b><div class="muted" style="font-size:13px" id="st-pers">Verificando...</div></div></div><div class="row"><div><b>Espaço usado neste aparelho</b><div class="muted" style="font-size:13px" id="st-uso">Verificando...</div></div></div><div class="row"><div><b>Fila de envio</b><div class="muted" style="font-size:13px" id="st-fila">...</div></div><button class="btn" type="button" id="sync-now">Sincronizar agora</button></div><div class="row"><div><b>Aparelho</b><div class="muted" style="font-size:13px" id="st-disp">...</div></div></div></div></section>'+
+ '<section class="card"><div class="card-h"><h2 class="h2">Voz e offline</h2></div><div class="list"><div class="row"><div><b>Microfone nos campos de texto</b><div class="muted" style="font-size:13px">Exceto na redação. O áudio é transcrito e você corrige antes de enviar.</div></div><span class="chip ok">Ligado</span></div><div class="row"><div><b>Reiniciar a demonstração</b><div class="muted" style="font-size:13px">Volta o estudo de hoje ao começo.</div></div><button class="btn" type="button" id="reset">Reiniciar</button></div></div></section></div>'}
 
 /* ---------- Sessão de estudo em passos ---------- */
 function mapa(){
@@ -310,11 +343,12 @@ function render(keep){
 window.addEventListener('hashchange',function(){render(false)});
 window.addEventListener('resize',function(){});
 
-function nextStep(){S.step++;S.vf.i=Math.min(S.vf.i,VF.length-1);render(false)}
+function nextStep(){emit('etapa_concluida',{etapa:S.step});S.step++;S.vf.i=Math.min(S.vf.i,VF.length-1);render(false)}
 document.addEventListener('click',function(ev){
  var t=ev.target.closest('button,[data-rv]');if(!t)return;
  if(t.id==='start'){S.started=true;if(S.done){S.step=STEPS.length}go('sessao');return}
- if(t.id==='net'||t.id==='net2'){S.off=!S.off;if(!S.off)S.pend=0;render(true);return}
+ if(t.id==='net'||t.id==='sync-now'){SYNC.enviar();toast(navigator.onLine?'Sincronizando':'Sem rede, fica na fila');return}
+ if(t.id==='reauth'){try{localStorage.removeItem('aprovacao-sefaz-acesso');localStorage.removeItem('aprovacao-sefaz-token')}catch(e){}location.reload();return}
  if(t.id==='col'){var cur=S.collapsed===null?(window.innerWidth<1100):S.collapsed;S.collapsed=!cur;render(true);return}
  if(t.id==='exit'){go('inicio');return}
  if(t.id==='rc'){S.recall=!S.recall;if(!S.recall)S.opened={};render(true);return}
@@ -323,10 +357,10 @@ document.addEventListener('click',function(ev){
  if(t.dataset.rv){if(S.recall){S.opened[t.dataset.rv]=true;render(true)}return}
  if(t.dataset.ar!==undefined){S.area=+t.dataset.ar;if(S.recall){S.opened.d=true}render(true);return}
  if(t.dataset.d){S.openD=S.openD===t.dataset.d?'':t.dataset.d;render(true);return}
- if(t.dataset.v!==undefined){var i=S.vf.i,ok=(t.dataset.v==='1')===VF[i].a;S.vf.res[i]=ok;S.why='';act();if(ok)addXp(10);render(true);return}
+ if(t.dataset.v!==undefined){var i=S.vf.i,ok=(t.dataset.v==='1')===VF[i].a;S.vf.res[i]=ok;S.why='';emit('vf_resposta',{i:i,ok:ok});if(ok)addXp(10);render(true);return}
  if(t.id==='flip'){S.cd.flip=!S.cd.flip;render(true);return}
- if(t.dataset.r){S.cd.rated++;S.cd.flip=false;act();addXp(5);if(S.cd.i<CARDS.length-1){S.cd.i++;render(false)}else{nextStep()}return}
- if(t.dataset.o!==undefined){var j=S.sim.i,k=+t.dataset.o;S.sim.pick[j]=k;act();if(k===SIM[j].r)addXp(15);render(true);return}
+ if(t.dataset.r){S.cd.rated++;S.cd.flip=false;emit('cartao_avaliado',{i:S.cd.i,nota:+t.dataset.r});addXp(5);if(S.cd.i<CARDS.length-1){S.cd.i++;render(false)}else{nextStep()}return}
+ if(t.dataset.o!==undefined){var j=S.sim.i,k=+t.dataset.o;S.sim.pick[j]=k;emit('sim_resposta',{i:j,k:k,ok:k===SIM[j].r});if(k===SIM[j].r)addXp(15);render(true);return}
  if(t.id==='calc'){S.sim.calc=!S.sim.calc;render(true);return}
  if(t.id==='next'){
   var s=S.step;
@@ -334,10 +368,10 @@ document.addEventListener('click',function(ev){
   if(s===0){nextStep();return}
   if(s===1){if(S.vf.i<VF.length-1){S.vf.i++;render(false)}else{nextStep()}return}
   if(s===3){if(S.sim.i<SIM.length-1){S.sim.i++;S.sim.calc=false;render(false)}else{nextStep()}return}
-  if(s===4){S.done=true;S.step=STEPS.length;act();render(false);return}
+  if(s===4){S.done=true;S.step=STEPS.length;emit('etapa_concluida',{etapa:4});emit('missao_concluida',{xp:S.xp});render(false);return}
  }
  if(t.dataset.mic){mic(t);return}
- if(t.id==='reset'){try{localStorage.removeItem(KEY)}catch(e){}location.hash='#inicio';location.reload();return}
+ if(t.id==='reset'){clearTimeout(saveT);saveT=null;DB.del('estado').then(function(){return DB.del('estado_ts')}).then(function(){location.hash='#inicio';location.reload()});return}
  if(t.id==='add'){toast('No site real, abre o cadastro de disciplina');return}
 });
 document.addEventListener('input',function(ev){
@@ -355,11 +389,33 @@ var recT=null;
 function mic(b){
  var id=b.dataset.mic,st=$('#mst-'+id),ta=$('#'+id);
  if(recT){clearInterval(recT);recT=null;b.classList.remove('rec');
-  if(S.off){st.textContent='Áudio guardado, transcrição na volta da rede.';act();return}
+  if(!navigator.onLine){st.textContent='Áudio guardado, transcrição na volta da rede.';return}
   st.textContent='Transcrevendo...';
   setTimeout(function(){ta.value=(ta.value?ta.value+' ':'')+'[transcrição de exemplo] O termo de abertura autoriza o projeto, por isso fica na iniciação.';if(id==='why')S.why=ta.value;else S.plan=ta.value;st.textContent='Texto inserido. Corrija se precisar.'},700);return}
  var s=0;b.classList.add('rec');st.textContent='Gravando 0:00';
  recT=setInterval(function(){s++;st.textContent='Gravando 0:0'+Math.min(s,9)},1000);
 }
-render(false);
+function preencherArmazenamento(){
+ var el=function(i){return document.getElementById(i)};
+ if(!el('st-pers'))return;
+ var o=SYNC.estado,i=redeInfo();
+ el('st-rede').textContent=i.t;
+ el('st-fila').textContent=(o.fila?o.fila+' evento(s) aguardando envio.':'Nada pendente.')+(o.ultimo?' Último envio às '+o.ultimo.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':'');
+ var p=DB.estado.persistente;
+ el('st-pers').textContent=p===true?'Garantido. O navegador não apaga seus dados sozinho.':(p===false?'Não concedido pelo navegador. Instalar o app na tela inicial aumenta a chance de ser concedido.':'Este navegador não informa.');
+ DB.uso().then(function(u){var e=el('st-uso');if(e)e.textContent=u?(u.usado/1048576).toFixed(1).replace('.',',')+' MB de '+(u.cota/1048576/1024).toFixed(1).replace('.',',')+' GB disponíveis':'Este navegador não informa.'});
+ DB.dispositivo().then(function(d){var e=el('st-disp');if(e)e.textContent='Identificador '+d.slice(0,8)+', usado para evitar envios duplicados.'});
+}
+SYNC.onMudou(atualizarRede);
+window.addEventListener('hashchange',function(){if(route()==='ajustes')preencherArmazenamento()});
+var antigo=null;try{antigo=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
+ var migrado=false;
+ if(!sv&&antigo){sv=antigo;migrado=true}
+ if(sv)for(var k in sv)S[k]=sv[k];
+ delete S.off;delete S.pend;
+ lastSaved=JSON.stringify(snapshot());
+ if(migrado){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
+ return SYNC.iniciar();
+}).catch(function(){}).then(function(){render(false);if(route()==='ajustes')preencherArmazenamento()});
 })();

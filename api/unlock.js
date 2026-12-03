@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { tokenEsperado } = require('./_lib/auth');
 
 module.exports = function handler(req, res) {
   if (req.method !== 'POST') {
@@ -18,5 +19,5 @@ module.exports = function handler(req, res) {
   res.setHeader('content-type', 'application/json');
   res.setHeader('cache-control', 'no-store');
   res.statusCode = ok ? 200 : 401;
-  res.end(JSON.stringify({ ok }));
+  res.end(JSON.stringify(ok ? { ok, token: tokenEsperado() } : { ok }));
 };
