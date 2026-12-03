@@ -278,6 +278,30 @@ textarea.red-area{min-height:340px;font-family:'Literata',Georgia,serif;line-hei
 .red-ver{display:flex;flex-direction:column;gap:8px;font-size:15.5px;line-height:1.65;overflow-wrap:anywhere}
 .red-h{width:100%}
 
+/* Redação: aspectos do comando, correção completa e versão melhorada */
+.red-asp{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-family:'Literata',Georgia,serif;font-size:15.5px;line-height:1.55;text-align:justify}
+.red-crit summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.red-como{border-left:2px solid var(--accent);padding:4px 0 4px 12px;background:var(--accent-soft);border-radius:0 var(--r-s) var(--r-s) 0}
+.red-como p{margin:2px 0;text-align:justify}
+.red-erros{display:flex;flex-direction:column;gap:10px}
+.red-erro{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.red-erro p{margin:0;flex:1 1 220px;overflow-wrap:anywhere}
+.red-erro del{color:var(--c-rose);text-decoration-thickness:1px}
+.red-cit{margin-top:10px}
+.red-cit p{margin:6px 0 0;text-align:justify}
+.red-lado{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:900px){.red-lado{grid-template-columns:1fr 1fr}}
+mark.red-dep{background:var(--c-teal-s);color:var(--c-teal);padding:0 2px;border-radius:3px;border-bottom:1px solid var(--c-teal)}
+mark.red-ant{background:var(--c-rose-s);color:var(--c-rose);padding:0 2px;border-radius:3px}
+.red-alts{display:flex;flex-direction:column;gap:10px}
+.red-alt{border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface2);padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.red-alt p{margin:0;font-family:'Literata',Georgia,serif;font-size:15px;line-height:1.55;text-align:justify;overflow-wrap:anywhere}
+.red-alt small{display:block;font:600 11px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.red-ant-t{border-left:2px solid var(--c-rose);padding-left:10px}
+.red-dep-t{border-left:2px solid var(--c-teal);padding-left:10px}
+.red-alt p.src{font-family:inherit;font-size:13px}
+.red-ver mark{font-weight:500}
+
 /* Mapa gerado: lista de termos e definições */
 .pil{margin:0}.pil dt{font-weight:600;font-size:14px;color:var(--text,inherit)}.pil dd{margin:2px 0 10px;font-family:'Literata',Georgia,serif;font-size:15px;line-height:1.55;color:var(--muted);text-align:justify;hyphens:auto}.pil dd:last-child{margin-bottom:0}
 .mst-l{margin-top:10px;font-size:13px;color:var(--muted)}
