@@ -145,9 +145,69 @@ function plano(){
 
 function ajustes(){
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Conta</p><h1 class="h1">Ajustes</h1></div></header>'+
- '<section class="card"><div class="card-h"><h2 class="h2">Inteligência artificial</h2><span class="chip">Provedor trocável</span></div><div class="form"><div class="field"><label for="prov">Provedor</label><select id="prov" class="input"><option>OpenAI (GPT)</option><option>Anthropic (Claude)</option></select></div><div class="field"><label for="mod">Modelo</label><input id="mod" class="input" placeholder="a definir após testar custo"></div><div class="field"><label for="tok">Token da API</label><input id="tok" class="input" type="password" autocomplete="off" placeholder="Cole aqui no site real"></div><div class="field"><label for="lim">Limite mensal, em reais</label><input id="lim" class="input" type="number" placeholder="a definir"></div></div><p class="src" style="margin-top:10px">Neste protótipo nada é salvo ou enviado. No site real o token fica no servidor, nunca no navegador.</p></section>'+
+ iaCard()+
  '<section class="card"><div class="card-h"><h2 class="h2">Armazenamento e sincronização</h2><span class="chip" id="st-rede">...</span></div><div class="list"><div class="row"><div><b>Armazenamento persistente</b><div class="muted" style="font-size:13px" id="st-pers">Verificando...</div></div></div><div class="row"><div><b>Espaço usado neste aparelho</b><div class="muted" style="font-size:13px" id="st-uso">Verificando...</div></div></div><div class="row"><div><b>Fila de envio</b><div class="muted" style="font-size:13px" id="st-fila">...</div></div><button class="btn" type="button" id="sync-now">Sincronizar agora</button></div><div class="row"><div><b>Aparelho</b><div class="muted" style="font-size:13px" id="st-disp">...</div></div></div></div></section>'+
  '<section class="card"><div class="card-h"><h2 class="h2">Voz e offline</h2></div><div class="list"><div class="row"><div><b>Microfone nos campos de texto</b><div class="muted" style="font-size:13px">Exceto na redação. O áudio é transcrito e você corrige antes de enviar.</div></div><span class="chip ok">Ligado</span></div><div class="row"><div><b>Reiniciar a demonstração</b><div class="muted" style="font-size:13px">Volta o estudo de hoje ao começo.</div></div><button class="btn" type="button" id="reset">Reiniciar</button></div></div></section></div>'}
+
+/* ---------- IA: token, teste e modelos (o token fica só no servidor) ---------- */
+var IA={est:null,modelos:null,msg:'',erro:false,ocupado:'',tok:'',p:'',f:'',carregou:false};
+function tokenApp(){try{return localStorage.getItem('aprovacao-sefaz-token')||''}catch(e){return ''}}
+function iaChamar(corpo){
+ return fetch('/api/ia',{method:'POST',headers:{'content-type':'application/json','x-token':tokenApp()},body:JSON.stringify(corpo)}).then(function(r){
+  return r.json().catch(function(){return {ok:false,mensagem:'Resposta inválida do servidor.'}}).then(function(j){
+   if(r.status===401)return {ok:false,erro:'nao_autorizado',mensagem:'O código de acesso expirou neste aparelho. Entre de novo.'};
+   return j;
+  });
+ }).catch(function(){return {ok:false,erro:'rede',mensagem:'Sem conexão. Esta ação precisa de internet.'}});
+}
+function iaAplicar(j){
+ if(j.configurado!==undefined)IA.est={configurado:j.configurado,final:j.final,modelo_principal:j.modelo_principal,modelo_fallback:j.modelo_fallback};
+ if(j.modelos){IA.modelos=j.modelos;if(!IA.p)IA.p=j.modelo_principal||'';if(!IA.f)IA.f=j.modelo_fallback||''}
+}
+function iaCarregar(){
+ if(IA.carregou||!navigator.onLine||!tokenApp())return;
+ IA.carregou=true;
+ iaChamar({acao:'estado'}).then(function(j){
+  if(!j.ok){IA.carregou=false;return}
+  iaAplicar(j);
+  if(IA.est.configurado)return iaChamar({acao:'modelos'}).then(function(m){if(m.ok)iaAplicar(m);else{IA.msg=m.mensagem||'';IA.erro=true}});
+ }).then(function(){if(route()==='ajustes')render(true)});
+}
+function opcoesModelo(sel,salvo){
+ var l=(IA.modelos||[]).slice();
+ if(salvo&&l.indexOf(salvo)<0)l.unshift(salvo);
+ return '<option value="">Escolha um modelo</option>'+l.map(function(m){return '<option value="'+esc(m)+'"'+(m===sel?' selected':'')+'>'+esc(m)+(IA.modelos&&IA.modelos.indexOf(m)<0?' (indisponível agora)':'')+'</option>'}).join('');
+}
+function iaCard(){
+ var e=IA.est||{configurado:false},oc=IA.ocupado,dis=oc?' disabled':'';
+ var ph=e.configurado?'Salvo, termina em '+esc(e.final||'')+'. Cole outro para trocar':'Cole o token da API';
+ var chip=e.configurado?(e.modelo_principal&&e.modelo_fallback?'<span class="chip ok">Pronto</span>':'<span class="chip warn">Falta escolher modelos</span>'):'<span class="chip">Sem token</span>';
+ var modelos=IA.modelos?'<div class="form" style="margin-top:14px"><div class="field"><label for="mod-p">Modelo principal</label><select id="mod-p" class="input">'+opcoesModelo(IA.p,e.modelo_principal)+'</select></div><div class="field"><label for="mod-f">Modelo de reserva (fallback)</label><select id="mod-f" class="input">'+opcoesModelo(IA.f,e.modelo_fallback)+'</select></div></div><div class="ia-a"><button class="btn primary" type="button" id="ia-salvar"'+dis+'>'+(oc==='salvar'?'Salvando...':'Salvar modelos')+'</button><button class="btn" type="button" id="ia-atualizar"'+dis+'>'+(oc==='atualizar'?'Atualizando...':'Atualizar lista')+'</button></div><p class="src">O principal faz o trabalho. O de reserva entra se o principal falhar. A lista vem da sua conta na OpenAI.</p>':'';
+ return '<section class="card" id="ia-card"><div class="card-h"><h2 class="h2">Inteligência artificial</h2>'+chip+'</div>'+
+ '<div class="form"><div class="field"><label for="prov">Provedor</label><select id="prov" class="input"><option value="openai">OpenAI (GPT)</option></select></div><div class="field"><label for="tok">Token da API</label><input id="tok" class="input" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="'+ph+'" value="'+esc(IA.tok)+'"></div></div>'+
+ '<div class="ia-a"><button class="btn primary" type="button" id="ia-testar"'+dis+'>'+(oc==='testar'?'Testando...':'Testar e salvar token')+'</button>'+(e.configurado?'<button class="btn ghost" type="button" id="ia-remover"'+dis+'>Remover token</button>':'')+'</div>'+
+ '<p class="src ia-msg'+(IA.erro?' err':'')+'" id="ia-msg" role="status">'+esc(IA.msg)+'</p>'+modelos+
+ '<p class="src">O token é enviado uma vez ao servidor, guardado cifrado e nunca volta para o navegador. Não há limite mensal no app: o limite vale na própria conta da OpenAI.</p></section>'}
+function iaMsg(t,erro){IA.msg=t;IA.erro=!!erro;var m=$('#ia-msg');if(m){m.textContent=t;m.classList.toggle('err',!!erro)}}
+function iaAgir(acao){
+ if(IA.ocupado)return;
+ if(!navigator.onLine){iaMsg('Sem rede. Esta ação precisa de internet.',true);return}
+ var corpo={acao:acao==='testar'?'testar':(acao==='salvar'?'salvar_modelos':(acao==='remover'?'remover_token':'testar')),provedor:'openai'};
+ if(acao==='testar'){corpo.token=IA.tok.trim()}
+ if(acao==='atualizar'){corpo.acao='modelos'}
+ if(acao==='salvar'){corpo.modelo_principal=IA.p;corpo.modelo_fallback=IA.f}
+ IA.ocupado=acao;iaMsg(acao==='testar'?'Testando o token na OpenAI...':'',false);render(true);
+ iaChamar(corpo).then(function(j){
+  IA.ocupado='';
+  if(!j.ok){IA.msg=j.mensagem||'Não deu certo.';IA.erro=true;render(true);return}
+  iaAplicar(j);IA.erro=false;
+  if(acao==='testar'){IA.msg=(j.salvou?'Token válido e salvo (termina em '+j.final+'). ':'Token válido. ')+(j.modelos.length?j.modelos.length+' modelos disponíveis. Escolha o principal e o de reserva.':'Nenhum modelo de texto encontrado nesta conta.');IA.tok=''}
+  else if(acao==='salvar')IA.msg='Modelos salvos.';
+  else if(acao==='atualizar')IA.msg='Lista atualizada.';
+  else if(acao==='remover'){IA.est={configurado:false};IA.modelos=null;IA.p='';IA.f='';IA.msg='Token removido do servidor.'}
+  render(true);
+ });
+}
 
 /* ---------- Sessão de estudo em passos ---------- */
 function mapa(){
@@ -410,15 +470,22 @@ document.addEventListener('click',function(ev){
  if(t.dataset.remArq){var aa=A_(t.dataset.remArq);UI.modal={t:'conf',titulo:'Remover arquivo',texto:'Remover "'+(aa?aa.nome:'')+'"? O texto guardado neste aparelho será apagado.',fn:function(){UI.ver=null;return CONT.removerArquivo(aa.id)}};UI.erro='';render(true);return}
  if(t.dataset.verArq){verTexto(t.dataset.verArq);return}
  if(t.id==='fechar-ver'){UI.ver=null;render(true);return}
+if(t.id==='ia-testar'){iaAgir('testar');return}
+ if(t.id==='ia-salvar'){iaAgir('salvar');return}
+ if(t.id==='ia-atualizar'){iaAgir('atualizar');return}
+ if(t.id==='ia-remover'){UI.modal={t:'conf',titulo:'Remover token',texto:'Remover o token da OpenAI do servidor? As funções de IA param até você cadastrar outro.',fn:function(){UI.modal=null;iaAgir('remover')}};UI.erro='';render(true);return}
  if(t.id==='dlg-c'){UI.modal=null;UI.erro='';render(true);return}
 });
 document.addEventListener('input',function(ev){
  var t=ev.target;
  if(t.id==='essay'){var w=t.value.trim()?t.value.trim().split(/\s+/).length:0;$('#wc').textContent=w+' palavras'}
+ if(t.id==='tok')IA.tok=t.value;
  if(t.id==='why')S.why=t.value;if(t.id==='plan')S.plan=t.value;
 });
 document.addEventListener('change',function(ev){
  var t=ev.target;
+if(t.id==='mod-p')IA.p=t.value;
+ if(t.id==='mod-f')IA.f=t.value;
  if(t.id==='hrs'){S.hrs=Math.max(10,+t.value||120);render(true)}
  if(t.id==='day'){S.day=Math.max(.5,+t.value||1.5);render(true)}
  if(t.id==='files'){var fl=Array.prototype.slice.call(t.files),tid=t.dataset.topico;t.value='';if(fl.length)importarVarios(tid,fl)}
@@ -458,7 +525,7 @@ function preencherArmazenamento(){
  DB.dispositivo().then(function(d){var e=el('st-disp');if(e)e.textContent='Identificador '+d.slice(0,8)+', usado para evitar envios duplicados.'});
 }
 SYNC.onMudou(atualizarRede);
-window.addEventListener('hashchange',function(){if(route()==='ajustes')preencherArmazenamento()});
+window.addEventListener('hashchange',function(){if(route()==='ajustes'){preencherArmazenamento();iaCarregar()}});
 var antigo=null;try{antigo=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
  var migrado=false;
@@ -468,5 +535,5 @@ DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
  lastSaved=JSON.stringify(snapshot());
  if(migrado){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
  return SYNC.iniciar();
-}).then(function(){return SRS.iniciar(CARDS)}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){render(false);if(route()==='ajustes')preencherArmazenamento()});
+}).then(function(){return SRS.iniciar(CARDS)}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){render(false);if(route()==='ajustes'){preencherArmazenamento();iaCarregar()}});
 })();

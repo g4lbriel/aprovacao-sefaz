@@ -179,3 +179,5 @@ button.node.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-sof
 .dlg::backdrop{background:rgba(0,0,0,.6)}
 .dlg form{display:flex;flex-direction:column;gap:14px}
 .dlg-a{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.ia-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ia-msg.err{color:var(--warn);font-weight:600}
