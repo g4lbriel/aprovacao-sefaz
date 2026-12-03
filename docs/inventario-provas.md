@@ -70,7 +70,7 @@ Como li os arquivos: reextraí o texto dos PDFs por coluna (pdfplumber, metade e
 | Arquivo (.txt) | Do que é | Observação |
 |---|---|---|
 | `gabarito`, `gabarito_2`, `gabarito_3`, `gabarito_4`, `gabarito_5` | Transpetro, processo Terra, edital 2 de 29/09/2023, nível superior, provas 1 a 28 | Cinco cópias do mesmo documento (356 linhas cada); a diferença está só na marca d'água. Início: conhecimentos básicos, Português Q1 a Q10 |
-| `gabarito_6` a `gabarito_13` | CNU 2024, provas 1 a 8 da manhã, conhecimentos gerais | Oito cópias do mesmo documento (602 linhas cada) |
+| `gabarito_6` a `gabarito_13` | CNU 2024, conhecimentos gerais (o cabeçalho da primeira página diz Provas 1 a 8 da manhã; o Analista 1 encontrou também as provas da tarde no mesmo documento) | Oito cópias do mesmo documento (602 linhas cada) |
 | `gabaritos` | CHESF, prova de 20/05/2012 | Provas 1 a 4, técnicos de nível médio. Não cobre a `prova_5_administracao` |
 | `gabaritos_2` e `gabaritos_3` | IBGE, prova de 01/12/2013, gabarito alterado em 07/01/2014 | Provas 1 e 3 a 13; duas cópias |
 | `gabarito_definitivo_2` | Sefaz-BA 2022, Administração e Finanças, tipo 1 | Ver observações da seção do Analista 3. As anulações aparecem no gabarito (questões gerais Q9 e Q20, e Q50 da TI, segundo minha leitura) |
