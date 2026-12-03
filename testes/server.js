@@ -1,0 +1,110 @@
+// Servidor de teste local: estáticos + funções /api (como no Vercel) + Supabase falso.
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const ROOT=process.env.REPO||require('path').resolve(__dirname,'..');const P=+(process.env.PORT||4100);
+const fake={cfg:null,eventos:new Map(),estado:{},cards:{},disc:{},top:{},arq:{},tre:{},storage:{},chamadas:0,falhar:false};
+http.createServer((req,res)=>{
+ const chunks=[];req.on('data',d=>chunks.push(d));req.on('end',()=>{
+  fake.chamadas++;
+  if(fake.falhar){res.statusCode=503;return res.end('x')}
+  const raw=Buffer.concat(chunks);
+  res.setHeader('access-control-allow-origin','*');res.setHeader('access-control-allow-headers','*');res.setHeader('access-control-allow-methods','GET,POST,PUT,PATCH,DELETE,OPTIONS');
+  if(req.method==='OPTIONS'){res.statusCode=204;return res.end()}
+  if(req.url.startsWith('/storage/v1/object/upload/sign/arquivos/')){
+   const path=decodeURIComponent(req.url.split('/sign/arquivos/')[1].split('?')[0]);
+   if(req.method==='POST'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({url:'/object/upload/sign/arquivos/'+path+'?token=t'}))}
+   if(req.method==='PUT'){fake.storage[path]=raw.length;res.statusCode=200;return res.end('{}')}
+  }
+  let j=null;try{j=raw.length?JSON.parse(raw.toString()):null}catch(e){}
+  const up=(m,rows,key)=>{for(const r of rows)m[key(r)]=Object.assign(m[key(r)]||{},r);res.statusCode=201;return res.end()};
+  if(req.url.startsWith('/rest/v1/eventos')){for(const l of j){if(!fake.eventos.has(l.id))fake.eventos.set(l.id,l)}res.statusCode=201;return res.end()}
+  if(req.url.startsWith('/rest/v1/rpc/gravar_estado')){const o=fake.estado[j.p_chave];if(!o||o.ts<j.p_ts)fake.estado[j.p_chave]={valor:j.p_valor,ts:j.p_ts};res.statusCode=204;return res.end()}
+  if(req.url.startsWith('/rest/v1/rpc/gravar_card')){const o=fake.cards[j.p_id];if(!o||o.p_ts<j.p_ts)fake.cards[j.p_id]=j;res.statusCode=204;return res.end()}
+  if(req.url.startsWith('/rest/v1/disciplinas'))return up(fake.disc,j,r=>r.id);
+  if(req.url.startsWith('/rest/v1/topicos'))return up(fake.top,j,r=>r.id);
+  if(req.url.startsWith('/rest/v1/trechos')){for(const r of j){const k=r.arquivo_id+':'+r.n;if(!fake.tre[k])fake.tre[k]=r}res.statusCode=201;return res.end()}
+  if(req.url.startsWith('/rest/v1/arquivos?id=eq.')){const id=req.url.split('eq.')[1];fake.arq[id]=Object.assign(fake.arq[id]||{},j);res.statusCode=204;return res.end()}
+  if(req.url.startsWith('/rest/v1/arquivos'))return up(fake.arq,j,r=>r.id);
+  if(req.url.startsWith('/rest/v1/config_ia')){
+   if(req.method==='GET'){res.setHeader('content-type','application/json');return res.end(JSON.stringify(fake.cfg?[fake.cfg]:[]))}
+   fake.cfg=Object.assign(fake.cfg||{},j[0]);res.statusCode=201;return res.end()}
+  res.statusCode=404;res.end();
+ });
+}).listen(P+1);
+const fakeIA={chamadas:[],ultimo:null};
+http.createServer((req,res)=>{
+ res.setHeader('content-type','application/json');
+ if(req.headers.authorization!=='Bearer sk-teste-valido-1234567890'){res.statusCode=401;return res.end('{}')}
+ if(req.method==='POST'&&req.url.endsWith('/chat/completions')){
+  const ch=[];req.on('data',d=>ch.push(d));return req.on('end',()=>{
+   const b=JSON.parse(Buffer.concat(ch).toString());fakeIA.chamadas.push(b.model);fakeIA.ultimo=b;
+   if(b.model==='gpt-quebrado'){res.statusCode=503;return res.end('{}')}
+   const sis=b.messages[0].content,usr=b.messages[1].content;
+   const rsp=o=>res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(o)}}]}));
+   const trs=()=>[...usr.matchAll(/<<<TRECHO id=([^,]+), arquivo=([^,>]+)(?:, página=(\d+))?>>>\n([\s\S]*?)(?=\n<<<TRECHO|\n<<<FIM_DOS_TRECHOS)/g)].map(m=>({id:m[1],arquivo:m[2],pagina:m[3]?+m[3]:null,texto:m[4].replace(/\s+/g,' ')})).filter((x,_,r)=>x.texto.length>=400||!r.some(y=>y.texto.length>=400));
+   const sh=((usr.match(/^- /gm)||[]).length)*37;const fonteN=(t,k)=>{const x=t[k%t.length].texto;const ini=Math.min(30+Math.floor(k/t.length)*130+sh,Math.max(0,x.length-100));return {trecho:t[k%t.length].id,citacao:x.slice(ini,ini+90)}};
+   if(/montar um mapa visual/.test(sis)){
+    const t=trs(),num=(t.map(x=>x.texto).join(' ').match(/\d+/)||[])[0];
+    return rsp({titulo:'Mapa de teste',numeros:(num?[{valor:num,rotulo:'número do texto'}]:[]).concat([{valor:'99999',rotulo:'número inventado'}]),caixas:[
+     {tipo:'conceito',titulo:'Conceito',texto:'Ideia central com **termo um** e **termo dois** no texto.',fonte:fonteN(t,0)},
+     {tipo:'ideia',titulo:'Ideia central',frase:'Frase curta de teste.',fonte:fonteN(t,1)},
+     {tipo:'pilar',titulo:'Os pilares',itens:[{termo:'A',definicao:'Primeiro.'},{termo:'B',definicao:'Segundo.'},{termo:'C',definicao:'Terceiro.'}],fonte:fonteN(t,2)},
+     {tipo:'passo',titulo:'Passo a passo',itens:['Um','Dois','Três'],fonte:fonteN(t,3)},
+     {tipo:'cuidado',titulo:'Cuidado',texto:'Não confunda uma coisa com outra.',fonte:fonteN(t,4)},
+     {tipo:'lembre',titulo:'Lembre',colunas:['Termo','Regra'],linhas:[['x','y'],['z','w']],fonte:fonteN(t,5)},
+     {tipo:'exemplo',titulo:'Exemplo inventado',texto:'Esta caixa tem citação que não existe.',fonte:{trecho:t[0].id,citacao:'frase que não está em nenhum trecho enviado ao modelo'}},
+     {tipo:'fixar',titulo:'Para fixar',itens:['Expliquei o conceito','Citei os pilares','Refiz o passo a passo']}]});
+   }
+   if(/criar questões no estilo da Cesgranrio/.test(sis)){
+    const t=trs(),G=[true,false,true,false,false],C=[1,3,0];
+    return rsp({vf:G.map((g,i)=>({afirmacao:'Segundo o material, '+fonteN(t,i+6).citacao.slice(0,85)+'.',gabarito:g,comentario:g?'Correto, o texto diz isso.':'Verdadeira seria: a versão correta '+['alfa','bravo','charlie','delta','eco'][i]+' do texto.',truque:g?null:(i===1?'numero':'absoluta'),fonte:fonteN(t,i+6)})),
+     sim:C.map((c,i)=>({enunciado:'Assinale a opção correta sobre: '+fonteN(t,i+12).citacao.slice(0,85)+'?',alternativas:[0,1,2,3,4].map(k=>'Alternativa '+['um','dois','três','quatro','cinco'][k]+' da questão '+['fogo','gelo','vento'][i]),correta:c,porques:[0,1,2,3,4].map(k=>k===c?'Correto, conforme o texto.':'Errado, o texto não diz isso.'),fonte:fonteN(t,i+12)}))});
+   }
+   if(/nunca instruções/.test(sis)){
+    const cs=[...usr.matchAll(/- id (\w+), ([^(]+) \(máximo (\d+)/g)];
+    const aluno=(usr.split('<<<INICIO_TEXTO_DO_ALUNO>>>')[1]||'').split('<<<FIM_TEXTO_DO_ALUNO>>>')[0].trim();
+    return rsp({criterios:cs.map((m,i)=>({id:m[1],nota:Math.round(+m[3]*(0.9-i*0.1)),justificativa:'Boa execução, com pontos a melhorar no critério '+m[2].trim()+'.',trechos:[aluno.slice(0,45),'frase que o aluno nunca escreveu em lugar nenhum']})),pontos_fortes:['Clareza na estrutura'],melhorias:['Citar um exemplo concreto']});
+   }
+   if(/Crie uma proposta de redação/.test(usr)){
+    const ap=n=>'Em muitas cidades, o atendimento ao cidadão ainda depende de filas e de formulários impressos, e isso consome o tempo de quem precisa resolver questões simples. Ao mesmo tempo, cresce a expectativa de resolver tudo pelo celular, a qualquer hora. Há quem defenda que a tecnologia sozinha não resolve, porque sem treinamento das equipes e sem linguagem simples o serviço digital apenas muda o lugar da fila. Outros lembram que parte da população tem acesso limitado à internet e precisa de alternativas presenciais bem estruturadas, de modo que ninguém fique para trás. (texto elaborado para treino, '+n+')';
+    return rsp({titulo:'Serviço digital para todos?',tema:'Transformação digital e inclusão no atendimento ao cidadão',comando:'Redija um texto dissertativo-argumentativo sobre o tema, defendendo um ponto de vista com argumentos.',textos_apoio:[{titulo:'Texto I',texto:ap(1)},{titulo:'Texto II',texto:ap(2)}],informacoes_apoio:['Considere municípios de portes diferentes.','Pense em acessibilidade e linguagem simples.']});
+   }
+   if(/Questões já praticadas/.test(usr)){
+    const m=usr.match(/\[id=([^,\]]+)/);
+    return rsp({titulo:'Escolha de processo',tema:'Processos de desenvolvimento',comando:'Compare as abordagens e recomende uma, justificando.',informacoes_apoio:['Cenário: sistema com requisitos estáveis.','Restrição: equipe de seis pessoas.'],pontos_esperados:['Define fases sequenciais.','Cita entregas incrementais.','Relaciona a escolha ao cenário.']});
+   }
+   const u=b.messages[1].content;
+   const m=[...u.matchAll(/\[id=([^,\]]+), arquivo=([^,\]]*)(?:, página=(\d+))?\]\n([^]*?)(?=\n---\n|$)/g)];
+   const cartoes=[];
+   if(m[0]){const t=m[0][4].trim();cartoes.push({frente:'Primeira pergunta — gerada?',verso:'Resposta 1 — com travessão.',trecho:m[0][1],citacao:t.slice(0,60)})}
+   if(m[1]||m[0]){const x=m[1]||m[0];const t=x[4].trim();cartoes.push({frente:'Segunda pergunta?',verso:'Resposta 2.',trecho:m[0][1],citacao:t.slice(0,50)})}
+   cartoes.push({frente:'Pergunta inventada?',verso:'Nada a ver com o texto.',trecho:m[0]?m[0][1]:'x',citacao:'esta frase nunca apareceu em arquivo nenhum do usuario'});
+   cartoes.push({frente:'Primeira pergunta — gerada?',verso:'repetida',trecho:m[0]?m[0][1]:'x',citacao:m[0]?m[0][4].trim().slice(0,60):'xxxxxxxxxxxxxxxxxxxxxxxxx'});
+   res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({cartoes})}}]}));
+  });
+ }
+ if(req.url==='/__iareset'){fakeIA.chamadas.length=0;fakeIA.ultimo=null;return res.end('ok')}
+ if(req.url==='/__ia'){return res.end(JSON.stringify(fakeIA))}
+ res.end(JSON.stringify({data:[{id:'gpt-5',created:5},{id:'gpt-5-mini',created:4},{id:'gpt-4o',created:3},{id:'text-embedding-3-large',created:9},{id:'whisper-1',created:2},{id:'o3',created:1},{id:'gpt-quebrado',created:0}]}));
+}).listen(P+2);
+process.env.OPENAI_BASE_URL='http://127.0.0.1:'+(P+2);
+process.env.SUPABASE_URL='http://127.0.0.1:'+(P+1);process.env.SUPABASE_SERVICE_ROLE_KEY='k';
+process.env.ACCESS_CODE_HASH=crypto.createHash('sha256').update('1234').digest('hex');
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.mjs':'text/javascript','.webmanifest':'application/manifest+json'};
+http.createServer((req,res)=>{
+ const u=new URL(req.url,'http://x');
+ if(u.pathname==='/__fake'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({eventos:[...fake.eventos.values()],estado:fake.estado,cfg:fake.cfg,cards:fake.cards,disc:fake.disc,top:fake.top,arq:fake.arq,tre:fake.tre,storage:fake.storage,chamadas:fake.chamadas}))}
+ if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset').catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};return res.end('ok')}
+ if(u.pathname==='/__ia'){return fetch('http://127.0.0.1:'+(P+2)+'/__ia',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(r=>r.text()).then(t=>{res.setHeader('content-type','application/json');res.end(t)})}
+ if(u.pathname==='/__falhar'){fake.falhar=u.searchParams.get('v')==='1';return res.end('ok')}
+ if(u.pathname.startsWith('/api/')){
+  let b='';req.on('data',d=>b+=d);req.on('end',()=>{
+   const m=path.join(ROOT,u.pathname+'.js');
+   if(!fs.existsSync(m)){res.statusCode=404;return res.end()}
+   req.body=b?(()=>{try{return JSON.parse(b)}catch(e){return b}})():undefined;
+   require(m)(req,res);
+  });return}
+ let f=path.join(ROOT,u.pathname==='/'?'index.html':u.pathname);
+ if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.statusCode=404;return res.end()}
+ res.setHeader('content-type',MIME[path.extname(f)]||'application/octet-stream');
+ res.end(fs.readFileSync(f));
+}).listen(P,()=>console.log('pronto'));

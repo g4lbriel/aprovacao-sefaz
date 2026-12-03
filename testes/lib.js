@@ -1,0 +1,60 @@
+const B='http://localhost:'+(process.env.PORT||4100);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const LOGICA='c469ce1c-f529-4732-b26e-3d2e3901c9b3',GESTAO='a6e6b33f-9439-4b5f-b49b-4635b2190919';
+const TOK='sk-teste-valido-1234567890';
+const VF_OK=['1','0','1','0','0'],SIM_OK=[1,3,0];   // respostas certas do simulado falso
+// Depois do desbloqueio: cadastra token e modelos, carrega o conteúdo preparado de um tópico.
+async function preparar(pg,{topico=LOGICA,semConteudo=false,semToken=false}={}){
+ if(!semToken){
+  await pg.goto(B+'/#ajustes');await pg.waitForSelector('#ia-card');await sleep(300);
+  await pg.fill('#tok',TOK);await pg.click('#ia-testar');await pg.waitForSelector('#mod-p');
+  await pg.selectOption('#mod-p','gpt-5');await pg.selectOption('#mod-f','gpt-5-mini');await pg.click('#ia-salvar');
+  await pg.waitForFunction(()=>/Modelos salvos/.test(document.getElementById('ia-msg').textContent));
+ }
+ if(!semConteudo){
+  await pg.goto(B+'/#disciplinas');await pg.waitForSelector('[data-top="'+topico+'"]');
+  await pg.click('[data-top="'+topico+'"]');await pg.waitForSelector('#prep-topico');await pg.click('#prep-topico');
+  await pg.waitForFunction(t=>CONT.arquivosDe(t).length>0&&CONT.arquivosDe(t).every(a=>a.status!=='extraindo')&&!document.getElementById('prep-topico'),topico,{timeout:60000});
+ }
+ await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');
+}
+// Toca em iniciar e espera a missão ficar pronta (mapa na tela).
+async function iniciar(pg){
+ await pg.click('#start');await pg.waitForSelector('#next',{timeout:40000});
+}
+const txt=(pg,s)=>pg.evaluate(x=>document.querySelector(x||'#app').innerText,s);
+// Do mapa até o fim do V ou F. resp: '1' ou '0' por afirmação; antes(i) roda depois de responder a afirmação i.
+async function passarVf(pg,resp=VF_OK,antes){
+ await pg.click('#next');
+ for(let i=0;i<resp.length;i++){
+  const tem=await pg.waitForSelector('[data-v]',{timeout:i?1500:8000}).catch(()=>null);
+  if(!tem)break; // a IA pode ter devolvido menos de 5 depois do descarte de repetidas
+  await pg.click('[data-v="'+resp[i]+'"]');
+  if(antes)await antes(i);
+  await pg.waitForSelector('#next:not([disabled])');await pg.click('#next');
+ }
+}
+// Passo de cartões: aprova as sugestões (se houver) e avalia tudo com a nota dada, até chegar ao simulado.
+async function passarCartoes(pg,nota=3){
+ await pg.waitForSelector('#app');await sleep(300);
+ if(await pg.$('#ap-todos')){await pg.click('#ap-todos');await sleep(500)}
+ for(let k=0;k<30;k++){
+  if(await pg.$('[data-o]'))return;
+  if(await pg.$('#flip')){await pg.click('#flip');await pg.waitForSelector('[data-r]');await pg.click('[data-r="'+nota+'"]');await sleep(250);continue}
+  if(/Nenhum cartão vencido/.test(await txt(pg))){await pg.click('#next');await sleep(250);continue}
+  await sleep(150);
+ }
+}
+// Simulado: resp = índice da alternativa marcada em cada questão; depois da última vem a discursiva e o resumo.
+async function passarSim(pg,resp=SIM_OK,antes){
+ await pg.waitForSelector('[data-o]');
+ for(let i=0;i<resp.length;i++){
+  const tem=await pg.waitForSelector('[data-o]:not([disabled])',{timeout:i?1500:8000}).catch(()=>null);
+  if(!tem)break;
+  await pg.click('[data-o="'+resp[i]+'"]');
+  if(antes)await antes(i);
+  await pg.click('#next');await sleep(120);
+ }
+ await pg.waitForSelector('#disc-hoje');await pg.click('#next');await pg.waitForSelector('.stamp');
+}
+module.exports={B,sleep,LOGICA,GESTAO,TOK,VF_OK,SIM_OK,txt,preparar,iniciar,passarVf,passarCartoes,passarSim};
