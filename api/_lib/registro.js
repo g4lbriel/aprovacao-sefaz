@@ -1,5 +1,5 @@
 // Registro do que o Gabriel responde e do que o sistema produz: eventos viram linhas das tabelas
-// missoes, respostas, erros, redacoes, redacao_versoes, cartoes_sugeridos, dias e cards.
+// missoes, respostas, erros, redacoes, redacao_versoes, cartoes_sugeridos, dias, respostas_faladas, duvidas e cards.
 // Lógica pura (sem rede) em registros(); a gravação fica em gravar(). Tolerante a campos extras ou ausentes.
 const { rest } = require('./supabase');
 
@@ -10,10 +10,10 @@ const DIA = /^\d{4}-\d{2}-\d{2}$/;
 const TIPOS_HISTORICO = [
   'missao_salva', 'missao_concluida', 'vf_resposta', 'sim_resposta', 'cartao_avaliado', 'cartao_criado',
   'cartao_sugerido', 'cartao_descartado', 'erro_registrado', 'erro_classificado', 'dia_descanso',
-  'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada'
+  'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada', 'resposta_falada', 'duvida_tirada'
 ];
 // Eventos com conteúdo grande (mapa, questões, correção completa) têm limite maior que o padrão.
-const TIPOS_GRANDES = new Set(['missao_salva', 'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada']);
+const TIPOS_GRANDES = new Set(['missao_salva', 'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada', 'resposta_falada', 'duvida_tirada']);
 const MAX_PAYLOAD = 16000;
 const MAX_PAYLOAD_GRANDE = 300000;
 function limitePayload(tipo) { return TIPOS_GRANDES.has(tipo) ? MAX_PAYLOAD_GRANDE : MAX_PAYLOAD; }
@@ -48,7 +48,7 @@ function registros(linhas) {
   const R = {
     missoes: new Map(), respostas: new Map(), erros: new Map(), errosPatch: new Map(), redacoes: new Map(),
     versoes: new Map(), sugeridos: new Map(), sugeridosPatch: new Map(), dias: new Map(),
-    cartoesNovos: new Map(), cartoesExtras: new Map(), cartoesRemovidos: new Map()
+    cartoesNovos: new Map(), cartoesExtras: new Map(), cartoesRemovidos: new Map(), faladas: new Map(), duvidas: new Map()
   };
   for (const l of linhas) {
     const p = l.payload || {}, ts = l.ocorrido_em, disp = l.dispositivo || null;
@@ -185,6 +185,31 @@ function registros(linhas) {
         if (typeof p.dia === 'string' && DIA.test(p.dia)) juntar(R.dias, p.dia + ':e', { dia: p.dia, estudado: true, atualizado_em: ts });
         break;
       }
+      case 'resposta_falada': {
+        // O mesmo id volta quando o Gabriel escolhe a nota final: o evento mais recente completa a linha.
+        const id = ID(p.id); if (!id) break;
+        const av = J(p.avaliacao) || {};
+        const c = {
+          id, cartao_id: ID(p.cartao_id), topico_id: ID(p.topico_id), frente: T(p.frente, 4000), verso: T(p.verso, 8000),
+          transcricao: T(p.transcricao, 8000), origem: T(p.origem, 30), editada: B(p.editada), automatica: B(p.auto),
+          proximidade: I(av.proximidade, 0, 100), veredito: T(av.veredito, 20), avaliacao: J(p.avaliacao),
+          nota_sugerida: I(av.nota_sugerida !== undefined ? av.nota_sugerida : p.nota_sugerida, 1, 4), modelo: T(p.modelo, 100), reserva: B(p.reserva),
+          fonte: J(p.fonte), ocorrido_em: em, dispositivo: disp, atualizado_em: ts
+        };
+        const nf = I(p.nota_final, 1, 4);
+        if (nf !== null) c.nota_final = nf;
+        juntar(R.faladas, id, c);
+        break;
+      }
+      case 'duvida_tirada': {
+        const id = ID(p.id); if (!id) break;
+        const tr = Array.isArray(p.trocas) ? p.trocas : [];
+        R.duvidas.set(id, {
+          id, tipo: T(p.tipo, 20), alvo_id: T(p.alvo_id, 80), topico_id: ID(p.topico_id), contexto: J(p.contexto), trocas: tr.length ? tr : null,
+          total_trocas: tr.length, ocorrido_em: em, dispositivo: disp, atualizado_em: ts
+        });
+        break;
+      }
       default: break;
     }
   }
@@ -209,6 +234,8 @@ async function gravar(R) {
   if (R.sugeridos.size) await up('cartoes_sugeridos', todos(R.sugeridos), 'id', 'resolution=ignore-duplicates');
   for (const [id, c] of R.sugeridosPatch) await patch('cartoes_sugeridos', id, c);
   if (R.dias.size) await up('dias', todos(R.dias), 'dia');
+  if (R.faladas.size) await up('respostas_faladas', todos(R.faladas), 'id');
+  if (R.duvidas.size) await up('duvidas', todos(R.duvidas), 'id');
 }
 
 // Depois que o cartão existe na tabela cards (gravar_card), completa tópico, fonte e origem; e remoções.
