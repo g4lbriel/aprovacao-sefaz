@@ -1,12 +1,13 @@
-/* Automação do fluxo: o usuário só sobe arquivos e estuda.
-   Cuida, em segundo plano, de: classificar arquivo no tópico, gerar cartões, preparar a missão do dia (e a do dia seguinte).
-   Depende de pontes fornecidas por app.js (AUTO.iniciar(ponte)). Nada aqui pede toque do usuário. */
+/* Automação do fluxo em segundo plano, ligada pelo botão "Ler com a IA" (S.ler.ativo).
+   Enquanto não houver esse toque, nada aqui chama a IA: importar arquivos só guarda e extrai o texto.
+   Depois do toque cuida de: classificar arquivo solto no tópico, ler o material pouco a pouco (mapa, cartões e questões de cada janela, em leitura.js)
+   e preparar a missão do dia (e a do dia seguinte). Depende de pontes fornecidas por app.js (AUTO.iniciar(ponte)). */
 (function(){
 'use strict';
 var CONFIG={
  CARTOES_POR_JANELA:8,        // pedido por chamada a /api/gerar
- JANELAS_POR_TOPICO_DIA:3,    // teto de janelas (uns 10 mil caracteres) lidas por tópico em um mesmo dia
- JANELAS_POR_DIA:12,          // teto de janelas no dia, somando todos os tópicos
+ CONCORRENCIA:2,              // chamadas de IA ao mesmo tempo (mapa e cartões da mesma janela); 1 deixa tudo em fila
+ PAUSA_MS:1200,               // pausa curta entre uma janela e a próxima (sem teto diário: o limite é o ritmo)
  NOVOS_POR_MISSAO:12,         // cartões novos que entram na fila de estudo de uma missão (os de hoje primeiro)
  ESPERA_FALHA_MS:[60000,300000,900000,1800000], // espera depois de falhas seguidas da IA
  CONFIANCA_MIN:0.6,           // abaixo disso a classificação por IA não é aceita
@@ -15,23 +16,25 @@ var CONFIG={
  TICK_MS:60000,
  REMOVIDOS_MAX:500
 };
-var timerEm=0,X=null,busyCards=false,busyMissao=false,clsAtivo=false,timer=null,falha={n:0,ate:0},limiteHoje=false,haTrabalho=false,tarefaAtual='';
+var timerEm=0,X=null,busyLeit=false,busyMissao=false,clsAtivo=false,timer=null,falha={n:0,ate:0},haTrabalho=false;
 var STOP=/^(para|com|sobre|resumo|aula|aulas|parte|apostila|material|arquivo|capitulo|livro|prova|questoes|exercicios|nota|notas|texto|final|novo|versao)$/;
 
 function pode(){return !!(navigator.onLine&&X&&X.tokenApp()&&X.iaPronta())}
+function ativoLer(){return !!(X&&X.S.ler&&X.S.ler.ativo)}
 function norm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function tokens(s){return norm(s).split(' ').filter(function(w){return w.length>=4&&!STOP.test(w)})}
 function parecido(a,b){return a===b||(a.length>=5&&b.length>=5&&(a.indexOf(b.slice(0,5))===0||b.indexOf(a.slice(0,5))===0))}
 function avisar(){
  var e=document.getElementById('auto-st');if(e)e.textContent=texto();
 }
-function ocupado(){return busyCards||busyMissao||clsAtivo||!!(window.QB&&QB.ocupado())}
+function ocupado(){return busyLeit||busyMissao||clsAtivo||!!(window.QB&&QB.ocupado())}
 function texto(){
  if(clsAtivo)return 'Organizando os arquivos nos tópicos.';
- if(busyCards)return 'Gerando cartões em segundo plano.';
- if(haTrabalho&&limiteHoje&&!busyMissao)return 'Os cartões de hoje já foram gerados. O restante continua em outro dia.';
- if(haTrabalho&&!navigator.onLine)return 'Sem rede. Os cartões continuam sozinhos quando a conexão voltar.';
- if(haTrabalho&&X&&X.IA.est&&!X.iaPronta())return X.IA.est.configurado?'Para gerar os cartões sozinho, escolha os dois modelos em Ajustes.':'Para gerar os cartões sozinho, cadastre o token e os modelos em Ajustes.';
+ if(busyLeit)return 'Lendo com a IA em segundo plano.';
+ if(!ativoLer())return '';
+ var r=window.LEIT&&LEIT.estado(),pend=!!(r&&r.pronto&&(r.total>r.feitas||r.arqAguard+r.arqSemTopico>0));
+ if(haTrabalho||pend){var mo=LEIT.motivoEspera();if(mo)return mo}
+ if(haTrabalho&&falha.ate>Date.now())return 'A IA falhou há pouco. A leitura tenta de novo sozinha.';
  return '';
 }
 // Mantém sempre o agendamento mais próximo: um pedido de espera longa nunca atrasa outro que já estava marcado.
@@ -44,104 +47,35 @@ function agendar(ms){
 }
 function ocioso(){return !timer&&!ocupado()&&!(X&&X.UI.mprom)}
 
-/* ---------- Dia e contadores ---------- */
-function gen(){
- var S=X.S;
- if(!S.gen||typeof S.gen!=='object'||Array.isArray(S.gen))S.gen={ok:{},dia:'',n:0,t:{}};
- if(!S.gen.ok)S.gen.ok={};
- if(!S.gen.t)S.gen.t={};
- if(S.gen.dia!==X.hoje()){S.gen.dia=X.hoje();S.gen.n=0;S.gen.t={}}
- return S.gen;
-}
-
-/* ---------- Cartões em segundo plano ---------- */
-function chaveJanela(J,i){var j=J.js[i];return J.tudo[j[0]].id+'..'+J.tudo[j[1]-1].id+'#'+(j[1]-j[0])}
-function existentes(tid){
- var S=X.S,outros=[],doTopico=[];
- SRS.todos().forEach(function(c){(c.topico_id===tid?doTopico:outros).push(c.frente)});
- return outros.concat(S.cartRem||[],doTopico,S.vistos[tid]||[],window.QB?QB.enunciados(tid):[]).slice(-300);   // as questões do banco também entram, para o cartão não repetir uma pergunta
-}
-// Janelas ainda não geradas: primeiro as da missão (de hoje e de amanhã), depois os tópicos na ordem do edital.
-function proximaJanela(){
- var g=gen(),S=X.S,prio=[];
- [S.done?null:S.miss,S.prox].forEach(function(m){if(m&&m.tid)prio.push({tid:m.tid,j:m.j,urgente:true})});
- var ordem=X.topicosComTexto();
- function acha(i,L){
-  if(i>=L.length)return Promise.resolve(null);
-  var it=L[i],tid=it.tid,nome=it.nome,disc=it.disc;
-  if(!CONT.topico(tid))return acha(i+1,L);
-  return X.janelasDe(tid).then(function(J){
-   if(!J.js.length)return acha(i+1,L);
-   if(it.urgente){
-    var k=Math.min(it.j,J.js.length-1);
-    if(!g.ok[chaveJanela(J,k)])return {tid:tid,idx:k,J:J,urgente:true};
-    return acha(i+1,L);
-   }
-   for(var k2=0;k2<J.js.length;k2++){
-    if(g.ok[chaveJanela(J,k2)])continue;
-    if(g.n>=CONFIG.JANELAS_POR_DIA||(g.t[tid]||0)>=CONFIG.JANELAS_POR_TOPICO_DIA){limiteHoje=true;return acha(i+1,L)}
-    return {tid:tid,idx:k2,J:J,urgente:false};
-   }
-   return acha(i+1,L);
-  });
- }
- limiteHoje=false;
- var lista=prio.concat(ordem.map(function(o){return {tid:o.tid,nome:o.nome,disc:o.disc}}));
- return acha(0,lista);
-}
-function adicionarCartoes(tid,cartoes){
- var S=X.S,t=CONT.topico(tid),d=t&&CONT.disciplina(t.disciplina_id),ja={},rem=(S.cartRem||[]);
- SRS.todos().forEach(function(c){ja[X.normT(c.frente)]=1});rem.forEach(function(f){ja[f]=1});
- var n=0;
- return cartoes.reduce(function(p,c){
-  return p.then(function(){
-   var f=String(c.frente||'').trim(),v=String(c.verso||'').trim(),nf=X.normT(f);
-   if(!f||!v||ja[nf])return;
-   ja[nf]=1;var id=X.uuid();
-   return SRS.adicionar({id:id,disciplina:d?d.nome:'Sem disciplina',topico:t?t.nome:null,topico_id:tid,frente:f,verso:v,fonte:{arquivo:c.arquivo,pagina:c.pagina,citacao:c.citacao}}).then(function(){n++;X.emit('cartao_criado',{id:id,topico_id:tid,origem:'ia'})});
-  });
- },Promise.resolve()).then(function(){return n});
-}
 function registrarFalha(j){
  var f=j&&j.erro;
  if(f==='sem_token'||f==='sem_modelos'||f==='nao_autorizado'||f==='rede'){falha.ate=0;return}
  falha.n++;falha.ate=Date.now()+CONFIG.ESPERA_FALHA_MS[Math.min(falha.n-1,CONFIG.ESPERA_FALHA_MS.length-1)];
 }
-function gerarJanela(w){
- var t=CONT.topico(w.tid),d=t&&CONT.disciplina(t.disciplina_id);
- if(!t||!d)return Promise.resolve(false);
- var j=w.J.js[w.idx],lista=w.J.tudo.slice(j[0],j[1]),chave=chaveJanela(w.J,w.idx);
- tarefaAtual=w.tid;
- return X.iaChamar({acao:'cartoes',disciplina:d.nome,topico:t.nome,trechos:lista,existentes:existentes(w.tid),quantidade:CONFIG.CARTOES_POR_JANELA},'/api/gerar').then(function(r){
-  if(!r.ok){registrarFalha(r);return false}
-  return adicionarCartoes(w.tid,r.cartoes||[]).then(function(n){
-   var g=gen();g.ok[chave]=1;g.n++;g.t[w.tid]=(g.t[w.tid]||0)+1;falha={n:0,ate:0};
-   X.save();
-   // junto com os cartões, completa o banco de questões desta janela (em lotes, sem repetir os cartões)
-   if(!window.QB)return true;
-   return QB.gerarJanela({tid:w.tid,j:w.idx,janela:chave,trechos:lista,disciplina:d.nome,topico:t.nome,evitar:existentes(w.tid),parte:{n:w.idx+1,total:w.J.js.length}}).then(function(){return true},function(){return true});
-  });
- });
-}
-function cartoes(){
- if(busyCards||!X)return Promise.resolve();
- return proximaJanela().then(function(w){
-  haTrabalho=!!w||limiteHoje;
-  if(!w||!pode()||Date.now()<falha.ate){avisar();return}
-  busyCards=true;avisar();
-  return gerarJanela(w).then(function(ok){
-   busyCards=false;tarefaAtual='';avisar();
+/* ---------- Leitura gradual (leitura.js): mapa, cartões e questões de cada janela ---------- */
+function leitura(){
+ if(busyLeit||!X)return Promise.resolve();
+ if(!ativoLer()){haTrabalho=false;if(window.LEIT)LEIT.wake(false);avisar();return Promise.resolve()}
+ if(X.UI.importando)return Promise.resolve();
+ if(X.UI.mprom){agendar(1500);return Promise.resolve()}   // a missão está preparando o mesmo texto: espera, para não gerar duas vezes
+ return LEIT.proximo().then(function(w){
+  haTrabalho=!!w;
+  if(!w){LEIT.wake(false);LEIT.conferirLidos();avisar();return}
+  if(!pode()||Date.now()<falha.ate){LEIT.wake(false);avisar();return}
+  busyLeit=true;LEIT.wake(true);avisar();
+  return LEIT.processar(w).then(function(ok){
+   busyLeit=false;avisar();
    // com a fila de estudo esperando cartões, atualiza a tela da sessão
    if(ok&&X.route()==='sessao'&&X.passoK()==='cards'&&!(X.S.cd.fila&&X.S.cd.fila.length))X.render(true);
-   if(ok)agendar(300);else if(falha.ate>Date.now())agendar(Math.min(falha.ate-Date.now()+500,CONFIG.TICK_MS*5));
-  },function(){busyCards=false;tarefaAtual='';avisar()});
- }).catch(function(){busyCards=false;avisar()});
+   if(ok)agendar(CONFIG.PAUSA_MS);else if(falha.ate>Date.now())agendar(Math.min(falha.ate-Date.now()+500,CONFIG.TICK_MS*5));
+  },function(){busyLeit=false;avisar()});
+ }).catch(function(){busyLeit=false;avisar()});
 }
 
 /* ---------- Missão em segundo plano ---------- */
 function missao(){
  var S=X.S;
- if(busyMissao||X.UI.mprom)return Promise.resolve();
+ if(!ativoLer()||busyMissao||X.UI.mprom)return Promise.resolve();
  if(S.done){
   if(S.prox&&X.prontaDe(S.prox))return Promise.resolve();
   var mf=X.UI.pfalha;if(mf&&Date.now()<mf.ate)return Promise.resolve();
@@ -216,7 +150,7 @@ function classificarUm(a){
  });
 }
 function classificarPendentes(){
- if(clsAtivo)return Promise.resolve();
+ if(clsAtivo||!ativoLer()||(X&&X.UI.importando))return Promise.resolve();
  var l=pendentes();if(!l.length)return Promise.resolve();
  clsAtivo=true;avisar();
  var travou=false;
@@ -234,25 +168,6 @@ function classificarPendentes(){
  });
 }
 
-/* ---------- Envio global ---------- */
-function enviar(files){
- var UI=X.UI,n=files.length,ok=0,erros=[];
- UI.envio=UI.envio||[];
- function msg(t){UI.msgG=t;var e=document.getElementById('imp-msg-g');if(e)e.textContent=t}
- return CONT.semTopico().then(function(st){
-  function um(i){
-   if(i>=n)return;
-   var f=files[i],dup=CONT.jaEnviado(f.name,f.size);
-   if(dup){erros.push(f.name+': já enviado.');return um(i+1)}
-   msg('Arquivo '+(i+1)+' de '+n+': '+f.name+'...');
-   return CONT.importar(f,st.id,function(t){msg('Arquivo '+(i+1)+' de '+n+': '+t)},{classif:'pendente'}).then(function(a){ok++;UI.envio.unshift(a.id);UI.envio=UI.envio.slice(0,12);classificarPendentes()},function(e){erros.push(e.message)}).then(function(){return um(i+1)});
-  }
-  return um(0);
- }).then(function(){
-  msg((ok?ok+(ok===1?' arquivo lido e guardado. ':' arquivos lidos e guardados. '):'')+erros.join(' '));
-  X.rerender();agendar(300);
- },function(e){msg('Não foi possível enviar: '+(e&&e.message||'falha'));X.rerender()});
-}
 function rotuloClassif(a){
  var t=CONT.topico(a.topico_id),n=t?t.nome:'';
  if(a.status==='extraindo')return 'Lendo o arquivo';
@@ -266,21 +181,22 @@ function migrarPend(){
  var S=X.S;if(!S.pend||!S.pend.length)return Promise.resolve();
  var l=S.pend.splice(0,S.pend.length),porTopico={};
  l.forEach(function(p){(porTopico[p.topico_id]=porTopico[p.topico_id]||[]).push(p)});
- return Object.keys(porTopico).reduce(function(pr,tid){return pr.then(function(){return adicionarCartoes(tid,porTopico[tid])})},Promise.resolve()).then(function(){X.save()});
+ return Object.keys(porTopico).reduce(function(pr,tid){return pr.then(function(){return LEIT.adicionarCartoes(tid,porTopico[tid])})},Promise.resolve()).then(function(){X.save()});
 }
 function tick(){
- if(!X)return;
+ if(!X||X.UI.importando)return;
  X.virarDia();
  X.garantirIA().then(function(){
   return classificarPendentes();
  }).then(function(){
   if(clsAtivo)return;
-  return Promise.all([missao(),cartoes()]);
+  return Promise.all([missao(),leitura()]);
  }).catch(function(){}).then(avisar);
 }
 function arquivoPronto(){agendar(1200)}
 function iniciar(ponte){
- X=ponte;gen();
+ X=ponte;
+ LEIT.iniciar(ponte,{falha:registrarFalha,sucesso:function(){falha={n:0,ate:0}}},CONFIG);
  migrarPend().then(function(){agendar(600)});
  window.addEventListener('online',function(){falha={n:0,ate:0};if(X.UI.mfalha)X.UI.mfalha=null;agendar(300)});
  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')agendar(500)});
@@ -292,9 +208,9 @@ function montarFila(tidHoje){
  nov.sort(function(a,b){var pa=a.topico_id===tidHoje?0:1,pb=b.topico_id===tidHoje?0:1;return pa-pb||new Date(a.due)-new Date(b.due)});
  return rev.concat(nov.slice(0,CONFIG.NOVOS_POR_MISSAO)).map(function(c){return c.id});
 }
-function gerando(){return busyCards}
+function gerando(){return busyLeit}
 
-window.AUTO={CONFIG:CONFIG,iniciar:iniciar,tick:function(ms){agendar(ms==null?300:ms)},enviar:enviar,arquivoPronto:arquivoPronto,texto:texto,
+window.AUTO={CONFIG:CONFIG,iniciar:iniciar,tick:function(ms){agendar(ms==null?300:ms)},arquivoPronto:arquivoPronto,texto:texto,
  ocioso:ocioso,gerando:gerando,montarFila:montarFila,rotuloClassif:rotuloClassif,porNome:porNome,catalogo:catalogo,pendentesClassif:pendentes,
  classificarPendentes:classificarPendentes};
 })();

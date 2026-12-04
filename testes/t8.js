@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');
+const {chromium}=require('playwright');const {semear}=require('./lib');
 const B='http://localhost:'+(process.env.PORT||4100);const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 const TOK='sk-teste-valido-1234567890',TOPICO='51d78806-61c6-44a1-9710-292568b53077';
@@ -10,7 +10,7 @@ const TOK='sk-teste-valido-1234567890',TOPICO='51d78806-61c6-44a1-9710-292568b53
   const erros=[];pg.on('pageerror',e=>erros.push(e.message));
   pg.on('console',m=>{if(m.type()==='error'&&!/fonts|ERR_FAILED|ERR_INTERNET|503/.test(m.text()))erros.push('console: '+m.text())});
   await pg.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.abort());
-  await pg.goto(B);await pg.fill('#gc','1234');await pg.click('#gf button');await pg.waitForSelector('.brief');
+  await pg.goto(B);await pg.fill('#gc','1234');await pg.click('#gf button');await pg.waitForSelector('.brief');await semear(pg);
   const txt=async(sel)=>pg.evaluate(s=>document.querySelector(s).innerText,sel||'#app');
   await pg.goto(B+'/#disciplinas');await pg.waitForSelector('[data-top="'+TOPICO+'"]');await pg.click('[data-top="'+TOPICO+'"]');await pg.waitForSelector('#files');
   await pg.setInputFiles('#files',['fx/utf8.txt']);

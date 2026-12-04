@@ -233,7 +233,7 @@ const FALSOS=`(function(){
  await pg.evaluate(()=>{VOZ.limpar('why');VOZ.config.segMs=450;VOZ.config.retryMs=500;window.__nfala=0;window.__fala=()=>'parte '+(++window.__nfala)});
  await pg.fill('#why','');await fetch(B+'/__iareset');
  await mic.click();await sleep(1500);await mic.click();
- await pg.waitForFunction(()=>document.getElementById('why').value.split(' ').length>=6,null,{timeout:15000}).catch(()=>{});
+ await pg.waitForFunction(()=>/parte 3/i.test(document.getElementById('why').value),null,{timeout:15000}).catch(()=>{});
  const vseg=await val();
  ok(/^Parte 1 parte 2 parte 3/.test(vseg),'áudio longo é dividido em segmentos e o texto volta na ordem: "'+vseg+'"');
  ok((await ia()).transcricoes.length>=3,'cada segmento foi uma chamada de transcrição (cada uma abaixo do limite de tamanho)');

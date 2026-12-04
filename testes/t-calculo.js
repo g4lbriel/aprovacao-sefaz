@@ -177,7 +177,7 @@ console.log('== o histórico e o registro toleram fonte sem arquivo, página e c
 console.log('== arquivos do site');
 {
  const gate=fs.readFileSync(path.join(RAIZ,'gate.js'),'utf8'),sw=fs.readFileSync(path.join(RAIZ,'sw.js'),'utf8');
- ok(/'calculo\.js','questoes\.js','auto\.js'/.test(gate)&&gate.indexOf("'calculo.js'")<gate.indexOf("'app.js'"),'gate.js carrega calculo.js antes de app.js');
+ ok(/'calculo\.js','questoes\.js','leitura\.js','auto\.js'/.test(gate)&&gate.indexOf("'calculo.js'")<gate.indexOf("'app.js'"),'gate.js carrega calculo.js antes de app.js');
  ok(sw.includes("'/calculo.js'"),'sw.js guarda calculo.js no shell');
  ok(/const V='aprovacao-v1[7-9]'|const V='aprovacao-v[2-9]\d'/.test(sw),'versão do cache subiu de aprovacao-v14');
  const src=fs.readFileSync(path.join(RAIZ,'calculo.js'),'utf8');

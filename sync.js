@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 var TOKEN_KEY='aprovacao-sefaz-token',LOTE=100,LOTE_BYTES=1500000;
-var S={online:navigator.onLine,enviando:false,erro:'',fila:0,ultimo:null,sujo:false};
+var S={online:navigator.onLine,enviando:false,erro:'',fila:0,ultimo:null,sujo:false},travado=false;
 var ouvintes=[],timer=null,espera=0;
 function notificar(){ouvintes.forEach(function(f){try{f(S)}catch(e){}})}
 function onMudou(f){ouvintes.push(f)}
@@ -18,7 +18,7 @@ function lerEstadoParaEnvio(){
 }
 
 function enviar(){
- if(S.enviando)return Promise.resolve();
+ if(travado||S.enviando)return Promise.resolve();   // travado: durante a limpeza total nada do aparelho sobe ao servidor
  if(!navigator.onLine){S.online=false;notificar();return Promise.resolve()}
  if(!token()){S.erro='sem_token';notificar();return Promise.resolve()}
  S.enviando=true;notificar();
@@ -67,7 +67,7 @@ window.addEventListener('offline',function(){S.online=false;notificar()});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')agendar(500)});
 setInterval(function(){if(S.fila>0||S.sujo||(window.CONT&&CONT.pendentesEnvio()))enviar()},60000);
 
-window.SYNC={acordar:acordar,estado:S,onMudou:onMudou,registrar:registrar,estadoMudou:estadoMudou,enviar:enviar,
+window.SYNC={travar:function(){travado=true;clearTimeout(timer)},acordar:acordar,estado:S,onMudou:onMudou,registrar:registrar,estadoMudou:estadoMudou,enviar:enviar,
  iniciar:function(){
   DB.onFila(function(n){S.fila=n;notificar()});
   return DB.pronto.then(function(){return Promise.all([DB.contar(),DB.get('estado_sujo')])}).then(function(a){S.fila=a[0];S.sujo=!!a[1];notificar();if(S.fila||S.sujo||(window.CONT&&CONT.pendentesEnvio()))agendar(800)});

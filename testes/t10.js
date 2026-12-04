@@ -36,7 +36,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   await pg.waitForSelector('#next',{timeout:40000});
   await esperarAuto(pg);
   const cham=(await (await fetch(B+'/__ia')).json()).chamadas,tp=await tipos();
-  ok(tp.filter(x=>x==='mapa').length===1&&tp.filter(x=>x==='questoes').length>=1&&tp.includes('cartoes')&&cham.every(x=>x==='gpt-5'),'mapa e questões da missão, mais os cartões em segundo plano, no modelo principal: '+tp.join(','));
+  ok(tp.includes('mapa')&&tp.filter(x=>x==='questoes').length>=1&&tp.includes('cartoes')&&cham.every(x=>x==='gpt-5'),'mapa e questões da missão, mais a leitura (mapas, cartões e questões) em segundo plano, no modelo principal: '+tp.join(','));
   // mapa gerado
   t=await txt();
   ok(/Mapa de teste/.test(t)&&/Lógica proposicional/.test(t),'mapa gerado: título e tópico');

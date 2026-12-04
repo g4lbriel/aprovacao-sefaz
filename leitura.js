@@ -1,0 +1,272 @@
+/* Leitura gradual pela IA ("Ler com a IA"). Depois que o usuário toca uma vez no botão (S.ler.ativo), o app lê o material pouco a pouco,
+   uma janela de uns 10 mil caracteres por vez, e gera para cada janela, nesta ordem: (a) o mapa, (b) os cartões, (c) as questões.
+   O mapa de cada janela fica no store "materiais" (IndexedDB) e sobe como evento mapa_gerado. Quando todas as janelas de um arquivo
+   estão prontas, o arquivo vira lido. Roda só com o app aberto e com rede. O ritmo é controlado por auto.js (CONFIG), sem teto diário.
+   Questões: delega a window.QB.gerarJanela({tid,j,trechos,disciplina,topico,evitar}), se existir (feature-detect). */
+(function(){
+'use strict';
+var X=null,hooks=null,CFG={},M={},carregou=null,R=vazio(),wl=null,querWake=false,pulos={},ultimaAt=0,sigCard='';
+function vazio(){return {ativo:false,total:0,feitas:0,cartoes:0,arqLidos:0,arqAguard:0,arqSemTopico:0,semTexto:0,pronto:false}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function ativo(){var l=X&&X.S.ler;return !!(l&&l.ativo)}
+function qb(){return (window.QB&&typeof window.QB.gerarJanela==='function')?window.QB:null}
+function chaveJanela(J,i){var j=J.js[i];return J.tudo[j[0]].id+'..'+J.tudo[j[1]-1].id+'#'+(j[1]-j[0])}
+function mid(tid,chave){return tid+'|'+chave}
+function carregar(){
+ if(!carregou)carregou=DB.pronto.then(function(){return DB.col('materiais').todos()}).then(function(l){l.forEach(function(m){M[m.id]=m})}).catch(function(){});
+ return carregou;
+}
+function material(tid,chave){return M[mid(tid,chave)]||null}
+function guardar(m){M[m.id]=m;return DB.col('materiais').put(m)}
+// Uma janela está pronta quando tem mapa e cartões e, havendo gerador de questões, as questões.
+function completa(tid,J,k){var m=material(tid,chaveJanela(J,k));return !!(m&&m.mapa&&m.cartoes&&(!qb()||m.questoes))}
+function faltam(tid,J,k){
+ var m=material(tid,chaveJanela(J,k)),p=[];
+ if(!m||!m.mapa)p.push('mapa');
+ if(!m||!m.cartoes)p.push('cartoes');
+ if(qb()&&(!m||!m.questoes))p.push('questoes');
+ return p;
+}
+
+/* ---------- Mapa guardado ---------- */
+function novoMaterial(tid,J,k){var chave=chaveJanela(J,k);return {id:mid(tid,chave),topico_id:tid,janela:k,chave:chave,total_janelas:J.js.length,mapa:null,cartoes:false,questoes:false,estado:'parcial'}}
+function guardarMapa(m,mapa,modelo){
+ var t=CONT.topico(m.topico_id),d=t&&CONT.disciplina(t.disciplina_id);
+ m.mapa=mapa;m.modelo=modelo||null;m.mapa_estado='ok';m.em=new Date().toISOString();
+ return guardar(m).then(function(){
+  return X.emit('mapa_gerado',{id:m.id,topico_id:m.topico_id,janela:m.janela,chave:m.chave,total_janelas:m.total_janelas,disciplina:d?d.nome:null,topico:t?t.nome:null,mapa:mapa,modelo:m.modelo,em:m.em});
+ });
+}
+// A missão do dia gerou o mapa na hora (não havia pré-gerado): guarda também, para a leitura não refazer.
+function guardarMapaMissao(tid,J,k,mapa,modelo){
+ return carregar().then(function(){
+  var m=material(tid,chaveJanela(J,k))||novoMaterial(tid,J,k);
+  if(m.mapa)return m;
+  return guardarMapa(m,mapa,modelo).then(function(){return m});
+ });
+}
+function mapaDe(tid,J,k){var m=material(tid,chaveJanela(J,k));return m&&m.mapa?m:null}
+
+/* ---------- Cartões ---------- */
+function existentes(tid){
+ var S=X.S,outros=[],doTopico=[],q=[];
+ SRS.todos().forEach(function(c){(c.topico_id===tid?doTopico:outros).push(c.frente)});
+ try{if(qb()&&typeof window.QB.enunciados==='function')q=window.QB.enunciados(tid)||[]}catch(e){}
+ return outros.concat(S.cartRem||[],q.map(String),doTopico,S.vistos[tid]||[]).slice(-300);
+}
+function evitarQuestoes(tid){
+ var S=X.S,l=[];
+ SRS.todos().forEach(function(c){if(c.topico_id===tid)l.push(c.frente)});
+ return l.concat(S.cartRem||[]).slice(-300);
+}
+function adicionarCartoes(tid,cartoes){
+ var S=X.S,t=CONT.topico(tid),d=t&&CONT.disciplina(t.disciplina_id),ja={},rem=(S.cartRem||[]);
+ SRS.todos().forEach(function(c){ja[X.normT(c.frente)]=1});rem.forEach(function(f){ja[f]=1});
+ var n=0;
+ return cartoes.reduce(function(p,c){
+  return p.then(function(){
+   var f=String(c.frente||'').trim(),v=String(c.verso||'').trim(),nf=X.normT(f);
+   if(!f||!v||ja[nf])return;
+   ja[nf]=1;var id=X.uuid();
+   return SRS.adicionar({id:id,disciplina:d?d.nome:'Sem disciplina',topico:t?t.nome:null,topico_id:tid,frente:f,verso:v,fonte:{arquivo:c.arquivo,pagina:c.pagina,citacao:c.citacao}}).then(function(){n++;X.emit('cartao_criado',{id:id,topico_id:tid,origem:'ia'})});
+  });
+ },Promise.resolve()).then(function(){return n});
+}
+
+/* ---------- Escolha da próxima janela ---------- */
+function pulada(chave){var p=pulos[chave];return !!(p&&p.n>=3)}
+// Primeiro as janelas da missão de hoje e de amanhã, depois os tópicos na ordem do catálogo (a etapa do plano refina isto).
+function proximo(){
+ var S=X.S,fila=[];
+ [S.done?null:S.miss,S.prox].forEach(function(m){if(m&&m.tid&&m.tid!==CONT.SEM_TOPICO)fila.push({tid:m.tid,j:m.j,urgente:true})});
+ X.topicosComTexto().forEach(function(o){if(o.tid!==CONT.SEM_TOPICO)fila.push({tid:o.tid})});
+ function acha(i){
+  if(i>=fila.length)return Promise.resolve(null);
+  var it=fila[i];
+  if(!CONT.topico(it.tid))return acha(i+1);
+  return X.janelasDe(it.tid).then(function(J){
+   if(!J.js.length)return acha(i+1);
+   var ks=it.urgente?[Math.min(it.j,J.js.length-1)]:J.js.map(function(_,k){return k});
+   for(var n=0;n<ks.length;n++){
+    var k=ks[n],p=faltam(it.tid,J,k);
+    if(p.length&&!pulada(chaveJanela(J,k)))return {tid:it.tid,idx:k,J:J,chave:chaveJanela(J,k),passos:p,urgente:!!it.urgente};
+   }
+   return acha(i+1);
+  });
+ }
+ return carregar().then(function(){return acha(0)});
+}
+function haTrabalho(){return proximo().then(function(w){return !!w})}
+
+/* ---------- Uma janela: mapa, cartões, questões ---------- */
+function processar(w){
+ var t=CONT.topico(w.tid),d=t&&CONT.disciplina(t.disciplina_id);
+ if(!t||!d)return Promise.resolve(false);
+ var j=w.J.js[w.idx],lista=w.J.tudo.slice(j[0],j[1]),n=w.J.js.length;
+ var m=material(w.tid,w.chave)||novoMaterial(w.tid,w.J,w.idx);
+ var falhou=null,fez=false;
+ function marca(r){if(!falhou)falhou=r||{ok:false,erro:'falha'}}
+ function pMapa(){
+  return X.iaChamar({acao:'mapa',disciplina:d.nome,topico:t.nome,trechos:lista,parte:{n:w.idx+1,total:n}},'/api/missao').then(function(r){
+   if(r&&r.ok&&r.mapa){fez=true;return guardarMapa(m,r.mapa,r.modelo)}
+   marca(r);
+  });
+ }
+ function pCartoes(){
+  return X.iaChamar({acao:'cartoes',disciplina:d.nome,topico:t.nome,trechos:lista,existentes:existentes(w.tid),quantidade:CFG.CARTOES_POR_JANELA||8},'/api/gerar').then(function(r){
+   if(!(r&&r.ok)){marca(r);return}
+   return adicionarCartoes(w.tid,r.cartoes||[]).then(function(k){m.cartoes=true;m.n_cartoes=(m.n_cartoes||0)+k;fez=true;return guardar(m)});
+  });
+ }
+ function pQuestoes(){
+  var q=qb();if(!q)return;
+  return Promise.resolve().then(function(){
+   return q.gerarJanela({tid:w.tid,j:w.idx,chave:w.chave,trechos:lista,disciplina:d.nome,topico:t.nome,evitar:evitarQuestoes(w.tid)});
+  }).then(function(r){
+   if(r&&r.ok===false){marca(r);return}
+   m.questoes=true;fez=true;return guardar(m);
+  },function(e){marca({ok:false,erro:'falha',mensagem:String((e&&e.message)||'falha')})});
+ }
+ var p=w.passos,seq=Promise.resolve(),paralelo=(CFG.CONCORRENCIA||1)>=2&&p.indexOf('mapa')>=0&&p.indexOf('cartoes')>=0;
+ if(paralelo)seq=Promise.all([pMapa(),pCartoes()]);
+ else{
+  if(p.indexOf('mapa')>=0)seq=seq.then(pMapa);
+  if(p.indexOf('cartoes')>=0)seq=seq.then(pCartoes);
+ }
+ if(p.indexOf('questoes')>=0)seq=seq.then(pQuestoes);
+ return seq.catch(function(e){marca({ok:false,erro:'falha',mensagem:String((e&&e.message)||'falha')})}).then(function(){
+  var pl=pulos[w.chave]||(pulos[w.chave]={n:0});
+  if(falhou){pl.n++;if(hooks)hooks.falha(falhou)}
+  else{delete pulos[w.chave];if(hooks)hooks.sucesso()}
+  X.save();
+  var ok=!falhou;
+  return (completa(w.tid,w.J,w.idx)?marcarLidos(w.tid,w.J):Promise.resolve()).then(function(){return atualizar()}).then(function(){return ok});
+ });
+}
+
+/* ---------- Arquivos lidos ---------- */
+function marcarLidos(tid,J){
+ var por={};
+ J.js.forEach(function(jj,k){
+  var ok=completa(tid,J,k);
+  for(var i=jj[0];i<jj[1];i++){var aid=J.tudo[i].id.split(':')[0];if(!(aid in por))por[aid]=true;if(!ok)por[aid]=false}
+ });
+ var ids=Object.keys(por).filter(function(a){return por[a]});
+ // arquivo com texto mas sem trecho útil (só linhas em branco) não tem o que ler: conta como lido
+ CONT.arquivosDe(tid).forEach(function(a){if(!a.sem_texto&&a.total_trechos>0&&a.status!=='extraindo'&&!(a.id in por)&&ids.indexOf(a.id)<0)ids.push(a.id)});
+ return ids.reduce(function(p,id){return p.then(function(){return CONT.marcarLido(id)})},Promise.resolve());
+}
+function conferirLidos(){
+ return carregar().then(function(){
+  return X.topicosComTexto().filter(function(o){return o.tid!==CONT.SEM_TOPICO}).reduce(function(p,o){
+   return p.then(function(){return X.janelasDe(o.tid).then(function(J){if(J.js.length&&J.js.every(function(_,k){return completa(o.tid,J,k)}))return marcarLidos(o.tid,J)})});
+  },Promise.resolve());
+ });
+}
+
+/* ---------- Progresso ---------- */
+function atualizar(){
+ if(!X)return Promise.resolve(R);
+ return carregar().then(function(){
+  var r=vazio();r.ativo=ativo();
+  var tops=X.topicosComTexto().filter(function(o){return o.tid!==CONT.SEM_TOPICO});
+  return tops.reduce(function(p,o){
+   return p.then(function(){return X.janelasDe(o.tid).then(function(J){
+    r.total+=J.js.length;
+    for(var k=0;k<J.js.length;k++){if(completa(o.tid,J,k))r.feitas++}
+   })});
+  },Promise.resolve()).then(function(){
+   CONT.todosArquivos().forEach(function(a){
+    if(a.status==='extraindo')return;
+    if(a.sem_texto||!a.total_trechos){r.semTexto++;return}
+    if(a.topico_id===CONT.SEM_TOPICO)r.arqSemTopico++;
+    else if(a.lido)r.arqLidos++;
+    else r.arqAguard++;
+   });
+   r.cartoes=SRS.todos().length;r.pronto=true;
+   R=r;ultimaAt=Date.now();
+   mostrar();return r;
+  });
+ }).catch(function(){return R});
+}
+function fase(r){
+ if(!r.pronto)return 'x';
+ if(r.arqAguard+r.arqSemTopico>0)return r.ativo?'lendo':'aguarda';
+ if(r.ativo&&r.total>0)return r.feitas<r.total?'lendo':'pronto';
+ return r.arqLidos?'lido':'vazio';
+}
+function textoProg(r){
+ r=r||R;
+ var s='Lendo: '+r.feitas+' de '+r.total+(r.total===1?' parte':' partes')+' · '+r.cartoes+(r.cartoes===1?' cartão':' cartões');
+ if(r.arqSemTopico)s+=' · '+r.arqSemTopico+(r.arqSemTopico===1?' arquivo para organizar':' arquivos para organizar');
+ return s;
+}
+function mostrar(){
+ var e=document.getElementById('leit-prog');
+ if(e)e.textContent=textoProg(R);
+ var b=document.getElementById('leit-bar');
+ if(b)b.style.width=(R.total?Math.round(R.feitas/R.total*100):0)+'%';
+ var s=fase(R)+'|'+R.arqAguard+'|'+R.arqSemTopico+'|'+R.ativo+'|'+R.total;
+ if(s!==sigCard){var antes=sigCard;sigCard=s;if(antes&&X&&X.rerender)X.rerender()}
+}
+// Chamado ao desenhar Início e Edital: recalcula se o resumo está velho.
+function tocar(){if(X&&Date.now()-ultimaAt>1500)atualizar()}
+
+/* ---------- Estado e botão ---------- */
+function ligar(){
+ if(!X)return;
+ var S=X.S;S.ler={ativo:true,desde:(S.ler&&S.ler.desde)||new Date().toISOString()};
+ pulos={};
+ X.save();atualizar();if(window.AUTO)AUTO.tick(300);
+ if(X.rerender)X.rerender();
+}
+function pausar(){
+ if(!X||!X.S.ler)return;
+ X.S.ler.ativo=false;X.save();wake(false);atualizar();
+ if(X.rerender)X.rerender();
+}
+function motivoEspera(){
+ if(!X||!ativo())return '';
+ if(!navigator.onLine)return 'Sem rede. A leitura continua sozinha quando a conexão voltar.';
+ if(X.IA.est&&!X.iaPronta())return X.IA.est.configurado?'Para ler com a IA, escolha os dois modelos em Ajustes.':'Para ler com a IA, cadastre o token e os modelos em Ajustes.';
+ return '';
+}
+function cardHtml(ic){
+ if(!X)return '';
+ var r=R,f=fase(r);
+ if(f==='x'||f==='vazio'||f==='lido')return '';
+ var partes=Math.max(0,r.total-r.feitas),arq=r.arqAguard+r.arqSemTopico;
+ var resumoArq=arq+(arq===1?' arquivo aguardando':' arquivos aguardando')+' leitura'+(partes?', cerca de '+partes+(partes===1?' parte':' partes'):'');
+ if(f==='aguarda'){
+  var desde=X.S.ler&&X.S.ler.desde;
+  return '<section class="card leit" id="leit"><div class="card-h"><div><p class="eyebrow">Material importado</p><h2 class="h2">Ler com a IA</h2></div><span class="chip warn">Aguardando leitura</span></div>'+
+   '<p>'+esc(resumoArq)+'. Com um toque, a IA lê pouco a pouco, em segundo plano, e gera os mapas, os cartões e as questões de cada parte.</p>'+
+   '<div class="reg-a" style="margin-top:12px"><button class="btn primary big" type="button" id="leit-ligar">'+(ic?ic('play'):'')+(desde?'Continuar a leitura':'Ler com a IA')+'</button></div>'+
+   '<p class="src">A leitura só avança com o app aberto e com rede. Ao fechar, ela retoma sozinha na próxima abertura. Deixe a tela ligada enquanto lê: o app pede ao aparelho para não dormir.</p></section>';
+ }
+ var motivo=motivoEspera(),pronto=f==='pronto';
+ return '<section class="card leit" id="leit"><div class="card-h"><div><p class="eyebrow">Leitura pela IA</p><h2 class="h2">'+(pronto?'Leitura concluída':'Lendo seu material')+'</h2></div><span class="chip '+(pronto?'ok':(motivo?'warn':'blue'))+'">'+(pronto?'Pronto':(motivo?'Em espera':'Em andamento'))+'</span></div>'+
+  '<p id="leit-prog" role="status" aria-live="polite">'+esc(pronto?'Lidas: '+r.feitas+' de '+r.total+(r.total===1?' parte':' partes')+' · '+r.cartoes+(r.cartoes===1?' cartão':' cartões'):textoProg(r))+'</p>'+
+  '<div class="bar" style="margin-top:8px"><i id="leit-bar" style="width:'+(r.total?Math.round(r.feitas/r.total*100):0)+'%"></i></div>'+
+  (motivo?'<p class="src" id="leit-motivo">'+esc(motivo)+'</p>':'')+
+  (pronto?'':'<div class="reg-a" style="margin-top:12px"><button class="btn ghost" type="button" id="leit-pausar">Pausar a leitura</button></div><p class="src">A leitura só avança com o app aberto e com rede. Ao fechar, ela retoma sozinha na próxima abertura.</p>')+'</section>';
+}
+
+/* ---------- Tela ligada enquanto lê ---------- */
+function wake(on){
+ querWake=!!on;
+ try{
+  if(!('wakeLock' in navigator))return;
+  if(on&&!wl&&document.visibilityState==='visible'){
+   navigator.wakeLock.request('screen').then(function(l){wl=l;window.__wakeLock=l;l.addEventListener('release',function(){if(wl===l)wl=null})}).catch(function(){});
+  }else if(!on&&wl){try{wl.release()}catch(e){}wl=null}
+ }catch(e){}
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&querWake)wake(true)});
+
+function iniciar(ponte,h,cfg){X=ponte;hooks=h;CFG=cfg||{};carregar().then(function(){return atualizar()}).then(function(){return conferirLidos()})}
+
+window.LEIT={iniciar:iniciar,ligar:ligar,pausar:pausar,ativo:ativo,proximo:proximo,haTrabalho:haTrabalho,processar:processar,atualizar:atualizar,tocar:tocar,estado:function(){return R},fase:function(){return fase(R)},
+ cardHtml:cardHtml,textoProg:textoProg,motivoEspera:motivoEspera,wake:wake,carregar:carregar,material:material,mapaDe:mapaDe,guardarMapaMissao:guardarMapaMissao,chaveJanela:chaveJanela,adicionarCartoes:adicionarCartoes,conferirLidos:conferirLidos,completa:completa,
+ materiais:function(){return Object.keys(M).map(function(k){return M[k]})}};
+})();

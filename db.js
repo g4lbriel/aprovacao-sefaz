@@ -20,7 +20,7 @@ function abrir(){
    if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');
    if(!d.objectStoreNames.contains('fila')){var f=d.createObjectStore('fila',{keyPath:'id'});f.createIndex('ts','ts')}
    if(!d.objectStoreNames.contains('cards')){var c=d.createObjectStore('cards',{keyPath:'id'});c.createIndex('due','due')}
-   ['disciplinas','topicos','arquivos','blobs','historico','audios'].forEach(function(n){if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});
+   ['disciplinas','topicos','arquivos','blobs','historico','audios','materiais'].forEach(function(n){if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});
    if(!d.objectStoreNames.contains('trechos')){var t=d.createObjectStore('trechos',{keyPath:'id'});t.createIndex('arquivo_id','arquivo_id')}
    if(!d.objectStoreNames.contains('questoes')){var q=d.createObjectStore('questoes',{keyPath:'id'});q.createIndex('topico_id','topico_id');q.createIndex('due','due')}
   };
@@ -140,6 +140,26 @@ var cards={
  }
 };
 
+/* ---- Limpeza total do aparelho ----
+   Apaga todos os stores (menos kv) e as chaves de kv que não estão em `manter` (id do aparelho, cache da prioridade etc.). */
+function limparTudo(manter){
+ manter=manter||[];
+ var guarda={};manter.forEach(function(k){if(mem[k]!==undefined)guarda[k]=mem[k]});
+ mem=guarda;memCards={};memCol={};filaMem=[];
+ if(!db)return Promise.resolve();
+ return new Promise(function(ok,err){
+  var nomes=Array.prototype.slice.call(db.objectStoreNames);
+  var t=db.transaction(nomes,'readwrite');
+  nomes.forEach(function(n){
+   var s=t.objectStore(n);
+   if(n!=='kv'){s.clear();return}
+   var c=s.openKeyCursor();
+   c.onsuccess=function(){var x=c.result;if(x){if(manter.indexOf(x.key)<0)s.delete(x.key);x.continue()}};
+  });
+  t.oncomplete=function(){ok()};t.onerror=t.onabort=function(){err(t.error)};
+ }).then(avisar);
+}
+
 /* ---- Armazenamento persistente ---- */
 function persistencia(){
  if(!(navigator.storage&&navigator.storage.persist))return Promise.resolve(null);
@@ -158,7 +178,7 @@ function dispositivo(){
 window.DB={
  pronto:null,estado:ST,uuid:uuid,get:get,set:set,del:del,
  enfileirar:enfileirar,onEvento:onEvento,lote:lote,remover:remover,contar:contar,onFila:onFila,
- cards:cards,col:col,enfileirarLote:enfileirarLote,persistencia:persistencia,uso:uso,dispositivo:dispositivo
+ cards:cards,col:col,limparTudo:limparTudo,enfileirarLote:enfileirarLote,persistencia:persistencia,uso:uso,dispositivo:dispositivo
 };
 window.DB.pronto=abrir().then(function(){return persistencia()}).then(function(){return contar()});
 })();

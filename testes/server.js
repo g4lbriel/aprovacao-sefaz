@@ -1,7 +1,7 @@
 // Servidor de teste local: estáticos + funções /api (como no Vercel) + Supabase falso.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const ROOT=process.env.REPO||require('path').resolve(__dirname,'..');const P=+(process.env.PORT||4100);
-const fake={cfg:null,eventos:new Map(),estado:{},cards:{},disc:{},top:{},arq:{},tre:{},storage:{},chamadas:0,falhar:false,atraso:0,t:{},cardsX:{},calcOn:false};
+const fake={cfg:null,eventos:new Map(),estado:{},cards:{},disc:{},top:{},arq:{},tre:{},storage:{},chamadas:0,falhar:false,atraso:0,t:{},cardsX:{},calcOn:false,ep:{},cfgDel:false,dels:[],limpezaOn:false,limpezaAtraso:0};
 http.createServer((req,res)=>{
  const chunks=[];req.on('data',d=>chunks.push(d));req.on('end',()=>{
   fake.chamadas++;
@@ -27,7 +27,31 @@ http.createServer((req,res)=>{
    fake.consultas=(fake.consultas||0)+1;
    res.setHeader('content-type','application/json');return res.end(JSON.stringify(l.slice(0,lim).map(e=>({id:e.id,tipo:e.tipo,ocorrido_em:e.ocorrido_em,payload:e.payload}))));
   }
-  const tm=so.match(/^\/rest\/v1\/(missoes|respostas|erros|redacoes|redacao_versoes|cartoes_sugeridos|dias|respostas_faladas|duvidas|questoes)$/);
+  // Limpeza total (api/limpar.js): DELETE por tabela, épocas e Storage.
+  if(req.method==='DELETE'&&so.startsWith('/rest/v1/')){
+   const tab=so.split('/rest/v1/')[1];fake.dels.push(tab);
+   if(tab==='config_ia'){fake.cfgDel=true;fake.cfg=null;res.statusCode=204;return res.end()}
+   const mp={eventos:()=>fake.eventos.clear(),estado:()=>{fake.estado={}},cards:()=>{fake.cards={};fake.cardsX={}},disciplinas:()=>{fake.disc={}},topicos:()=>{fake.top={}},arquivos:()=>{fake.arq={}},trechos:()=>{fake.tre={}}};
+   if(mp[tab]){mp[tab]();res.statusCode=204;return res.end()}
+   if(fake.t[tab]||/^(missoes|respostas|erros|redacoes|redacao_versoes|cartoes_sugeridos|dias|materiais|respostas_faladas|duvidas|questoes)$/.test(tab)){fake.t[tab]={};res.statusCode=204;return res.end()}
+   res.statusCode=404;res.setHeader('content-type','application/json');return res.end(JSON.stringify({code:'PGRST205',message:'tabela inexistente no teste'}));
+  }
+  if(so==='/rest/v1/epocas'){
+   if(req.method==='GET'){const id=(new URL(req.url,'http://x').searchParams.get('id')||'').replace(/^eq\./,'');res.setHeader('content-type','application/json');return res.end(JSON.stringify(fake.ep[id]?[fake.ep[id]]:[]))}
+   if(req.method==='POST'){const l=Array.isArray(j)?j:[j];for(const r of l){if(fake.ep[r.id]){res.statusCode=409;res.setHeader('content-type','application/json');return res.end(JSON.stringify({code:'23505',message:'duplicate key'}))}fake.ep[r.id]={id:r.id,dispositivo:r.dispositivo||null,iniciada_em:new Date().toISOString(),concluida_em:null}}res.statusCode=201;return res.end()}
+   if(req.method==='PATCH'){const id=(new URL(req.url,'http://x').searchParams.get('id')||'').replace(/^eq\./,'');if(fake.ep[id])Object.assign(fake.ep[id],j);res.statusCode=204;return res.end()}
+  }
+  if(so==='/storage/v1/object/list/arquivos'&&req.method==='POST'){
+   const pre=(j&&j.prefix)||'',nomes=Object.keys(fake.storage);let out=[];
+   if(!pre){const ids=[...new Set(nomes.map(n=>n.split('/')[0]))];out=ids.map(n=>({name:n,id:null}))}
+   else out=nomes.filter(n=>n.startsWith(pre+'/')).map(n=>({name:n.slice(pre.length+1),id:'obj-'+n}));
+   res.setHeader('content-type','application/json');return res.end(JSON.stringify(out));
+  }
+  if(so==='/storage/v1/object/arquivos'&&req.method==='DELETE'){
+   for(const x of ((j&&j.prefixes)||[]))delete fake.storage[x];
+   res.setHeader('content-type','application/json');return res.end('[]');
+  }
+  const tm=so.match(/^\/rest\/v1\/(missoes|respostas|erros|redacoes|redacao_versoes|cartoes_sugeridos|dias|materiais|respostas_faladas|duvidas|questoes)$/);
   if(tm){
    const tab=fake.t[tm[1]]||(fake.t[tm[1]]={}),pk=tm[1]==='dias'?'dia':'id';
    if(req.method==='POST'){const ign=/ignore-duplicates/.test(req.headers.prefer||'');for(const r of j){const k=r[pk];if(ign&&tab[k])continue;tab[k]=Object.assign(tab[k]||{},r)}res.statusCode=201;return res.end()}
@@ -173,8 +197,11 @@ process.env.ACCESS_CODE_HASH=crypto.createHash('sha256').update('1234').digest('
 const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.mjs':'text/javascript','.webmanifest':'application/manifest+json'};
 http.createServer((req,res)=>{
  const u=new URL(req.url,'http://x');
- if(u.pathname==='/__fake'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({eventos:[...fake.eventos.values()],estado:fake.estado,cfg:fake.cfg,cards:fake.cards,disc:fake.disc,top:fake.top,arq:fake.arq,tre:fake.tre,storage:fake.storage,chamadas:fake.chamadas,t:fake.t,cardsX:fake.cardsX,consultas:fake.consultas||0}))}
- if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};fake.t={};fake.cardsX={};fake.consultas=0;fake.calcOn=false;return res.end('ok')}
+ if(u.pathname==='/__fake'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({eventos:[...fake.eventos.values()],estado:fake.estado,cfg:fake.cfg,cards:fake.cards,disc:fake.disc,top:fake.top,arq:fake.arq,tre:fake.tre,storage:fake.storage,chamadas:fake.chamadas,t:fake.t,ep:fake.ep,cfgDel:fake.cfgDel,dels:fake.dels,cardsX:fake.cardsX,consultas:fake.consultas||0}))}
+ if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};fake.t={};fake.cardsX={};fake.consultas=0;fake.calcOn=false;fake.ep={};fake.cfgDel=false;fake.dels=[];fake.limpezaOn=false;fake.falhar=false;return res.end('ok')}
+ if(u.pathname==='/__limpeza'){fake.limpezaOn=u.searchParams.get('on')==='1';return res.end('ok')}
+ if(u.pathname==='/__epoca'){const id=u.searchParams.get('id')||'zero_1';fake.ep[id]={id,dispositivo:u.searchParams.get('disp')||'outro',iniciada_em:new Date(Date.now()-(+u.searchParams.get('idade')||0)*1000).toISOString(),concluida_em:u.searchParams.get('concluida')==='1'?new Date().toISOString():null};return res.end('ok')}
+ if(u.pathname==='/__cfg'){fake.cfg=Object.assign(fake.cfg||{},{id:'principal'});return res.end('ok')}
  if(u.pathname==='/__calc'){fake.calcOn=u.searchParams.get('on')==='1';return res.end('ok')}
  if(u.pathname==='/__ia'){return fetch('http://127.0.0.1:'+(P+2)+'/__ia',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(r=>r.text()).then(t=>{res.setHeader('content-type','application/json');res.end(t)})}
  if(u.pathname==='/__iafalhar'){return fetch('http://127.0.0.1:'+(P+2)+'/__iafalhar?v='+u.searchParams.get('v'),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
@@ -189,7 +216,14 @@ http.createServer((req,res)=>{
    req.body=b?(()=>{try{return JSON.parse(b)}catch(e){return b}})():undefined;
    require(m)(req,res);
   });return}
- let f=path.join(ROOT,u.pathname==='/'?'index.html':u.pathname);
+ if(u.pathname==='/'||u.pathname==='/index.html'){
+  res.setHeader('content-type','text/html');
+  let h=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+  // Os testes antigos não passam pela tela "Começar do zero": a página já nasce com a época marcada como feita (sem apagar nada), a menos que /__limpeza?on=1.
+  if(!fake.limpezaOn)h=h.replace('</head>','<script>try{if(!localStorage.getItem("aprovacao-sefaz-limpeza-feita"))localStorage.setItem("aprovacao-sefaz-limpeza-feita","1")}catch(e){}</script></head>');
+  return res.end(h);
+ }
+ let f=path.join(ROOT,u.pathname.startsWith('/conteudo/')?'docs/conteudo-ia-arquivado/'+u.pathname.slice(10):u.pathname);
  if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.statusCode=404;return res.end()}
  res.setHeader('content-type',MIME[path.extname(f)]||'application/octet-stream');
  // Os testes antigos dependem das respostas da IA falsa: sem /__calc?on=1, as questões de cálculo ficam desligadas (só o t15 liga).

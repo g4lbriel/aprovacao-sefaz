@@ -61,6 +61,7 @@ const calcDe=l=>(l||[]).filter(x=>x&&x.origem==='calculo');
  ok(fbIa.length>=3&&fbIa.every(x=>!/Conferido por código/.test(x.t)&&/Fonte:/.test(x.t)),'questão da IA: continua com a fonte do arquivo e sem a marca de cálculo');
  ok(J.fb.every(x=>!PROIB.test(x.t)),'nenhum travessão nas telas de resposta');
  ok(J.larg.every(Boolean),'celular: sem rolagem horizontal nas respostas');
+ await sleep(1500);   // o estado é gravado com atraso (debounce)
  const e1=await estado(pg);
  const rCalc=e1.resp.filter(x=>x.o==='calculo');
  ok(rCalc.length===3&&rCalc.every(x=>x.f&&typeof x.ok==='boolean'),'as 3 respostas de cálculo ficam em S.resp com a família');

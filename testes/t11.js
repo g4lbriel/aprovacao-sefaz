@@ -1,7 +1,7 @@
 // Plano por prioridade (Pareto): lógica pura em Node + tela no navegador.
 const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path');
-const {B,sleep,preparar,iniciar}=require('./lib');
+const {B,sleep,preparar,iniciar,semear}=require('./lib');
 const RAIZ=process.env.REPO||path.resolve(__dirname,'..');
 const PRIO=require(path.join(RAIZ,'prioridade.js'));
 const J=JSON.parse(fs.readFileSync(path.join(RAIZ,'prioridade.json'),'utf8'));
@@ -21,7 +21,7 @@ const SEM_PESO='00000000-0000-4000-8000-000000000001';
  const cReal=PRIO.classificar(pesosDe(J),J.parametros);
  ok(J.provisorio===true&&ids.length===NTOP&&J.total_pontos===175,'arquivo provisório, '+NTOP+' tópicos do catálogo, 175 pontos');
  ok(J.disciplinas.reduce((a,d)=>a+d.pontos,0)===175&&J.disciplinas.find(d=>d.id==='informatica').pontos===60,'pontos por disciplina somam 175 (Informática 60)');
- const cat=JSON.parse(fs.readFileSync(path.join(RAIZ,'conteudo/manifest.json'),'utf8')).arquivos.map(a=>a.topico_id);
+ const cat=JSON.parse(fs.readFileSync(path.join(RAIZ,'docs/conteudo-ia-arquivado/manifest.json'),'utf8')).arquivos.map(a=>a.topico_id);
  ok([...new Set(cat)].every(t=>J.topicos[t]),'todo tópico do conteúdo preparado tem peso');
  const c=PRIO.classificar(pesos,J.parametros);
  const tot=ids.reduce((a,i)=>a+pesos[i].peso,0),nuc=ids.filter(i=>c.mapa[i].classe==='nucleo');
@@ -95,7 +95,7 @@ const SEM_PESO='00000000-0000-4000-8000-000000000001';
   await servir(pg);
   await pg.clock.install({time:new Date('2026-12-03T10:00:00')});
   const txt=(s)=>pg.evaluate(x=>document.querySelector(x||'#app').innerText,s);
-  await pg.goto(B);await pg.fill('#gc','1234');await pg.click('#gf button');await pg.waitForSelector('.brief');
+  await pg.goto(B);await pg.fill('#gc','1234');await pg.click('#gf button');await pg.waitForSelector('.brief');await semear(pg);
   ok(await pg.evaluate(()=>!!window.PRIO&&PRIO.pronto()),'prioridade.json carregado no navegador');
   // Edital: resumo e selos
   await pg.goto(B+'/#disciplinas');await pg.waitForSelector('.node');
@@ -139,7 +139,7 @@ const SEM_PESO='00000000-0000-4000-8000-000000000001';
   const ctx=await br.newContext({viewport:{width:1024,height:768},serviceWorkers:'block'});const pg=await ctx.newPage();
   await pg.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.abort());
   await servir(pg);
-  await pg.goto(B);await pg.fill('#gc','1234');await pg.click('#gf button');await pg.waitForSelector('.brief');
+  await pg.goto(B);await pg.fill('#gc','1234');await pg.click('#gf button');await pg.waitForSelector('.brief');await semear(pg);
   await preparar(pg,{topico:CONTAGEM});
   ok(!(await pg.$('#start')),'só com tópico fora do foco carregado, a missão não escolhe esse tópico sozinha');
   await preparar(pg,{topico:REDES,semToken:true});

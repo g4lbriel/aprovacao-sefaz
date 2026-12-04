@@ -7,6 +7,7 @@
     "api/historico.js": { "maxDuration": 30 },
     "api/classificar.js": { "maxDuration": 60 },
     "api/transcrever.js": { "maxDuration": 60 },
-    "api/duvida.js": { "maxDuration": 60 }
+    "api/duvida.js": { "maxDuration": 60 },
+    "api/limpar.js": { "maxDuration": 60 }
   }
 }

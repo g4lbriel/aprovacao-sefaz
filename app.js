@@ -24,10 +24,6 @@ var IC={
 };
 function ic(n){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[n]+'</svg>'}
 
-/* Só restam os identificadores do conteúdo de exemplo antigo, para limpar o que ele deixou neste aparelho. */
-var DEMO_TOP='a6e6b33f-9439-4b5f-b49b-4635b2190919';
-var DEMO_CARDS=['7302c460-689e-45c9-8e8b-de4713c9c76f','f61dafed-a1aa-4781-9424-2ba714a9597e','c98530ec-69e3-4c60-9d6a-01a6249c68d5','0e476da3-d0a0-4ef4-8703-65ebdb7506d1','5f008f75-dfb9-4233-bd8a-253721b4ed3b'];
-
 var STEPS_ALL={mapa:{k:'mapa',t:'Mapa do assunto',m:6},q:{k:'q',t:'Questões da parte',m:15},cards:{k:'cards',t:'Cartões',m:5},disc:{k:'disc',t:'Redação',m:60}};
 /* Sequência do dia. Não há escolha de modo nem de versão: quem decide o que entra é o plano. A redação só entra nos dias
    em que o sistema decide (REDPLANO.redacaoHoje, espaçada); a decisão é tomada uma vez por dia e guardada em S.redDia. */
@@ -51,7 +47,7 @@ function rotuloDe(l,k){for(var i=0;i<l.length;i++){if(l[i][0]===k)return l[i][1]
 
 /* ---------- Estado ---------- */
 var KEY='aprovacao-proto-'+(document.body.dataset.tema||'x');
-var S={limpo:1,miss:null,cob:{},mapas:{},vistos:{},step:0,q:{i:0,fila:null,pick:[],err:{},rev:{}},cd:{i:0,flip:false,rated:0,fila:null},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],cartRem:[],prox:null,gen:{},ger:{},red:null,redacoes:[],gerD:{},redDia:null};
+var S={limpo:1,ler:null,miss:null,cob:{},mapas:{},vistos:{},step:0,q:{i:0,fila:null,pick:[],err:{},rev:{}},cd:{i:0,flip:false,rated:0,fila:null},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],cartRem:[],prox:null,gen:{},ger:{},red:null,redacoes:[],gerD:{},redDia:null};
 var lastSaved='',saveT=null;
 function snapshot(){return JSON.parse(JSON.stringify(S))}
 function flushSave(){
@@ -368,8 +364,10 @@ function preencherMissao(m,mostrar){
   var kj=Math.min(m.j,J.js.length-1),jn=J.js[kj],lista=J.tudo.slice(jn[0],jn[1]);
   var base={disciplina:m.dn,topico:m.tn,trechos:lista,parte:{n:m.j+1,total:m.n}},tarefas=[],st=mostrar?(UI.mst||(UI.mst={})):{};
   if(mostrar)UI.mmsg='Preparando o mapa e as questões. Pode levar até um minuto.';
+  var kj=Math.min(m.j,J.js.length-1),pre=!m.mapa&&window.LEIT?LEIT.mapaDe(m.tid,J,kj):null;
+  if(pre){m.mapa=pre.mapa;m.modelo_mapa=pre.modelo||null}   // mapa já gerado pela leitura gradual
   if(!m.mapa){st.mapa='Preparando';tarefas.push(iaChamar(Object.assign({acao:'mapa'},base),'/api/missao').then(function(j){
-   if(j.ok&&j.mapa){m.mapa=j.mapa;m.modelo_mapa=j.modelo;st.mapa='Pronto'}else{st.mapa='Falhou: '+(j.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.mapa='Pronto'}
+   if(j.ok&&j.mapa){m.mapa=j.mapa;m.modelo_mapa=j.modelo;st.mapa='Pronto';if(window.LEIT)LEIT.guardarMapaMissao(m.tid,J,kj,j.mapa,j.modelo)}else{st.mapa='Falhou: '+(j.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.mapa='Pronto'}
   if(!questoesOk(m)){st.q='Preparando';tarefas.push(questoesDaParte(m,J,kj,lista,false).then(function(r){
    if(r.ok){st.q='Pronto'}else{st.q='Falhou: '+(r.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.q='Pronto'}
   if(mostrar)render(true);
@@ -581,54 +579,17 @@ function briefing(){
  if(espera&&UI.mst&&!missPronta())prep+='<p class="src">A missão abre sozinha quando ficar pronta.</p><ul class="clean mst-l"><li>Mapa: '+esc(stt.mapa||'-')+'</li><li>Questões: '+esc(stt.q||'-')+'</li></ul>';
  prep+='<p class="src" id="auto-st" role="status">'+esc(AUTO.texto())+'</p>';
  var miolo='<div><ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button"'+(espera?' disabled':'')+'>'+ic(S.done?'check':'play')+(espera?'Preparando...':btn)+'</button>'+prep+'</div>';
- var cab=(!m&&!al)?'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Sem conteúdo</p><h2 class="brief-t">Nada para estudar ainda</h2><p class="brief-o">A missão do dia sai do texto dos seus arquivos. Envie um PDF, TXT ou MD no Edital: o sistema lê, escolhe o tópico e prepara tudo sozinho.</p><div class="reg-a" style="margin-top:14px"><a class="btn primary" href="#disciplinas">Abrir o Edital</a></div></div>':'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">'+esc(dn)+'</p><h2 class="brief-t">'+esc(tn)+'</h2><p class="brief-o"><b>Hoje:</b> parte '+(jn+1)+(nn?' de '+nn:'')+' deste tópico, lida direto dos seus arquivos. O mapa, as questões e os cartões saem desse trecho, e cada um traz a fonte. Basta tocar em Iniciar.</p>'+porqueHtml(m,al)+'<div class="brief-m"><span>'+ic('hour')+minutos()+' min</span><span>'+P.length+' fases</span></div></div>';
+ var cab=(!m&&!al)?'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Sem conteúdo</p><h2 class="brief-t">Nada para estudar ainda</h2><p class="brief-o">Importe seu zip no Edital. Uma pasta por disciplina, dentro dela uma pasta por tópico, com os arquivos dentro. Depois é só tocar em Ler com a IA: o sistema lê aos poucos e prepara a missão de cada dia sozinho.</p><div class="reg-a" style="margin-top:14px"><a class="btn primary" href="#disciplinas">Importar no Edital</a></div></div>':'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">'+esc(dn)+'</p><h2 class="brief-t">'+esc(tn)+'</h2><p class="brief-o"><b>Hoje:</b> parte '+(jn+1)+(nn?' de '+nn:'')+' deste tópico, lida direto dos seus arquivos. O mapa, as questões e os cartões saem desse trecho, e cada um traz a fonte. Basta tocar em Iniciar.</p>'+porqueHtml(m,al)+'<div class="brief-m"><span>'+ic('hour')+minutos()+' min</span><span>'+P.length+' fases</span></div></div>';
  if(!m&&!al)miolo='';
  return '<div class="page">'+
  '<header class="page-head"><div><p class="eyebrow">'+dt+' · '+faseRot(fase)+'</p><h1 class="h1">Missão de hoje</h1></div><span class="chip rank">'+pt.n+' · '+S.xp+' XP</span></header>'+
- '<section class="card brief">'+cab+miolo+'</section>'+
+ '<section class="card brief">'+cab+miolo+'</section>'+leituraCard()+
  '<section class="grid cols-2"><div class="card"><div class="card-h"><h2 class="h2">Patente</h2></div><p><b>'+pt.n+'</b>'+(pt.next?' · faltam <b class="num">'+pt.falta+' XP</b> para '+pt.next:'')+'</p><div class="bar" style="margin-top:10px"><i style="width:'+pt.pct+'%"></i></div><p class="src" style="margin-top:10px">XP vem das suas respostas. A patente nunca desce.</p></div>'+
  '<div class="card"><div class="card-h"><h2 class="h2">Edital dominado</h2></div><div style="display:flex;gap:18px;align-items:center">'+ring(conq,112,11,'Edital dominado')+'<p style="font-size:14px">'+(rt.visto?'<b>'+rt.dom+'</b> de '+rt.n+' tópicos dominados. Revisados: <b>'+rt.rev+'</b>. Só estudados: <b>'+rt.est+'</b>.':'Nenhum tópico com registro ainda. O painel mostra um traço até você concluir uma missão.')+'</p></div></div></section>'+
  '<section class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">'+(nd||'-')+'</span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">'+(ac===null?'-':ac+'%')+'</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">'+(rw.length?rw.length+(rw.length===1?' resposta':' respostas'):'sem respostas ainda')+'</span></div><div class="card kpi"><span class="kpi-n">'+rv.length+'</span><span class="kpi-l">Revisões vencidas</span><span class="kpi-d"'+(rv.length?' style="color:var(--warn)"':'')+'>'+(rv.length?'cerca de '+Math.max(1,Math.round(rv.length*0.6))+' min':'nenhuma para hoje')+'</span></div></section>'+
  '<section class="card red-entrada"><div class="card-h"><div><p class="eyebrow">Prática</p><h2 class="h2">Redação</h2></div>'+(S.red&&S.red.proposta?'<span class="chip warn">Rascunho em andamento</span>':(redHoje().sim&&!redFeitaHoje()?'<span class="chip ok">Hoje</span>':''))+'</div><p>'+esc(redPlanoTxt())+'</p><p class="muted" style="margin-top:6px">Texto dissertativo sobre a área de TI, com textos de apoio e correção de 0 a 10 em 5 critérios. Sem microfone. Modelo provisório até chegarem os gabaritos.</p><div class="reg-a" style="margin-top:12px"><a class="btn primary" href="#redacao">'+(S.red&&S.red.proposta?'Continuar o rascunho':(redHoje().sim&&!redFeitaHoje()?'Abrir a redação':'Ver redações e histórico'))+'</a></div></section>'+
  '<section class="card"><div class="card-h"><h2 class="h2">Por disciplina</h2><span class="chip">Anel: tópicos dominados</span></div><div class="rings">'+rings+'</div></section></div>'}
 
-/* Conteúdo de estudo preparado (pasta conteudo/ do site): carrega os arquivos direto nos tópicos, sem baixar e enviar um a um. */
-var PREP=null;
-function prepCarregar(){
- if(PREP!==null||!navigator.onLine)return;
- PREP=[];
- fetch('/conteudo/manifest.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('sem manifesto');return r.json()}).then(function(j){PREP=Array.isArray(j.arquivos)?j.arquivos:[];if(route()==='disciplinas')render(true)}).catch(function(){PREP=null});
-}
-function pendentesPrep(tid){var fs=CONT.arquivosDe(tid);return (PREP||[]).filter(function(x){return x.topico_id===tid&&!fs.some(function(a){return a.nome===x.arquivo})})}
-function todosPendentesPrep(){var l=[];CONT.discs().forEach(function(d){d.t.forEach(function(t){pendentesPrep(t[3]).forEach(function(x){l.push(x)})})});return l}
-function prepMsgAtual(){var e=$('#prep-msg');if(e)e.textContent=UI.prepMsg||''}
-function cargaPreparada(lista){
- if(UI.prepBusy||!lista.length)return;
- if(!navigator.onLine){UI.prepMsg='Sem rede. Carregar o conteúdo preparado precisa de internet.';render(true);return}
- UI.prepBusy=true;UI.prepMsg='Baixando e lendo o conteúdo...';render(true);
- var feitos=0,falhas=[];
- function um(i){
-  if(i>=lista.length)return;
-  var x=lista[i];UI.prepMsg='Arquivo '+(i+1)+' de '+lista.length+': '+x.arquivo;prepMsgAtual();
-  return fetch('/conteudo/'+encodeURIComponent(x.arquivo)).then(function(r){if(!r.ok)throw new Error('arquivo não encontrado');return r.text()})
-   .then(function(txt){return CONT.importar(new File([txt],x.arquivo,{type:'text/markdown'}),x.topico_id,function(){})})
-   .then(function(){feitos++},function(e){falhas.push(x.arquivo+': '+(e&&e.message||'falhou'))})
-   .then(function(){return um(i+1)});
- }
- Promise.resolve(um(0)).then(function(){UI.prepBusy=false;AUTO.tick(800);UI.prepMsg=feitos+(feitos===1?' arquivo carregado':' arquivos carregados')+(falhas.length?'. Falhas: '+falhas.join('; '):'.');render(true)});
-}
-function prepGlobal(){
- var l=todosPendentesPrep();
- if(!l.length&&!UI.prepMsg)return '';
- var car=l.reduce(function(a,x){return a+(x.caracteres||0)},0);
- return '<section class="card" id="prep"><div class="card-h"><div><p class="eyebrow">Opcional</p><h2 class="h2">Textos de estudo prontos</h2></div>'+(l.length?'<button class="btn ghost" type="button" id="prep-todos"'+(UI.prepBusy?' disabled':'')+'>'+(UI.prepBusy?'Carregando...':'Carregar tudo ('+l.length+')')+'</button>':'<span class="chip ok">Tudo carregado</span>')+'</div>'+
-  (l.length?'<p>Há <b>'+l.length+'</b> arquivos prontos, de cerca de '+Math.round(car/1000)+' mil caracteres, cobrindo os tópicos do edital provisório. Cada tópico recebe os seus.</p>':'')+
-  '<p class="src" id="prep-msg" role="status">'+esc(UI.prepMsg||'')+'</p><p class="src">Texto de estudo elaborado para preparação, a conferir com a bibliografia. Não é o edital, e trechos marcados com [conferir na fonte] precisam de verificação antes de virar gabarito.</p></section>';
-}
-function prepCard(t){
- var l=pendentesPrep(t.id);if(!l.length)return '';
- return '<section class="card" id="prep-top"><div class="card-h"><div><p class="eyebrow">Conteúdo preparado</p><h2 class="h2">'+l.length+(l.length===1?' arquivo pronto':' arquivos prontos')+' para este tópico</h2></div><button class="btn ghost" type="button" id="prep-topico" data-topico="'+t.id+'"'+(UI.prepBusy?' disabled':'')+'>'+(UI.prepBusy?'Carregando...':'Carregar')+'</button></div><p class="src">'+l.map(function(x){return esc(x.arquivo)}).join(', ')+'</p></section>';
-}
 function normT(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function iaPronta(){return !!(IA.est&&IA.est.configurado&&IA.est.modelo_principal&&IA.est.modelo_fallback)}
 // Janela de texto para a IA: uns 10 mil caracteres por vez, continuando de onde a última geração parou.
@@ -919,20 +880,36 @@ function raioX(){
 
 function edital(){
  var regs=CONT.discs().map(function(x,ri){
-  var rs=CONT.resumoDisc(x.id),nc=SRS.todos().filter(function(c){return c.disciplina===x.n}).length;
-  var nodes=x.t.map(function(t){var ds_=domTop(t[3]),st=['off','est','rev','on'][ds_],nf=CONT.arquivosDe(t[3]).length,sel=S.topSel===t[3];
-   return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+rotuloTop(t[3],ds_)+(nf?' · '+nf+(nf===1?' arquivo':' arquivos'):'')+'</span>'+seloPrio(t[3])+'</div></button>'}).join('');
-  return '<section class="card region d'+(ri%6)+'"><div class="reg-h">'+ring(pctDisc(x),68,7,x.n)+'<div class="grow"><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+x.q+' na prova · '+x.t.length+(x.t.length===1?' tópico':' tópicos')+'</span></div></div><div class="nodes">'+nodes+(x.t.length?'':'<p class="muted" style="grid-column:1/-1">Nenhum tópico ainda.</p>')+'</div><div class="reg-a"><button class="btn" type="button" data-novo-top="'+x.id+'">'+ic('plus')+'Novo tópico</button><button class="btn ghost" type="button" data-rem-disc="'+x.id+'">Remover disciplina</button></div><p class="src">Conteúdo enviado: '+rs.arquivos+(rs.arquivos===1?' arquivo':' arquivos')+', '+rs.trechos+(rs.trechos===1?' trecho de texto':' trechos de texto')+', '+nc+(nc===1?' cartão':' cartões')+'. Nenhuma pergunta se repete entre questões e cartões.</p></section>'}).join('');
- return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende pelo que você registra. Azul: estudado, com todas as partes do tópico lidas nas missões. Violeta: revisado, com um cartão lembrado depois de aprendido. Verde: dominado, com questão acertada depois de revisar. Apagado: sem registro. Para enviar material, use Enviar arquivos: o sistema escolhe o tópico. Toque em um tópico só para ver o que há nele.</p>'+
- envioGlobal()+prioResumo()+(regs||'<section class="card"><p class="muted">Nenhuma disciplina cadastrada. Toque em Nova disciplina.</p></section>')+painelTopico()+mapaCard()+prepGlobal()+'</div>'}
+  var rs=CONT.resumoDisc(x.id),nc=SRS.todos().filter(function(c){return c.disciplina===x.n}).length,ag=0;
+  x.t.forEach(function(t){CONT.arquivosDe(t[3]).forEach(function(a){if(!a.lido&&!a.sem_texto&&a.status!=='extraindo')ag++})});
+  var nodes=x.t.map(function(t){var ds_=domTop(t[3]),st=['off','est','rev','on'][ds_],fl=CONT.arquivosDe(t[3]),nf=fl.length,na=fl.filter(function(a){return !a.lido&&!a.sem_texto&&a.status!=='extraindo'}).length,nl=fl.filter(function(a){return a.lido}).length,sel=S.topSel===t[3];
+   return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+rotuloTop(t[3],ds_)+(nf?' · '+nf+(nf===1?' arquivo':' arquivos')+(na?', '+na+' aguardando leitura':(nl?', lido':'')):'')+'</span>'+seloPrio(t[3])+'</div></button>'}).join('');
+  return '<section class="card region d'+(ri%6)+'"><div class="reg-h">'+ring(pctDisc(x),68,7,x.n)+'<div class="grow"><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+(x.q>0?x.q+' na prova · ':'')+x.t.length+(x.t.length===1?' tópico':' tópicos')+(ag?' · '+ag+(ag===1?' arquivo aguardando leitura':' arquivos aguardando leitura'):'')+'</span></div></div><div class="nodes">'+nodes+(x.t.length?'':'<p class="muted" style="grid-column:1/-1">Nenhum tópico ainda.</p>')+'</div><div class="reg-a"><button class="btn" type="button" data-novo-top="'+x.id+'">'+ic('plus')+'Novo tópico</button><button class="btn ghost" type="button" data-ren-disc="'+x.id+'">Renomear</button><button class="btn ghost" type="button" data-rem-disc="'+x.id+'">Remover disciplina</button></div><p class="src">Conteúdo enviado: '+rs.arquivos+(rs.arquivos===1?' arquivo':' arquivos')+', '+rs.trechos+(rs.trechos===1?' trecho de texto':' trechos de texto')+', '+nc+(nc===1?' cartão':' cartões')+'. Nenhuma pergunta aparece em dois modos.</p></section>'}).join('');
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende pelo que você registra. Azul: estudado, com todas as partes do tópico lidas nas missões. Violeta: revisado, com um cartão lembrado depois de aprendido. Verde: dominado, com questão acertada depois de revisar. Apagado: sem registro. Para trazer material, use Importar zip ou pasta: as pastas viram disciplinas e tópicos. Toque em um tópico para ver o que há nele.</p>'+
+ importCard()+leituraCard()+prioResumo()+(regs||'<section class="card"><p class="muted">Nenhuma disciplina ainda. Importe um zip ou uma pasta acima, ou toque em Nova disciplina.</p></section>')+painelTopico()+mapaCard()+'</div>'}
 
-var UI={mbusy:false,mprom:null,entrar:false,mmsg:'',mst:null,modal:null,erro:'',msg:{},msgG:'',envio:[],edCard:null,clfAberto:{},optAberto:{},prepMsg:'',prepBusy:false};
-function envioGlobal(){
- var ids=UI.envio||[],lista=ids.map(function(id){return CONT.arquivo(id)}).filter(Boolean).map(function(a){return '<div class="row arq"><div class="grow"><b>'+esc(a.nome)+'</b><div class="muted" style="font-size:13px">'+esc(AUTO.rotuloClassif(a))+'</div></div></div>'}).join('');
- return '<section class="card" id="envio"><div class="card-h"><div><p class="eyebrow">Material de estudo</p><h2 class="h2">Enviar arquivos</h2></div></div>'+
-  '<label class="drop" style="display:block;cursor:pointer">'+ic('upload')+'<p style="margin-top:6px"><b>PDF, TXT ou MD</b>, vários de uma vez</p><p style="font-size:13px">O sistema lê o texto, escolhe o tópico certo e prepara os cartões e a missão sozinho. Até 50 MB por arquivo.</p><input type="file" id="files-global" multiple accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" class="sr"></label>'+
-  '<p class="src" id="imp-msg-g" role="status" style="margin-top:8px">'+esc(UI.msgG||'')+'</p>'+(lista?'<div class="list" style="margin-top:8px">'+lista+'</div>':'')+
+var UI={importando:false,impRes:null,mbusy:false,mprom:null,entrar:false,mmsg:'',mst:null,modal:null,erro:'',msg:{},msgG:'',envio:[],edCard:null,clfAberto:{},optAberto:{}};
+function importCard(){
+ var oc=UI.importando,r=UI.impRes,det='';
+ if(r&&(r.ignorados.length||r.falhas.length)){
+  det='<details class="opc" style="margin-top:8px"><summary>Ver ignorados e falhas ('+(r.ignorados.length+r.falhas.length)+')</summary><ul class="clean" style="margin-top:6px">'+r.ignorados.map(function(x){return '<li>'+esc(x.caminho)+': '+esc(x.motivo)+'</li>'}).join('')+r.falhas.map(function(x){return '<li>'+esc(x.caminho)+': falhou, '+esc(x.motivo)+'</li>'}).join('')+'</ul></details>';
+ }
+ return '<section class="card" id="envio"><div class="card-h"><div><p class="eyebrow">Material de estudo</p><h2 class="h2">Importar zip ou pasta</h2></div></div>'+
+  '<p>Monte uma pasta por disciplina e, dentro dela, uma pasta por tópico, com os arquivos dentro. Compacte tudo em um zip e importe aqui. O sistema cria as disciplinas e os tópicos e extrai o texto neste aparelho. A IA só lê quando você tocar em Ler com a IA.</p>'+
+  '<label class="drop" data-imp-drop style="display:block;cursor:pointer;margin-top:10px">'+ic('upload')+'<p style="margin-top:6px"><b>Importar zip ou arquivos</b></p><p style="font-size:13px">Zip, PDF, TXT ou MD, até 50 MB por arquivo. Arquivo solto na raiz fica em Sem tópico. No computador, também dá para arrastar uma pasta para cá.</p><input type="file" id="imp-arquivos" multiple accept=".zip,.pdf,.txt,.md,application/zip,application/x-zip-compressed,application/pdf,text/plain,text/markdown" class="sr"'+(oc?' disabled':'')+'></label>'+
+  '<div class="reg-a" style="margin-top:8px"><label class="btn ghost" style="cursor:pointer">'+ic('plus')+'Escolher uma pasta<input type="file" id="imp-pasta" webkitdirectory multiple class="sr"'+(oc?' disabled':'')+'></label></div>'+
+  '<p class="src" id="imp-msg-g" role="status" style="margin-top:8px">'+esc(UI.msgG||'')+'</p>'+det+
   '<p class="src" id="auto-st" role="status">'+esc(AUTO.texto())+'</p></section>'}
+function leituraCard(){return window.LEIT?(LEIT.tocar(),LEIT.cardHtml(ic)):''}
+function msgImp(t){UI.msgG=t;var e=$('#imp-msg-g');if(e)e.textContent=t}
+/* Importação por zip, pasta ou arquivos soltos (importar.js). Nada de IA aqui: os arquivos ficam aguardando leitura. */
+function importarOrigem(origem){
+ if(UI.importando||!origem||!origem.length)return Promise.resolve();
+ UI.importando=true;UI.impRes=null;msgImp('Preparando a importação...');render(true);
+ return IMP.importar(origem,function(p){msgImp('Arquivo '+p.n+' de '+(p.total||'?')+(p.disciplina?' · '+p.disciplina:'')+': '+p.arquivo+(p.msg?' ('+p.msg+')':''))}).then(function(r){UI.impRes=r;UI.msgG=r.texto},function(e){UI.msgG='Não foi possível importar: '+((e&&e.message)||'falha')}).then(function(){
+  UI.importando=false;render(true);if(window.LEIT)LEIT.atualizar();AUTO.tick(800);
+ });
+}
 function seletorMover(a){
  var ops=CONT.discs().map(function(d){return '<optgroup label="'+esc(d.n)+'">'+d.t.map(function(t){return '<option value="'+t[3]+'"'+(t[3]===a.topico_id?' selected':'')+'>'+esc(t[0])+'</option>'}).join('')+'</optgroup>'}).join('');
  return '<select class="input mover" data-mover="'+a.id+'" aria-label="Mudar '+esc(a.nome)+' de tópico"><option value="">Mudar de tópico</option>'+ops+'</select>'}
@@ -941,14 +918,14 @@ function painelTopico(){
  if(!t)return '<section class="card" id="painel"><h2 class="h2" style="margin-bottom:6px">Arquivos do tópico</h2><p class="muted">Escolha um tópico acima para enviar PDF, TXT ou MD e ver o que já foi enviado.</p></section>';
  var d=CONT.disciplina(t.disciplina_id),fs=CONT.arquivosDe(t.id);
  var rows=fs.map(function(a){
-  var st=a.status==='extraindo'?['Lendo','']:(a.sem_texto?['Sem texto','warn']:(a.enviado?['Guardado','ok']:['Envio pendente','']));
-  var det=(a.tipo.toUpperCase())+' · '+tamanho(a.tamanho)+(a.paginas?' · '+a.paginas+(a.paginas===1?' página':' páginas'):'')+' · '+a.total_trechos+(a.total_trechos===1?' trecho':' trechos');
+  var st=a.status==='extraindo'?['Extraindo o texto','']:(a.sem_texto?['Sem texto','warn']:(a.lido?['Lido pela IA','ok']:['Aguardando leitura','warn']));
+  var det=(a.tipo.toUpperCase())+' · '+tamanho(a.tamanho)+(a.paginas?' · '+a.paginas+(a.paginas===1?' página':' páginas'):'')+' · '+a.total_trechos+(a.total_trechos===1?' trecho':' trechos')+' · '+(a.enviado?'guardado no servidor':'envio pendente');
   return '<div class="row arq"><div class="grow"><b>'+esc(a.nome)+'</b><div class="muted" style="font-size:13px">'+det+'</div>'+(a.sem_texto?'<div class="muted" style="font-size:13px">Nenhum texto foi encontrado. Provavelmente é um PDF escaneado, e ainda não há leitura de imagem.</div>':'')+'</div><span class="chip '+st[1]+'">'+st[0]+'</span><button class="btn ghost" type="button" data-ver-arq="'+a.id+'">Ver texto</button>'+seletorMover(a)+'<button class="btn ghost" type="button" data-rem-arq="'+a.id+'" aria-label="Remover '+esc(a.nome)+'">Remover</button></div>'}).join('');
- return '<section class="card" id="painel"><div class="card-h"><div><p class="eyebrow">'+esc(d?d.nome:'')+'</p><h2 class="h2">'+esc(t.nome)+'</h2></div><button class="btn ghost" type="button" data-rem-top="'+t.id+'">Remover tópico</button></div>'+
+ return '<section class="card" id="painel"><div class="card-h"><div><p class="eyebrow">'+esc(d?d.nome:'')+'</p><h2 class="h2">'+esc(t.nome)+'</h2></div><div class="reg-a" style="margin:0"><button class="btn ghost" type="button" data-ren-top="'+t.id+'">Renomear</button><button class="btn ghost" type="button" data-rem-top="'+t.id+'">Remover tópico</button></div></div>'+
  '<label class="drop" style="display:block;cursor:pointer">'+ic('upload')+'<p style="margin-top:6px"><b>PDF, TXT ou MD</b>, vários de uma vez</p><p style="font-size:13px">O texto é extraído neste aparelho, guardado e enviado quando houver rede. Até 50 MB por arquivo. Aqui o arquivo fica neste tópico.</p><input type="file" id="files" data-topico="'+t.id+'" multiple accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" class="sr"></label>'+
  '<p class="src" id="imp-msg" role="status" style="margin-top:8px">'+esc(UI.msg[t.id]||'')+'</p>'+
  (rows?'<div class="list" style="margin-top:8px">'+rows+'</div>':'<p class="muted" style="margin-top:8px">Nenhum arquivo enviado neste tópico.</p>')+
- (UI.ver&&UI.ver.topico===t.id?'<div class="texto-ver" id="texto-ver"><div class="card-h"><h3 class="h2">'+esc(UI.ver.nome)+'</h3><button class="btn ghost" type="button" id="fechar-ver">Fechar</button></div>'+UI.ver.html+'</div>':'')+'<p class="src">Cartões deste tópico: '+SRS.todos().filter(function(c){return c.topico_id===t.id}).length+', gerados e incluídos no estudo sozinhos a partir dos seus arquivos. Para tirar ou editar um cartão, use as opções no verso dele durante a revisão.</p></section>'+prepCard(t)}
+ (UI.ver&&UI.ver.topico===t.id?'<div class="texto-ver" id="texto-ver"><div class="card-h"><h3 class="h2">'+esc(UI.ver.nome)+'</h3><button class="btn ghost" type="button" id="fechar-ver">Fechar</button></div>'+UI.ver.html+'</div>':'')+'<p class="src">Cartões deste tópico: '+SRS.todos().filter(function(c){return c.topico_id===t.id}).length+', gerados e incluídos no estudo sozinhos a partir dos seus arquivos. Para tirar ou editar um cartão, use as opções no verso dele durante a revisão.</p></section>'}
 function tamanho(b){return b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB'}
 function dialogo(){
  var m=UI.modal;if(!m)return '';
@@ -956,6 +933,7 @@ function dialogo(){
  var corpo='',tit='',ok='Salvar';
  if(m.t==='disc'){tit='Nova disciplina';corpo='<div class="field"><label for="d-nome">Nome</label><input id="d-nome" name="nome" class="input" maxlength="200" required autocomplete="off"></div><div class="field"><label for="d-q">Questões na prova (opcional)</label><input id="d-q" name="q" class="input" type="number" min="1" max="1000" inputmode="numeric"></div>'}
  else if(m.t==='top'){var d=CONT.disciplina(m.id);tit='Novo tópico em '+(d?d.nome:'');corpo='<div class="field"><label for="t-nome">Nome do tópico</label><input id="t-nome" name="nome" class="input" maxlength="200" required autocomplete="off"></div>'}
+ else if(m.t==='ren-disc'||m.t==='ren-top'){tit=m.t==='ren-disc'?'Renomear a disciplina':'Renomear o tópico';corpo='<div class="field"><label for="r-nome">Nome</label><input id="r-nome" name="nome" class="input" maxlength="200" required autocomplete="off" value="'+esc(m.nome).replace(/"/g,'&quot;')+'"></div>'}
  else{tit=m.titulo;corpo='<p>'+esc(m.texto)+'</p>';ok=m.ok||'Remover'}
  return '<dialog id="dlg" class="dlg" aria-labelledby="dlg-t"><form method="dialog" id="dlg-f"><h2 class="h2" id="dlg-t">'+esc(tit)+'</h2>'+corpo+err+'<div class="dlg-a"><button class="btn" type="button" id="dlg-c">Cancelar</button><button class="btn primary" type="submit">'+ok+'</button></div></form></dialog>'}
 
@@ -1055,8 +1033,10 @@ document.addEventListener('click',function(ev){
  if(t.dataset.redHist!==undefined){var Rh=redUI();Rh.tela='hist';Rh.ver='';render(false);return}
  if(t.dataset.redAbrir){var Rb=redUI();Rb.ver=t.dataset.redAbrir;Rb.tela='';render(false);return}
  if(t.id==='red-nova'){var Rn=redUI();Rn.ver='';Rn.tela='';Rn.msg='';Rn.erro=false;render(false);return}
- if(t.id==='prep-todos'){cargaPreparada(todosPendentesPrep());return}
- if(t.id==='prep-topico'){cargaPreparada(pendentesPrep(t.dataset.topico));return}
+ if(t.id==='leit-ligar'){LEIT.ligar();return}
+ if(t.id==='leit-pausar'){LEIT.pausar();return}
+ if(t.dataset.renDisc){var dr=CONT.disciplina(t.dataset.renDisc);UI.modal={t:'ren-disc',id:t.dataset.renDisc,nome:dr?dr.nome:''};UI.erro='';render(true);return}
+ if(t.dataset.renTop){var tr=CONT.topico(t.dataset.renTop);UI.modal={t:'ren-top',id:t.dataset.renTop,nome:tr?tr.nome:''};UI.erro='';render(true);return}
  if(t.id==='ced-editar'){var ce=cardAtual();if(ce){UI.edCard={id:ce.id,frente:ce.frente,verso:ce.verso};render(true)}return}
  if(t.id==='ced-cancelar'){UI.edCard=null;render(true);return}
  if(t.id==='ced-salvar'){var ed=UI.edCard;if(!ed)return;var fe=ed.frente.trim(),ve=ed.verso.trim();if(!fe||!ve){toast('Frente e verso não podem ficar vazios');return}
@@ -1090,6 +1070,13 @@ if(t.id==='ia-testar'){iaAgir('testar');return}
  if(t.id==='ia-remover'){UI.modal={t:'conf',titulo:'Remover token',texto:'Remover o token da OpenAI do servidor? As funções de IA param até você cadastrar outro.',fn:function(){UI.modal=null;iaAgir('remover')}};UI.erro='';render(true);return}
  if(t.id==='dlg-c'){UI.modal=null;UI.erro='';render(true);return}
 });
+document.addEventListener('dragover',function(ev){if(ev.target.closest&&ev.target.closest('[data-imp-drop]'))ev.preventDefault()});
+document.addEventListener('drop',function(ev){
+ var z=ev.target.closest&&ev.target.closest('[data-imp-drop]');if(!z)return;
+ ev.preventDefault();
+ var dt=ev.dataTransfer,zips=Array.prototype.filter.call(dt.files||[],function(f){return /\.zip$/i.test(f.name)});
+ IMP.coletarDrop(dt).then(function(itens){importarOrigem(zips.concat(itens.filter(function(x){return !/^[^\/]+\.zip$/i.test(x.caminho)})))});
+});
 document.addEventListener('input',function(ev){
  var t=ev.target;
  if(t.id==='essay'){var w=t.value.trim()?t.value.trim().split(/\s+/).length:0;$('#wc').textContent=w+' palavras'}
@@ -1105,7 +1092,7 @@ if(t.id==='mod-p')IA.p=t.value;
  if(t.id==='mod-f')IA.f=t.value;
  if(t.id==='hrs'){S.hrs=Math.max(10,+t.value||120);render(true)}
  if(t.id==='day'){S.day=Math.max(.5,+t.value||1.5);render(true)}
- if(t.id==='files-global'){var fg=Array.prototype.slice.call(t.files);t.value='';if(fg.length)AUTO.enviar(fg);return}
+ if(t.id==='imp-arquivos'||t.id==='imp-pasta'){var fg=Array.prototype.slice.call(t.files);t.value='';if(fg.length)importarOrigem(fg);return}
  if(t.dataset.mover!==undefined){if(t.value)CONT.moverArquivo(t.dataset.mover,t.value,'manual').then(function(){toast('Arquivo movido');render(true);AUTO.tick(500)});return}
  if(t.id==='files'){var fl=Array.prototype.slice.call(t.files),tid=t.dataset.topico;t.value='';if(fl.length)importarVarios(tid,fl)}
 });
@@ -1118,6 +1105,8 @@ document.addEventListener('submit',function(ev){
  if(!m)return;
  var ac=m.t==='disc'?CONT.addDisciplina(f.elements.nome.value,f.elements.q.value).then(function(){return 'Disciplina criada'})
   :m.t==='top'?CONT.addTopico(m.id,f.elements.nome.value).then(function(t){S.topSel=t.id;return 'Tópico criado'})
+  :m.t==='ren-disc'?CONT.renomearDisciplina(m.id,f.elements.nome.value).then(function(){return 'Disciplina renomeada'})
+  :m.t==='ren-top'?CONT.renomearTopico(m.id,f.elements.nome.value).then(function(){return 'Tópico renomeado'})
   :Promise.resolve(m.fn()).then(function(){return m.toast||'Removido'});
  ac.then(pronto,function(e){erro(e.message||'Não foi possível salvar.')});
 });
@@ -1134,9 +1123,9 @@ function preencherArmazenamento(){
  DB.dispositivo().then(function(d){var e=el('st-disp');if(e)e.textContent='Identificador '+d.slice(0,8)+', usado para evitar envios duplicados.'});
 }
 SYNC.onMudou(atualizarRede);
-window.addEventListener('hashchange',function(){if(route()==='disciplinas')prepCarregar();if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar()});
+window.addEventListener('hashchange',function(){if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar()});
 var antigo=null;try{antigo=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
+DB.pronto.then(function(){return window.LIMP?LIMP.barreira():null}).then(function(){return DB.get('estado')}).then(function(sv){
  var migrado=false;
  if(!sv&&antigo){sv=antigo;migrado=true}
  if(sv)for(var k in sv)S[k]=sv[k];
@@ -1147,13 +1136,14 @@ DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
  if(S.miss===undefined)S.miss=null;
  if(!S.q||typeof S.q!=='object'||!Array.isArray(S.q.pick)){S.q={i:0,fila:null,pick:[],err:{},rev:{}};mudou=true}
  if(!S.q.err)S.q.err={};if(!S.q.rev)S.q.rev={};
- if(sv&&sv.limpo!==1){S.limpo=1;S.dom={};S.resp=S.resp.filter(function(x){return x.topico!==DEMO_TOP});S.erros=S.erros.filter(function(e){return e.topico!==DEMO_TOP});S.xp=0;S.xpv=2;S.dias=[];S.miss=null;mudou=true}
+ if(S.ler===undefined)S.ler=null;
+ if(sv&&sv.limpo!==1){S.limpo=1;S.dom={};S.resp=[];S.erros=[];S.xp=0;S.xpv=2;S.dias=[];S.miss=null;mudou=true}
  if(S.red===undefined)S.red=null;
  if(S.diaMissao!==hoje()){zerarMissao();S.diaMissao=hoje();mudou=true}
  lastSaved=mudou?'':JSON.stringify(snapshot());
  if(migrado||mudou){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
  return SYNC.iniciar();
-}).then(function(){return SRS.iniciar([])}).then(function(){return SRS.remover(DEMO_CARDS)}).then(function(){if(window.QB){QB.ligar({emitir:emit});return QB.iniciar()}}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){return window.PRIO?PRIO.carregar():null}).catch(function(){}).then(function(){render(false);if(route()==='disciplinas')prepCarregar();if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar();
+}).then(function(){return SRS.iniciar([])}).then(function(){if(window.QB){QB.ligar({emitir:emit});return QB.iniciar()}}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){return window.PRIO?PRIO.carregar():null}).catch(function(){}).then(function(){render(false);if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar();
  AUTO.iniciar({S:S,IA:IA,UI:UI,iaChamar:iaChamar,iaPronta:iaPronta,tokenApp:tokenApp,garantirIA:garantirIA,janelasDe:janelasDe,topicosComTexto:topicosComTexto,uuid:uuid,emit:emit,render:render,rerender:rerenderSeguro,route:route,hoje:hoje,save:save,normT:normT,passoK:passoK,
   prepararMissao:prepararMissao,missPronta:missPronta,prontaDe:prontaDe,planejar:planejar,preencherMissao:preencherMissao,virarDia:virarDia});
 });

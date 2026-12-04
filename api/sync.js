@@ -37,7 +37,7 @@ function entidades(linhas) {
       if (id && did && nome) top.set(id, { id, disciplina_id: did, nome, ordem: INT(p.ordem, 0, 100000, 0), progresso: INT(p.progresso, 0, 100, 0), situacao: texto(p.situacao, 40) || 'Não iniciado', removido_em: rem, atualizado_em: l.ocorrido_em });
     } else if (l.tipo === 'arquivo_salvo') {
       const id = ID(p.id), tid = ID(p.topico_id), nome = texto(p.nome, 300);
-      if (id && tid && nome && ['pdf', 'txt', 'md'].includes(p.tipo)) arq.set(id, { id, topico_id: tid, nome, tipo: p.tipo, tamanho: INT(p.tamanho, 0, 1e10, 0), paginas: INT(p.paginas, 0, 100000, null), total_trechos: INT(p.total_trechos, 0, 1e6, 0), sem_texto: p.sem_texto === true, removido_em: rem, atualizado_em: l.ocorrido_em });
+      if (id && tid && nome && ['pdf', 'txt', 'md'].includes(p.tipo)) arq.set(id, { id, topico_id: tid, nome, tipo: p.tipo, tamanho: INT(p.tamanho, 0, 1e10, 0), paginas: INT(p.paginas, 0, 100000, null), total_trechos: INT(p.total_trechos, 0, 1e6, 0), sem_texto: p.sem_texto === true, lido_em: p.lido === true ? l.ocorrido_em : null, removido_em: rem, atualizado_em: l.ocorrido_em });
     } else if (l.tipo === 'arquivo_trecho') {
       const aid = ID(p.arquivo_id), n = INT(p.n, 0, 1e6, null), t = texto(p.texto, 12000);
       if (aid && n !== null && t) tre.set(aid + ':' + n, { arquivo_id: aid, n, pagina: INT(p.pagina, 0, 100000, null), texto: t });
