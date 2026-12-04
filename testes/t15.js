@@ -69,6 +69,7 @@ const calcDe=l=>(l||[]).filter(x=>x.origem==='calculo');
  ok(fbIaSim.every(t=>!/Conferido por código/.test(t)),'simulado da IA: sem a marca de cálculo');
  ok(J.fb.vf.concat(J.fb.sim).every(t=>!PROIB.test(t)),'nenhum travessão nas telas de resposta');
  ok(J.larg.every(Boolean),'celular: sem rolagem horizontal nas respostas');
+ await sleep(1500);   // o estado é gravado com atraso (debounce)
  const e1=await estado(pg);
  const rCalc=e1.resp.filter(x=>x.o==='calculo');
  ok(rCalc.length===5&&rCalc.every(x=>x.f&&typeof x.ok==='boolean'),'as 5 respostas de cálculo ficam em S.resp com a família');
