@@ -2,7 +2,7 @@
 // Proposta, rascunho, envio, nota em 5 critérios, regras de zero, "Ver como esta redação pode melhorar" (viável e texto fraco),
 // contrato dos eventos, espaçamento por dia (pg.clock) e a fase de redação dentro da missão.
 const {chromium}=require('playwright');
-const {B,sleep,TOK,SIM_OK,VF_OK,preparar,iniciar,passarVf,passarCartoes,esperarAuto}=require('./lib');
+const {B,sleep,TOK,preparar,iniciar,passarQuestoes,passarCartoes,esperarAuto}=require('./lib');
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 const TOPICO='51d78806-61c6-44a1-9710-292568b53077';
 const PAR=i=>'Parágrafo '+i+' do meu texto sobre transparência pública, com argumentos e exemplos concretos para sustentar a tese defendida, que ocupa várias linhas.';
@@ -242,26 +242,24 @@ const fases=pg=>pg.$$eval('.fase',e=>e.length);
   const {ctx,pg,erros}=await entrar(br,vp,'2026-12-03T10:00:00');
   await preparar(pg);
   const estudados=['2026-11-28','2026-11-29','2026-11-30','2026-12-01'];
-  ok(await fases(pg)===4&&/Hoje não há redação no plano/.test(await txt(pg,'.red-entrada')),'dia 3/12, nenhum dia de estudo antes: missão de 4 fases, sem redação');
+  ok(await fases(pg)===3&&/Hoje não há redação no plano/.test(await txt(pg,'.red-entrada')),'dia 3/12, nenhum dia de estudo antes: missão de 3 fases, sem redação');
   await mexer(pg,{dias:estudados.slice(0,3)});
-  ok(await fases(pg)===4&&/mais 1 dia de estudo/.test(await txt(pg,'.red-entrada')),'3 dias de estudo: ainda 4 fases (falta 1)');
+  ok(await fases(pg)===3&&/mais 1 dia de estudo/.test(await txt(pg,'.red-entrada')),'3 dias de estudo: ainda 3 fases (falta 1)');
   await mexer(pg,{dias:estudados});
   c=await txt(pg,'.red-entrada');
-  ok(await fases(pg)===5&&/Hoje a missão inclui uma redação/.test(c)&&await pg.$('.red-entrada .chip.ok')!==null,'4 dias de estudo: 5 fases e o Início avisa que hoje tem redação');
+  ok(await fases(pg)===4&&/Hoje a missão inclui uma redação/.test(c)&&await pg.$('.red-entrada .chip.ok')!==null,'4 dias de estudo: 4 fases e o Início avisa que hoje tem redação');
   ok(/Redação/.test(await pg.$$eval('.fase b',e=>e.map(x=>x.textContent).join('|'))),'a quinta fase se chama Redação');
   await pg.goto(B+'/#plano');await pg.waitForSelector('#descanso');await pg.click('#descanso');await sleep(200);
   await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');
-  ok(await fases(pg)===4&&/descanso/.test(await txt(pg,'.red-entrada')),'descanso registrado: nunca há redação nesse dia (4 fases)');
+  ok(await fases(pg)===3&&/descanso/.test(await txt(pg,'.red-entrada')),'descanso registrado: nunca há redação nesse dia (3 fases)');
   await pg.clock.setFixedTime(new Date('2026-12-04T10:00:00'));await mexer(pg,{});
-  ok(await fases(pg)===5,'dia seguinte, sem descanso: volta a ser dia de redação');
-  // a missão de 5 fases: a redação vem depois do simulado e abre sozinha
+  ok(await fases(pg)===4,'dia seguinte, sem descanso: volta a ser dia de redação');
+  // a missão de 4 fases: a redação vem depois dos cartões e abre sozinha
   await iniciar(pg);
-  await passarVf(pg,VF_OK);await passarCartoes(pg);
-  await pg.waitForSelector('[data-o]');
-  for(let i=0;i<SIM_OK.length;i++){const t=await pg.waitForSelector('[data-o]:not([disabled])',{timeout:i?1500:8000}).catch(()=>null);if(!t)break;await pg.click('[data-o="'+SIM_OK[i]+'"]');await pg.click('#next');await sleep(120)}
+  await passarQuestoes(pg);await passarCartoes(pg);
   await pg.waitForSelector('#disc-hoje');
   c=await txt(pg);
-  ok(/Fase 5 de 5: Redação/.test(c)&&/Hoje é dia de redação/.test(c)&&/continua disponível amanhã/.test(c)&&/Abrir a redação de hoje/.test(c),'fase 5 de 5: redação, com o aviso de que o rascunho continua amanhã');
+  ok(/Fase 4 de 4: Redação/.test(c)&&/Hoje é dia de redação/.test(c)&&/continua disponível amanhã/.test(c)&&/Abrir a redação de hoje/.test(c),'fase 4 de 4: redação, com o aviso de que o rascunho continua amanhã');
   await pg.click('#disc-hoje');await pg.waitForSelector('#red-texto',{timeout:30000});
   ok(/Entre 35 e 40 linhas/.test(await txt(pg)),'tocar na fase abre a redação e gera a proposta sozinho');
   await pg.fill('#red-texto','Rascunho começado hoje e não terminado.');await sleep(600);
@@ -271,17 +269,17 @@ const fases=pg=>pg.$$eval('.fase',e=>e.length);
   await sleep(500);
   await pg.clock.setFixedTime(new Date('2026-12-05T10:00:00'));await mexer(pg,{});
   c=await txt(pg,'.red-entrada');
-  ok(await fases(pg)===5&&/Continuar o rascunho/.test(c)&&/em andamento/.test(c),'dia seguinte: rascunho não terminado mantém a redação disponível (5 fases)');
+  ok(await fases(pg)===4&&/Continuar o rascunho/.test(c)&&/em andamento/.test(c),'dia seguinte: rascunho não terminado mantém a redação disponível (4 fases)');
   await pg.goto(B+'/#redacao');await pg.waitForSelector('#red-texto');
   ok((await pg.inputValue('#red-texto'))==='Rascunho começado hoje e não terminado.','e o texto escrito está lá, sem perda');
   // depois de enviar, o intervalo recomeça: 5 dias de estudo
   await enviarTexto(pg,LONGO);
   await pg.clock.setFixedTime(new Date('2026-12-06T10:00:00'));await mexer(pg,{});
   c=await txt(pg,'.red-entrada');
-  ok(await fases(pg)===4&&/mais 5 dias de estudo/.test(c),'redação enviada: a próxima só depois de mais 5 dias de estudo');
+  ok(await fases(pg)===3&&/mais 5 dias de estudo/.test(c),'redação enviada: a próxima só depois de mais 5 dias de estudo');
   const ds=['2026-12-06','2026-12-07','2026-12-08','2026-12-09','2026-12-10'];
   await pg.clock.setFixedTime(new Date('2026-12-11T10:00:00'));await mexer(pg,{dias:(await pg.evaluate(()=>DB.get('estado'))).dias.concat(ds)});
-  ok(await fases(pg)===5,'5 dias de estudo depois da redação: é dia de redação de novo');
+  ok(await fases(pg)===4,'5 dias de estudo depois da redação: é dia de redação de novo');
   ok(erros.length===0,'sem erros no navegador '+erros.join(' | '));
   await ctx.close();
  }

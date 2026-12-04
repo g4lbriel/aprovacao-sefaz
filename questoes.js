@@ -98,11 +98,15 @@ function gerarCalculo(a,quota){
  if(!temCalculo(a.tid,a.topico))return [];
  var C=W.CALC,existentes=doTopico(a.tid).filter(function(q){return q.origem==='calculo'}),naJanela=existentes.filter(function(q){return q.janela===String(a.janela)}).length;
  var falta=quota-naJanela;if(falta<=0)return [];
- var evitar={};existentes.forEach(function(q){evitar[q.assinatura]=1});
+ var evitar={},enun={};existentes.forEach(function(q){evitar[q.assinatura]=1;enun[norm(q.enunciado)]=1});
  var base=C.hash32('qb#'+a.tid+'#'+a.janela+'#'+existentes.length),R=C.rng(C.hash32('qb-ordem#'+a.tid+'#'+a.janela)),fams=R.shuffle(C.familiasDoTopico(a.tid,a.topico)),out=[];
- for(var j=0;j<falta*4&&out.length<falta;j++){
+ for(var j=0;j<falta*8&&out.length<falta;j++){
   var I=C.gerar(fams[j%fams.length],(base+j*7919)>>>0,evitar);
-  if(I){evitar[I.assinatura]=1;out.push(montar(C.paraSim(I),a,'calculo'))}
+  if(!I)continue;
+  evitar[I.assinatura]=1;
+  var s=C.paraSim(I);
+  if(enun[norm(s.enunciado)])continue;   // mesmo enunciado com outras alternativas (ex.: "p é falsa, q é falsa...") parece repetida: tenta outra semente
+  enun[norm(s.enunciado)]=1;out.push(montar(s,a,'calculo'));
  }
  return out;
 }
