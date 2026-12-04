@@ -129,7 +129,7 @@ function domTop(tid){var x=S.dom[tid];if(!x||!x.e)return 0;if(x.r&&x.q&&x.q>=x.r
 function domReg(tid,campo){var x=S.dom[tid]||(S.dom[tid]={});if(campo==='e'&&x.e)return;if(campo==='q'&&!(x.r&&x.e))return;if(campo!=='e'&&!x.e)return;x[campo]=new Date().toISOString()}
 function resumoDom(ts){var r=[0,0,0,0];ts.forEach(function(t){r[domTop(t[3])]++});return {sem:r[0],est:r[1],rev:r[2],dom:r[3],n:ts.length,visto:r[1]+r[2]+r[3]}}
 function pctDisc(d){var r=resumoDom(d.t);return r.visto?Math.round(r.dom/r.n*100):null}
-function registrarResp(tipo,i,ok){S.resp.push({t:new Date().toISOString(),tipo:tipo,i:i,ok:!!ok,topico:missTid()});if(S.resp.length>2000)S.resp=S.resp.slice(-2000);if(ok&&missTid())domReg(missTid(),'q')}
+function registrarResp(tipo,i,ok,q){var rr={t:new Date().toISOString(),tipo:tipo,i:i,ok:!!ok,topico:missTid()};if(ehCalc(q)){rr.o='calculo';rr.f=q.familia}S.resp.push(rr);if(S.resp.length>2000)S.resp=S.resp.slice(-2000);if(ok&&missTid())domReg(missTid(),'q')}
 function registrarErro(tipo,i,pensou,certo,fonte,enunciado){var e={id:uuid(),t:new Date().toISOString(),tipo:tipo,topico:missTid(),enunciado:enunciado,pensou:pensou,certo:certo,fonte:fonte,caixa:null,truque:null,resolvido:false};S.erros.push(e);emit('erro_registrado',e);return e.id}
 function erroPorId(id){for(var i=0;i<S.erros.length;i++){if(S.erros[i].id===id)return S.erros[i]}return null}
 function addXp(n){S.xp+=n;toast('+'+n+' XP')}
@@ -246,9 +246,14 @@ function coverH(eb,title,sub,stats){return '<div class="cover"><div><p class="ey
 function mapbar(){return recAtivo()?'<div class="mapbar"><span class="chip">Você já leu esta parte: tente lembrar antes de abrir cada caixa</span></div>':''}
 function fixar(prefix,items){return '<section class="pn k-fixar" style="--sp:6"><header class="pn-h">'+pic('shield')+'Para fixar</header><div class="pn-b ckl">'+items.map(function(c,i){var k=prefix+i,on=S.chk&&S.chk[k];return '<button type="button" class="ck'+(on?' on':'')+'" data-ck="'+k+'" aria-pressed="'+!!on+'"><i>'+ic('check')+'</i><span>'+c+'</span></button>'}).join('')+'</div></section>'}
 /* ---------- Missão do dia, feita dos arquivos do próprio usuário ---------- */
-function fonteTxt(f){return f?(f.arquivo||'arquivo')+(f.pagina?', página '+f.pagina:''):''}
-function fonteLinha(f){return f?'<p class="src">Fonte: '+esc(fonteTxt(f))+'. “'+esc(f.citacao||'')+'”</p>':''}
-function fonteCurta(f){return f?fonteTxt(f)+': “'+(f.citacao||'')+'”':'Arquivo do tópico'}
+function ehCalc(x){return !!(x&&(x.origem==='calculo'||x.tipo==='calculo'))}
+function fonteTxt(f){return f?(f.tipo==='calculo'?'questão de cálculo gerada por código'+(f.nome?' ('+f.nome+')':''):(f.arquivo||'arquivo')+(f.pagina?', página '+f.pagina:'')):''}
+function fonteLinha(f){return f&&f.tipo!=='calculo'?'<p class="src">Fonte: '+esc(fonteTxt(f))+'. “'+esc(f.citacao||'')+'”</p>':''}
+function fonteCurta(f){return f?(f.tipo==='calculo'?fonteTxt(f)+', conferida por dois caminhos de cálculo':fonteTxt(f)+': “'+(f.citacao||'')+'”'):'Arquivo do tópico'}
+/* Questão de cálculo: resolução passo a passo e a marca de que foi conferida por código (calculo.js). */
+function calcResHtml(q){
+ if(!ehCalc(q))return '';
+ return '<div class="calc-res"><p class="eyebrow" style="margin-top:12px">Resolução</p><ol class="clean">'+(q.resolucao||[]).map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol><p class="src"><b>Conferido por código.</b> O resultado saiu de dois caminhos de cálculo independentes, que chegaram ao mesmo valor. '+esc(q.verificacao||'')+'</p></div>'}
 function missPronta(){var m=S.miss;return !!(m&&m.mapa&&m.vf&&m.vf.length&&m.sim&&m.sim.length)}
 function nVf(){return S.miss&&S.miss.vf?S.miss.vf.length:0}
 function nSim(){return S.miss&&S.miss.sim?S.miss.sim.length:0}
@@ -309,8 +314,17 @@ function planejar(){
  });
 }
 function evitarLista(tid){
- var l=SRS.todos().map(function(c){return c.frente}).concat(S.pend.map(function(p){return p.frente})).concat(S.vistos[tid]||[]);
+ var l=SRS.todos().map(function(c){return c.frente}).concat(S.pend.map(function(p){return p.frente})).concat((S.vistos[tid]||[]).filter(function(s){return String(s).indexOf('calc:')!==0}));   // as assinaturas de cálculo ficam fora do que vai para a IA
  return l.slice(-300);
+}
+/* Questões de cálculo (calculo.js): geradas e conferidas por código, funcionam sem rede. Entram na missão dos tópicos que têm família de cálculo. */
+function calcMisturar(m,vfIA,simIA){
+ try{
+  if(!window.CALC||!CALC.temFamilia(m.tid,m.tn))return null;
+  var base=CALC.hash32(m.tid+'#'+m.j+'#'+(m.rodada||0)+'#'+(S.vistos[m.tid]||[]).length);
+  var r=CALC.misturar({tid:m.tid,nome:m.tn,vf:vfIA||[],sim:simIA||[],base:base,evitar:S.vistos[m.tid]||[]});
+  return r&&r.vf.length&&r.sim.length?r:null;
+ }catch(e){return null}
 }
 function missRender(){if(route()==='inicio')render(true)}
 function prontaDe(m){return !!(m&&m.mapa&&m.vf&&m.vf.length&&m.sim&&m.sim.length)}
@@ -328,7 +342,7 @@ function preencherMissao(m,mostrar){
   if(!m.mapa){st.mapa='Preparando';tarefas.push(iaChamar(Object.assign({acao:'mapa'},base),'/api/missao').then(function(j){
    if(j.ok&&j.mapa){m.mapa=j.mapa;m.modelo_mapa=j.modelo;st.mapa='Pronto'}else{st.mapa='Falhou: '+(j.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.mapa='Pronto'}
   if(!(m.vf&&m.vf.length&&m.sim&&m.sim.length)){st.q='Preparando';tarefas.push(iaChamar(Object.assign({acao:'questoes',evitar:ev},base),'/api/missao').then(function(j){
-   if(j.ok&&j.vf&&j.sim){m.vf=j.vf;m.sim=j.sim;m.modelo_q=j.modelo;st.q='Pronto'}else{st.q='Falhou: '+(j.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.q='Pronto'}
+   if(j.ok&&j.vf&&j.sim){var rc=calcMisturar(m,j.vf,j.sim);m.vf=rc?rc.vf:j.vf;m.sim=rc?rc.sim:j.sim;if(rc)m.calc={vf:rc.nVf,sim:rc.nSim};m.modelo_q=j.modelo;st.q='Pronto'}else{st.q='Falhou: '+(j.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.q='Pronto'}
   if(mostrar)render(true);
   return Promise.all(tarefas);
  });
@@ -341,6 +355,23 @@ function reavaliarMissao(){
  var m=S.miss;if(!m||S.started||m.concluida||UI.mprom||S.done)return;
  var a=alvo();if(a&&a.tid!==m.tid){S.miss=null;S.recall=false;if(window.AUTO)AUTO.tick(300)}
 }
+/* Sem IA (sem rede, sem token ou sem modelos): se o tópico do dia tem questões de cálculo, a missão sai só de código, com a folha de fórmulas no lugar do mapa.
+   Só no toque em Iniciar: em segundo plano o sistema espera a IA, para o mapa do dia ser o completo. A parte do texto não conta como lida (m.local). */
+function semIA(motivo,auto){
+ var a=S.miss?{tid:S.miss.tid,nome:S.miss.tn}:alvo();
+ if(auto||!a||!window.CALC||!CALC.temFamilia(a.tid,a.nome)){if(!auto){UI.entrar=false;toast(motivo);render(true)}else missRender();return Promise.resolve(false)}
+ var p=S.miss?Promise.resolve(S.miss):planejar().then(function(m){
+  if(!m)return null;
+  S.prox=null;S.miss=m;S.recall=m.rodada>0;return m});
+ return p.then(function(m){
+  if(!m){UI.entrar=false;toast(motivo);render(true);return false}
+  var r=calcMisturar(m,[],[]);
+  if(!r){UI.entrar=false;toast(motivo);render(true);return false}
+  if(!m.mapa){m.mapa=CALC.mapaLocal(m.tid,m.tn);m.modelo_mapa='calculo (sem IA)'}
+  m.vf=r.vf;m.sim=r.sim;m.calc={vf:r.nVf,sim:r.nSim};m.modelo_q='calculo (sem IA)';m.local=true;
+  return true;
+ });
+}
 function prepararMissao(op){
  op=op||{};var auto=!!op.auto;
  if(!auto){UI.entrar=true;UI.mmsg=''}
@@ -350,7 +381,7 @@ function prepararMissao(op){
  if(UI.mprom){if(!auto)render(true);return UI.mprom}
  UI.mprom=garantirIA().then(function(){
   var motivo=preMissao();
-  if(motivo){if(!auto){UI.entrar=false;toast(motivo);render(true)}else missRender();return false}
+  if(motivo)return semIA(motivo,auto);
   UI.mbusy=true;UI.mst={mapa:'',q:''};
   if(!auto)UI.mmsg='Escolhendo o assunto de hoje e lendo o texto.';
   missRender();
@@ -411,7 +442,7 @@ function mapaHtml(m,meta){
  var ult=linhas[linhas.length-1];if(ult.length&&linha>0)ult[ult.length-1].sp+=linha;
  var pn=linhas.map(function(l){return l.map(function(x){return PN(x.sp,x.c.tipo,esc(x.c.titulo||''),corpoCaixa(x.c),'m'+x.i)}).join('')}).join('');
  var cover=coverH(esc(meta.dn)+' · parte '+(meta.j+1)+' de '+meta.n,esc(m.titulo||meta.tn),esc(meta.tn)+' · folha de revisão visual',(m.numeros||[]).map(function(x){return [esc(x.valor),esc(x.rotulo)]}));
- return mapbar()+cover+'<div class="sheet'+(recAtivo()?' recall':'')+'">'+pn+(fx?fixar('f',(fx.itens||[]).map(esc)):'')+'</div><p class="src">Mapa gerado por IA a partir dos seus arquivos. Cada caixa traz a fonte, e a citação foi conferida contra o texto.</p>';
+ return mapbar()+cover+'<div class="sheet'+(recAtivo()?' recall':'')+'">'+pn+(fx?fixar('f',(fx.itens||[]).map(esc)):'')+'</div>'+(m.local?'<p class="src">Folha montada por código, sem IA, a partir das fórmulas das questões de cálculo deste tópico. O texto desta parte continua pendente: o mapa completo vem quando a IA estiver disponível.</p>':'<p class="src">Mapa gerado por IA a partir dos seus arquivos. Cada caixa traz a fonte, e a citação foi conferida contra o texto.</p>');
 }
 function mapaStep(){
  if(!missPronta())return '<p class="muted">A missão de hoje ainda não foi preparada.</p>';
@@ -440,7 +471,7 @@ function classificador(id,compacto){
 function vfStep(){
  var i=S.vf.i,q=S.miss.vf[i],r=S.vf.res[i];
  var tq=(r!==undefined&&!q.gabarito&&q.truque)?'<p class="src">Truque da banca: '+esc(rotuloDe(TRUQUES,q.truque))+'.</p>':'';
- var fb=r===undefined?'':'<div class="fb '+(r?'ok':'bad')+'"><b>'+(r?'Você acertou':'Você errou')+'</b><p>'+esc(q.comentario)+'</p>'+tq+fonteLinha(q.fonte)+'</div>';
+ var fb=r===undefined?'':'<div class="fb '+(r?'ok':'bad')+'"><b>'+(r?'Você acertou':'Você errou')+'</b><p>'+esc(q.comentario)+'</p>'+tq+fonteLinha(q.fonte)+calcResHtml(q)+'</div>';
  return '<p class="eyebrow">Afirmação '+(i+1)+' de '+nVf()+'</p><div class="stmt">'+esc(q.afirmacao)+'</div>'+
  (r===undefined?'<div class="vf-row"><button class="btn" data-v="1" type="button">Verdadeiro</button><button class="btn" data-v="0" type="button">Falso</button></div>':fb+(r===false?classificador(S.vf.err&&S.vf.err[i],true):''))+
  '<details class="opc" style="margin-top:10px"'+(UI.optAberto.why?' open':'')+'><summary data-opc="why">Explicar por quê (opcional)</summary><div class="field" style="margin-top:6px">'+micBox('why','Fale ou escreva em uma frase',S.why)+'</div><p class="src">Simulação: no site real o áudio é transcrito e o texto aparece para você corrigir antes de enviar.</p></details>'}
@@ -469,7 +500,7 @@ function simStep(){
  var i=S.sim.i,q=S.miss.sim[i],p=S.sim.pick[i],d=p!==undefined;
  var opts=q.alternativas.map(function(o,k){var cl=d?(k===q.correta?' right':(k===p?' wrong':'')):'';return '<button type="button" class="opt'+cl+'" data-o="'+k+'"'+(d?' disabled':'')+'><b>'+'ABCDE'[k]+'</b><span>'+esc(o)+(d?'<small>'+esc(q.porques[k])+'</small>':'')+'</span></button>'}).join('');
  return '<p class="eyebrow">Questão '+(i+1)+' de '+nSim()+'</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(q.enunciado)+'</div><div style="display:flex;flex-direction:column;gap:8px">'+opts+'</div>'+
- (d?fonteLinha(q.fonte):'')+(d&&p!==q.correta?classificador(S.sim.err&&S.sim.err[i],true):'')+(d?'<p class="src">As questões não repetem as perguntas dos passos anteriores. O erro vai para o Caderno de erros.</p>':'')}
+ (d?fonteLinha(q.fonte)+calcResHtml(q):'')+(d&&p!==q.correta?classificador(S.sim.err&&S.sim.err[i],true):'')+(d?'<p class="src">As questões não repetem as perguntas dos passos anteriores. O erro vai para o Caderno de erros.</p>':'')}
 function discStep(){
  var pend=S.red&&S.red.proposta,feita=redFeitaHoje(),lab=pend?'Continuar o rascunho':(feita?'Ver a correção de hoje':'Abrir a redação de hoje');
  return '<p class="eyebrow">Redação</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">Hoje é dia de redação</div><p class="muted">Texto dissertativo sobre a área de TI, com textos de apoio, escrito sem microfone, como na prova. A correção dá nota de 0 a 10 em 5 critérios. Concluir a missão não exige enviar o texto hoje: o rascunho fica salvo e continua disponível amanhã.</p>'+(pend?'<p><span class="chip warn">Rascunho em andamento</span></p>':'')+'<div class="reg-a"><button class="btn primary" type="button" id="disc-hoje">'+lab+'</button></div>'}
@@ -780,6 +811,14 @@ function redacao(){
  else if(S.red&&S.red.proposta)corpo=redEscrever();
  else corpo=redEscolha();
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Prática</p><h1 class="h1">Redação</h1></div><div class="reg-a" style="margin:0"><button class="btn" type="button" data-red-hist>Histórico ('+S.redacoes.length+')</button></div></header>'+corpo+'</div>'}
+function rxCalc(){
+ var l=S.resp.filter(function(x){return x.o==='calculo'}),n=l.length;
+ if(!n)return '<section class="card"><div class="card-h"><h2 class="h2">Questões de cálculo</h2><span class="chip">conferidas por código</span></div><p class="muted">Ainda sem respostas em questões de cálculo. Elas aparecem nas missões dos tópicos com conta, como raciocínio lógico, estatística, contabilidade e redes.</p></section>';
+ var ac=l.filter(function(x){return x.ok}).length,por={};
+ l.forEach(function(x){var p=por[x.f]||(por[x.f]={n:0,ok:0});p.n++;if(x.ok)p.ok++});
+ var fams=Object.keys(por).sort(function(a,b){return por[b].n-por[a].n}).slice(0,8);
+ var linhas=fams.map(function(f){var p=por[f],nm=(window.CALC&&CALC.FAM[f]&&CALC.FAM[f].nome)||f;return '<div class="row"><div><b>'+esc(nm)+'</b><div class="muted" style="font-size:13px">'+p.n+(p.n===1?' resposta':' respostas')+'</div></div><span class="num">'+(p.n<3?'-':Math.round(p.ok/p.n*100)+'%')+'</span></div>'}).join('');
+ return '<section class="card"><div class="card-h"><h2 class="h2">Questões de cálculo</h2><span class="chip">conferidas por código</span></div><div class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">'+(n<5?'-':Math.round(ac/n*100)+'%')+'</span><span class="kpi-l">Acerto em cálculo</span><span class="kpi-d">'+n+(n===1?' resposta':' respostas')+(n<5?', ainda poucos dados':'')+'</span></div></div><div class="list" style="margin-top:10px">'+linhas+'</div><p class="src">Por tipo de questão. Com menos de 3 respostas o painel mostra um traço.</p></section>'}
 function rxRed(){
  var l=S.redacoes.filter(function(r){return r.modo!=='tecnica'&&r.avaliacao&&typeof r.avaliacao.nota_total==='number'&&r.avaliacao.nota_maxima===10}),n=l.length;
  var media=n?l.reduce(function(a,r){return a+r.avaliacao.nota_total},0)/n:null;
@@ -810,7 +849,7 @@ function rxGeral(){
   var porCx=CAIXAS.map(function(c,i){return [c[1],cl.filter(function(e){return e.caixa===c[0]}).length,['var(--c-rose)','var(--warn)','var(--c-violet)'][i]]});
   var tq=cl.filter(function(e){return e.truque});
   pad='<div style="display:flex;flex-direction:column;gap:12px">'+barras(porCx,cl.length)+'</div>'+(tq.length?'<p class="src" style="margin-top:14px">Truques da banca que pegaram você</p><div style="display:flex;flex-direction:column;gap:12px;margin-top:6px">'+barras(TRUQUES.map(function(t){return [t[1],tq.filter(function(e){return e.truque===t[0]}).length,'var(--c-teal)']}),tq.length)+'</div>':'')}
- return kp+disc+'<section class="card"><div class="card-h"><h2 class="h2">Padrão dos erros</h2><span class="chip rose">'+cl.length+' classificados</span></div>'+pad+'</section>'+rxRed()}
+ return kp+disc+'<section class="card"><div class="card-h"><h2 class="h2">Padrão dos erros</h2><span class="chip rose">'+cl.length+' classificados</span></div>'+pad+'</section>'+rxCalc()+rxRed()}
 function rxErros(){
  var f=S.fx||'abertos',FIL=[['abertos','Abertos'],['sem','Sem classificar']].concat(CAIXAS).concat([['resolvidos','Resolvidos']]);
  var lista=S.erros.slice().reverse().filter(function(e){
@@ -914,12 +953,14 @@ function concluirMissao(){
  var m=S.miss;
  if(m&&!m.concluida){
   m.concluida=true;
-  var c=S.cob[m.tid]||(S.cob[m.tid]={j:0,fim:false,rodada:m.rodada||0});
-  c.j=m.j+1;c.ult=new Date().toISOString();c.rodada=m.rodada||0;
-  if(c.j>=m.n){c.fim=true;domReg(m.tid,'e')}
-  (S.mapas[m.tid]=S.mapas[m.tid]||{})[m.j]={mapa:m.mapa,em:c.ult,dn:m.dn,tn:m.tn,j:m.j,n:m.n,rodada:m.rodada||0};
-  var v=(S.vistos[m.tid]||[]).concat((m.vf||[]).map(function(x){return x.afirmacao}),(m.sim||[]).map(function(x){return x.enunciado}));
-  S.vistos[m.tid]=v.slice(-200);
+  if(!m.local){   // missão só de cálculo (sem IA): a parte do texto continua pendente para o próximo dia
+   var c=S.cob[m.tid]||(S.cob[m.tid]={j:0,fim:false,rodada:m.rodada||0});
+   c.j=m.j+1;c.ult=new Date().toISOString();c.rodada=m.rodada||0;
+   if(c.j>=m.n){c.fim=true;domReg(m.tid,'e')}
+   (S.mapas[m.tid]=S.mapas[m.tid]||{})[m.j]={mapa:m.mapa,em:c.ult,dn:m.dn,tn:m.tn,j:m.j,n:m.n,rodada:m.rodada||0};
+  }
+  var v=(S.vistos[m.tid]||[]).concat((m.vf||[]).map(function(x){return x.afirmacao}),(m.sim||[]).map(function(x){return x.enunciado}),(m.vf||[]).concat(m.sim||[]).filter(function(x){return x.assinatura}).map(function(x){return x.assinatura}));
+  S.vistos[m.tid]=v.slice(-300);
  }
  if(S.dias.indexOf(hoje())<0)S.dias.push(hoje());
  emit('missao_concluida',{xp:S.xp,topico_id:m?m.tid:null,parte:m?m.j+1:null,de:m?m.n:null});
@@ -939,13 +980,13 @@ document.addEventListener('click',function(ev){
  if(t.dataset.rv){if(recAtivo()){S.opened[t.dataset.rv]=true;render(true)}return}
  if(t.dataset.ar!==undefined){S.area=+t.dataset.ar;if(recAtivo()){S.opened.d=true}render(true);return}
  if(t.dataset.d){S.openD=S.openD===t.dataset.d?'':t.dataset.d;render(true);return}
- if(t.dataset.v!==undefined){var i=S.vf.i,Q=S.miss.vf[i],ok=(t.dataset.v==='1')===!!Q.gabarito,porque=S.why.trim();S.vf.res[i]=ok;S.why='';emit('vf_resposta',{i:i,ok:ok});registrarResp('vf',i,ok);
+ if(t.dataset.v!==undefined){var i=S.vf.i,Q=S.miss.vf[i],ok=(t.dataset.v==='1')===!!Q.gabarito,porque=S.why.trim();S.vf.res[i]=ok;S.why='';emit('vf_resposta',{i:i,ok:ok});registrarResp('vf',i,ok,Q);
   if(!ok){S.vf.err=S.vf.err||{};S.vf.err[i]=registrarErro('vf',i,'Marquei '+(t.dataset.v==='1'?'Verdadeiro':'Falso')+'.'+(porque?' Meu motivo: '+porque:''),Q.comentario,fonteCurta(Q.fonte),Q.afirmacao)}
   if(ok)addXp(10);render(true);return}
  if(t.id==='flip'){S.cd.flip=!S.cd.flip;render(true);return}
  if(t.dataset.r){var cc=cardAtual();if(!cc||avaliando)return;avaliando=true;
   SRS.avaliar(cc,+t.dataset.r).then(function(r){avaliando=false;emit('cartao_avaliado',r.evento);if(r.evento.revisao&&r.evento.revisao.estado_antes===2&&r.evento.nota>=3){if(cc.topico_id)domReg(cc.topico_id,'r')};S.cd.rated++;S.cd.flip=false;addXp(5);if(S.cd.i<filaCartoes().length-1){S.cd.i++;render(false)}else{nextStep()}}).catch(function(){avaliando=false;toast('Não foi possível salvar o cartão')});return}
- if(t.dataset.o!==undefined){var j=S.sim.i,k=+t.dataset.o,qs=S.miss.sim[j],cor=qs.correta;S.sim.pick[j]=k;emit('sim_resposta',{i:j,k:k,ok:k===cor});registrarResp('sim',j,k===cor);
+ if(t.dataset.o!==undefined){var j=S.sim.i,k=+t.dataset.o,qs=S.miss.sim[j],cor=qs.correta;S.sim.pick[j]=k;emit('sim_resposta',{i:j,k:k,ok:k===cor});registrarResp('sim',j,k===cor,qs);
   if(k!==cor){S.sim.err=S.sim.err||{};S.sim.err[j]=registrarErro('sim',j,'Marquei '+'ABCDE'[k]+') '+qs.alternativas[k],'Alternativa '+'ABCDE'[cor]+') '+qs.alternativas[cor]+'. '+qs.porques[cor],fonteCurta(qs.fonte),qs.enunciado)}
   if(k===cor)addXp(15);render(true);return}
  if(t.dataset.cx){var a=t.dataset.cx.split(':'),er=erroPorId(a[0]);if(er){er.caixa=er.caixa===a[1]?null:a[1];if(er.caixa!=='banca')er.truque=null;emit('erro_classificado',{id:er.id,caixa:er.caixa,truque:er.truque});render(true)}return}

@@ -1,7 +1,7 @@
 // Servidor de teste local: estáticos + funções /api (como no Vercel) + Supabase falso.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const ROOT=process.env.REPO||require('path').resolve(__dirname,'..');const P=+(process.env.PORT||4100);
-const fake={cfg:null,eventos:new Map(),estado:{},cards:{},disc:{},top:{},arq:{},tre:{},storage:{},chamadas:0,falhar:false,atraso:0,t:{},cardsX:{}};
+const fake={cfg:null,eventos:new Map(),estado:{},cards:{},disc:{},top:{},arq:{},tre:{},storage:{},chamadas:0,falhar:false,atraso:0,t:{},cardsX:{},calcOn:false};
 http.createServer((req,res)=>{
  const chunks=[];req.on('data',d=>chunks.push(d));req.on('end',()=>{
   fake.chamadas++;
@@ -138,7 +138,8 @@ const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
 http.createServer((req,res)=>{
  const u=new URL(req.url,'http://x');
  if(u.pathname==='/__fake'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({eventos:[...fake.eventos.values()],estado:fake.estado,cfg:fake.cfg,cards:fake.cards,disc:fake.disc,top:fake.top,arq:fake.arq,tre:fake.tre,storage:fake.storage,chamadas:fake.chamadas,t:fake.t,cardsX:fake.cardsX,consultas:fake.consultas||0}))}
- if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};fake.t={};fake.cardsX={};fake.consultas=0;return res.end('ok')}
+ if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};fake.t={};fake.cardsX={};fake.consultas=0;fake.calcOn=false;return res.end('ok')}
+ if(u.pathname==='/__calc'){fake.calcOn=u.searchParams.get('on')==='1';return res.end('ok')}
  if(u.pathname==='/__ia'){return fetch('http://127.0.0.1:'+(P+2)+'/__ia',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(r=>r.text()).then(t=>{res.setHeader('content-type','application/json');res.end(t)})}
  if(u.pathname==='/__iafalhar'){return fetch('http://127.0.0.1:'+(P+2)+'/__iafalhar?v='+u.searchParams.get('v'),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
  if(u.pathname==='/__iaatraso'){return fetch('http://127.0.0.1:'+(P+2)+'/__iaatraso?ms='+(u.searchParams.get('ms')||0),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
@@ -153,5 +154,7 @@ http.createServer((req,res)=>{
  let f=path.join(ROOT,u.pathname==='/'?'index.html':u.pathname);
  if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.statusCode=404;return res.end()}
  res.setHeader('content-type',MIME[path.extname(f)]||'application/octet-stream');
+ // Os testes antigos dependem das respostas da IA falsa: sem /__calc?on=1, as questões de cálculo ficam desligadas (só o t15 liga).
+ if(u.pathname==='/calculo.js'&&!fake.calcOn)return res.end(fs.readFileSync(f)+'\n;if(window.CALC)window.CALC.temFamilia=function(){return false};');
  res.end(fs.readFileSync(f));
 }).listen(P,()=>console.log('pronto'));

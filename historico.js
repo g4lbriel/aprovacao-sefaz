@@ -110,10 +110,12 @@ function enriquecer(tipo,p,S){
    o.afirmacao=q.afirmacao||null;o.gabarito=typeof q.gabarito==='boolean'?q.gabarito:null;
    o.marcou=o.gabarito===null?null:(p.ok?o.gabarito:!o.gabarito);
    o.comentario=q.comentario||null;o.truque=q.truque||null;o.fonte=q.fonte||null;
+   if(q.origem==='calculo'){o.origem='calculo';o.familia=q.familia||null;o.semente=ehNum(q.semente)?q.semente:null;o.resolucao=q.resolucao||null}
    if(pre){o.tempo_ms=pre.tempo;if(pre.porque)o.porque=pre.porque}
   }else if(tipo==='sim_resposta'){
    q=(m&&m.sim&&m.sim[p.i])||{};i=p.k;
    o.enunciado=q.enunciado||null;o.alternativas=q.alternativas||null;o.correta=ehNum(q.correta)?q.correta:null;o.porques=q.porques||null;o.fonte=q.fonte||null;
+   if(q.origem==='calculo'){o.origem='calculo';o.familia=q.familia||null;o.semente=ehNum(q.semente)?q.semente:null;o.resolucao=q.resolucao||null}
    o.marcada_texto=q.alternativas&&q.alternativas[i]!==undefined?'ABCDE'[i]+') '+q.alternativas[i]:null;
    o.correta_texto=q.alternativas&&ehNum(q.correta)?'ABCDE'[q.correta]+') '+q.alternativas[q.correta]:null;
    if(pre)o.tempo_ms=pre.tempo;
@@ -231,6 +233,7 @@ function marcar(txt,lista){
 function fonteTxt(f){
  if(!f)return '';
  if(typeof f==='string')return f;
+ if(f.tipo==='calculo')return 'questão de cálculo gerada por código'+(f.nome?' ('+f.nome+')':'')+', conferida por dois caminhos de cálculo';
  return (f.arquivo||'arquivo')+(f.pagina?', página '+f.pagina:'')+(f.citacao?'. “'+f.citacao+'”':'');
 }
 function chip(t,cl){return '<span class="chip'+(cl?' '+cl:'')+'">'+esc(t)+'</span>'}
@@ -318,6 +321,11 @@ function itemDia(x){
 }
 
 /* ---------- Detalhe de missão ---------- */
+function calcBloco(p,q){
+ var o=(p&&p.origem)||(q&&q.origem);if(o!=='calculo')return '';
+ var rs=(p&&p.resolucao)||(q&&q.resolucao)||[];
+ return '<p class="src">'+chip('Cálculo conferido por código','ok')+'</p>'+(rs.length?'<ol class="clean">'+rs.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol>':'');
+}
 function cardVf(r,q){
  var p=r?r.p:{},a=p.afirmacao||(q&&q.afirmacao),gab=typeof p.gabarito==='boolean'?p.gabarito:(q&&typeof q.gabarito==='boolean'?q.gabarito:null);
  var marcou=typeof p.marcou==='boolean'?p.marcou:null,ok=r?p.ok:null;
@@ -328,7 +336,7 @@ function cardVf(r,q){
   '<div class="trio"><div><span class="lbl">Você marcou</span><p>'+rot(marcou)+'</p></div><div><span class="lbl">Gabarito</span><p>'+rot(gab)+'</p></div>'+(p.tempo_ms!==undefined&&p.tempo_ms!==null?'<div><span class="lbl">Tempo</span><p>'+esc(tempoTxt(p.tempo_ms))+'</p></div>':'')+'</div>'+
   (com?'<p>'+esc(com)+'</p>':'')+(tq&&TRUQUES[tq]?'<p class="src">Truque da banca: '+esc(TRUQUES[tq])+'.</p>':'')+
   (p.porque?'<p class="src"><b>Sua explicação:</b> '+esc(p.porque)+'</p>':'')+
-  (fo?'<p class="src">Fonte: '+esc(fonteTxt(fo))+'</p>':'')+'</article>';
+  (fo?'<p class="src">Fonte: '+esc(fonteTxt(fo))+'</p>':'')+calcBloco(p,q)+'</article>';
 }
 function cardSim(r,q){
  var p=r?r.p:{},en=p.enunciado||(q&&q.enunciado),alts=p.alternativas||(q&&q.alternativas)||[],cor=ehNum(p.correta)?p.correta:(q&&ehNum(q.correta)?q.correta:null),
@@ -337,7 +345,7 @@ function cardSim(r,q){
  return '<article class="card hx-resp'+(ok===false?' errou':'')+'"><div class="card-h"><p class="eyebrow">Simulado'+(r?' · '+hora(r.e.ts):'')+'</p>'+(ok===null?chip('Sem resposta','mute'):(ok?chip('Acertou','ok'):chip('Errou','bad')))+'</div>'+
   (en?'<div class="stmt">'+esc(en)+'</div>':'<p class="muted">Registro antigo, sem o texto da questão. Só ficou guardado se acertou ou errou.</p>')+
   (op?'<ol class="hx-alts">'+op+'</ol>':(r&&ehNum(p.k)?'<p class="src">Você marcou a alternativa '+'ABCDE'[p.k]+'. O texto das alternativas não foi guardado.</p>':''))+
-  (p.tempo_ms!==undefined&&p.tempo_ms!==null?'<p class="src">Tempo: '+esc(tempoTxt(p.tempo_ms))+'</p>':'')+(fo?'<p class="src">Fonte: '+esc(fonteTxt(fo))+'</p>':'')+'</article>';
+  (p.tempo_ms!==undefined&&p.tempo_ms!==null?'<p class="src">Tempo: '+esc(tempoTxt(p.tempo_ms))+'</p>':'')+(fo?'<p class="src">Fonte: '+esc(fonteTxt(fo))+'</p>':'')+calcBloco(p,q)+'</article>';
 }
 function cardCartao(c){
  var p=c.p,k=p.cartao||{},nota=['','Errei','Difícil','Bom','Fácil'][p.nota]||'';
