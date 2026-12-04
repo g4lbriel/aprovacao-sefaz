@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {preparar,iniciar,passarVf}=require('./lib');
+const {preparar,iniciar,passarQuestoes,fimMissao}=require('./lib');
 const B='http://localhost:'+(process.env.PORT||4100);
 const fake=async()=>(await fetch(B+'/__fake')).json();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -18,7 +18,7 @@ const dbCards=pg=>pg.evaluate(()=>DB.cards.todos());
   await preparar(pg);
   // 3 cartões manuais; os da IA entram sozinhos (sem aprovar)
   await pg.evaluate(async()=>{for(let i=0;i<3;i++)await SRS.adicionar({id:crypto.randomUUID(),disciplina:'Teste',topico:'Teste',frente:'Pergunta de teste '+i+'?',verso:'Resposta '+i})});
-  await iniciar(pg);await passarVf(pg);
+  await iniciar(pg);await passarQuestoes(pg);
   await pg.waitForSelector('#flip');
   const N=await pg.evaluate(()=>+(document.body.innerText.match(/Cartão 1 de (\d+) · novo/i)||[])[1]);
   ok(N>=5&&!(await pg.$('#ap-todos')),'passo de cartões abre direto, sem aprovar, com '+N+' novos (3 manuais e os da IA)');
@@ -32,8 +32,8 @@ const dbCards=pg=>pg.evaluate(()=>DB.cards.todos());
    rot[i]=bt.find(b=>b.n==notas[i%5]).t;
    await pg.click(`[data-r="${notas[i%5]}"]`);await sleep(150);
   }
-  await pg.waitForSelector('#next');
-  ok(await pg.evaluate(()=>/Questão 1 de/.test(document.body.innerText)),'depois do último cartão avança ao simulado');
+  await fimMissao(pg);
+  ok(await pg.$('.stamp'),'depois do último cartão a missão termina');
   const cs=await dbCards(pg);
   ok(cs.length===N&&cs.every(c=>c.fsrs.reps===1),N+' cartões gravados no IndexedDB com 1 revisão');
   const porId=Object.fromEntries(cs.map(c=>[c.id,c]));
