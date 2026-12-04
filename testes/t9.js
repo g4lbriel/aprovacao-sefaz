@@ -20,6 +20,7 @@ const LOGICA='c469ce1c-f529-4732-b26e-3d2e3901c9b3';
   await pg.click('[data-top="'+LOGICA+'"]');await pg.waitForSelector('#prep-topico');
   await pg.click('#prep-topico');
   await pg.waitForFunction(([t,n])=>CONT.arquivosDe(t).length===n&&CONT.arquivosDe(t).every(a=>a.status!=='extraindo'),[LOGICA,nl],{timeout:60000});
+  await pg.waitForSelector('#prep-topico',{state:'detached',timeout:8000}).catch(()=>{});
   ok(!(await pg.$('#prep-topico')),'após carregar o tópico o botão some');
   const tr=await pg.evaluate(async t=>{const a=CONT.arquivosDe(t)[0];const l=await CONT.trechosDe(a.id);return {n:l.length,texto:l.map(x=>x.texto).join(' ').slice(0,3000),ok:!a.sem_texto}},LOGICA);
   ok(tr.ok&&tr.n>=5&&/proposi/i.test(tr.texto),'texto do arquivo foi lido e dividido em trechos ('+tr.n+' trechos)');
