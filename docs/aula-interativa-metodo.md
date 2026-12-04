@@ -123,3 +123,24 @@ válidas (senão `aula_insuficiente` e o dia segue só com o mapa), fechamento g
 
 A skill exige revisão humana quadro a quadro e prova real. O app não tem isso: o que ele garante por código é forma, tamanho, citação
 literal, números e siglas do texto, e feedback por alternativa. Se a aula ficou boa de ler, só o uso com a OpenAI real mostra.
+
+## Geração, falha e dados (como a aula entra no app)
+
+- Quem gera: a leitura gradual (`leitura.js`) pede a aula de cada janela de uns 10 mil caracteres (ação `aula` de `api/missao.js`, lógica em
+  `api/_lib/ia/aula.js`) logo depois do mapa, dos cartões e das questões, só para partes ainda não estudadas e só depois do toque em
+  "Ler com a IA". A missão do dia usa a aula pré-gerada e, se faltar, gera na hora e espera no máximo `AULA.CONFIG.ESPERA_MS` (45 s) em
+  paralelo com o mapa e as questões.
+- Falha: a aula é melhor esforço. Nunca entra na conta de "janela completa" (o arquivo vira lido sem ela), falha de conteúdo conta no
+  máximo 2 tentativas por parte, falha de rede ou token não conta. Sem aula, o dia segue só com o mapa, sem aviso de erro e sem botão de pular.
+  Se a aula chegar antes de a sessão começar, ela entra no dia; depois de começar, o dia não muda.
+- Onde fica: no MESMO registro do store `materiais` do IndexedDB (campo `aula`, ao lado de `mapa`, `cartoes` e `questoes`; `aula_n` conta
+  as tentativas com falha) e na tabela `materiais` do Supabase (coluna `aula jsonb`, migration `20261204174030_materiais_aula`). O evento
+  aditivo `aula_gerada` leva o registro; `api/_lib/registro.js` faz a junção por `juntar`, sem apagar o mapa que chegou no mesmo lote. A
+  sincronização entre aparelhos (outro trabalho) deve tratar `materiais.aula` como parte do registro de material, igual ao mapa.
+- Concluída a missão, a aula estudada também fica em `S.mapas[topico][parte].aula`, para rever offline no Edital ("Aulas deste tópico").
+  A rodada de consolidação não apaga a aula guardada.
+- Registro: evento `aula_concluida` (topico_id, parte, telas, praticas, respondidas, acertos, tempo, respostas das práticas, modelo, missao_id)
+  mais XP (10 por concluir, 5 por prática certa). Aparece no Histórico como "Aula concluída" e na aba Aula do detalhe da missão. Rever a aula
+  no Edital não registra nem dá XP.
+- Minutos: `AGENDA.CONFIG.MIN.aula` (15) soma ao custo da parte nova só na primeira vez da parte (rodada 0). Em dia de redação, o tempo de
+  revisão garantido é limitado ao que sobra do orçamento (a revisão que não couber vai para o dia seguinte).

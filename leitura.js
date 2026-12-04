@@ -75,6 +75,9 @@ function gerarAula(tid,J,k,opc){
   var m=material(tid,chave)||novoMaterial(tid,J,k);
   if(m.aula&&aulaAtiva()&&AULA.valida(m.aula))return {ok:true,aula:m.aula};
   return X.iaChamar({acao:'aula',disciplina:d.nome,topico:t.nome,trechos:lista,parte:{n:k+1,total:n},evitar:existentes(tid)},'/api/missao').then(function(r){
+   // O registro é lido de novo DEPOIS da chamada: o mapa (da leitura ou da missão) pode ter sido guardado enquanto a aula era gerada,
+   // e gravar o objeto antigo apagaria o mapa (atualização perdida).
+   m=material(tid,chave)||m;
    if(r&&r.ok&&r.aula&&aulaAtiva()&&AULA.valida(r.aula)){
     m.aula=r.aula;m.aula_modelo=r.modelo||null;m.aula_em=new Date().toISOString();
     return guardar(m).then(function(){
@@ -156,14 +159,14 @@ function processar(w){
  function marca(r){if(!falhou)falhou=r||{ok:false,erro:'falha'}}
  function pMapa(){
   return X.iaChamar({acao:'mapa',disciplina:d.nome,topico:t.nome,trechos:lista,parte:{n:w.idx+1,total:n}},'/api/missao').then(function(r){
-   if(r&&r.ok&&r.mapa){fez=true;return guardarMapa(m,r.mapa,r.modelo)}
+   if(r&&r.ok&&r.mapa){fez=true;m=material(w.tid,w.chave)||m;return guardarMapa(m,r.mapa,r.modelo)}
    marca(r);
   });
  }
  function pCartoes(){
   return X.iaChamar({acao:'cartoes',disciplina:d.nome,topico:t.nome,trechos:lista,existentes:existentes(w.tid),quantidade:CFG.CARTOES_POR_JANELA||8},'/api/gerar').then(function(r){
    if(!(r&&r.ok)){marca(r);return}
-   return adicionarCartoes(w.tid,r.cartoes||[]).then(function(k){m.cartoes=true;m.n_cartoes=(m.n_cartoes||0)+k;fez=true;return guardar(m)});
+   return adicionarCartoes(w.tid,r.cartoes||[]).then(function(k){m=material(w.tid,w.chave)||m;m.cartoes=true;m.n_cartoes=(m.n_cartoes||0)+k;fez=true;return guardar(m)});
   });
  }
  function pQuestoes(){
@@ -172,7 +175,7 @@ function processar(w){
    return q.gerarJanela({tid:w.tid,j:w.idx,chave:w.chave,trechos:lista,disciplina:d.nome,topico:t.nome,evitar:evitarQuestoes(w.tid)});
   }).then(function(r){
    if(r&&r.ok===false){marca(r);return}
-   m.questoes=true;fez=true;return guardar(m);
+   m=material(w.tid,w.chave)||m;m.questoes=true;fez=true;return guardar(m);
   },function(e){marca({ok:false,erro:'falha',mensagem:String((e&&e.message)||'falha')})});
  }
  function pAula(){

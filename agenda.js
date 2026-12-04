@@ -138,7 +138,7 @@
     var pronta = !!(t.prontas && t.prontas[j]);
     var o = { tid: a.tid, nome: a.nome || t.nome, disc: a.disc || t.disc, j: j, n: t.n, rodada: a.rodada || 0, fase: a.fase || 'cobertura', motivo: a.motivo || '', reinicia: !!a.reinicia, pronta: pronta,
       qN: CONFIG.NOVO.questoes, cartoesNovos: CONFIG.NOVO.cartoes_estimados };
-    o.aula = !o.rodada;   // projeção: parte nova na primeira vez ganha aula (a leitura gera uma por janela)
+    o.aula = !o.rodada && !!(t.aulas && t.aulas[j]);   // só conta a aula que já existe (gerada pela leitura); sem ela o dia é só o mapa
     if (!pronta) E._motivoNovo = E.lerAtivo ? 'gerando' : 'sem_leitura';
     return o;
   }
@@ -267,7 +267,7 @@
   function alvoNovoAtual(S) { var s = clone(S); s.novo = undefined; s.novoBloqueado = false; return alvoNovo(s); }
   function resumirDia(data, k, u, feito) {
     return { data: data, indice: k, feito: !!feito, livre: !!u.livre, motivo: u.motivo || '', minutos: u.minutos || 0, pesada: !!u.pesada,
-      blocos: (u.blocos || []).map(function (b) { return { tipo: b.tipo, rotulo: ROTULO[b.tipo] || b.tipo, n: b.n, min: b.min, tid: b.tid || null, nome: b.tn || null, j: b.j === undefined ? null : b.j, total: b.total === undefined ? null : b.total, rodada: b.rodada || 0,
+      blocos: (u.blocos || []).map(function (b) { return { tipo: b.tipo, rotulo: ROTULO[b.tipo] || b.tipo, n: b.n, min: b.min, tid: b.tid || null, nome: b.tn || null, j: b.j === undefined ? null : b.j, total: b.total === undefined ? null : b.total, rodada: b.rodada || 0, aula: !!b.aula,
         itens: b.itens ? b.itens.map(function (i) { return { tid: i.tid, j: i.j, nome: i.tn, n: i.n }; }) : null }; }) };
   }
 
@@ -300,7 +300,7 @@
       if (b.tipo === 'rev_cartoes') p.push(b.n + (b.n === 1 ? ' cartão para rever' : ' cartões para rever'));
       else if (b.tipo === 'rev_questoes') p.push(b.n + (b.n === 1 ? ' questão para rever' : ' questões para rever'));
       else if (b.tipo === 'releitura') p.push(b.n === 1 ? 'uma releitura de mapa' : (NUM[b.n] || b.n) + ' releituras de mapa');
-      else if (b.tipo === 'novo') p.push((b.rodada > 0 ? 'uma parte para consolidar' : 'uma parte nova') + ' (' + b.tn + ', parte ' + (b.j + 1) + ' de ' + b.total + ')');
+      else if (b.tipo === 'novo') p.push((b.rodada > 0 ? 'uma parte para consolidar' : 'uma parte nova' + (b.aula ? ' com aula' : '')) + ' (' + b.tn + ', parte ' + (b.j + 1) + ' de ' + b.total + ')');
       else if (b.tipo === 'redacao') p.push('a redação');
     });
     if (!p.length) return '';

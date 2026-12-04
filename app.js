@@ -174,7 +174,7 @@ function calRotuloBloco(b){
  if(b.tipo==='rev_cartoes')return b.n+(b.n===1?' cartão para rever':' cartões para rever');
  if(b.tipo==='rev_questoes')return b.n+(b.n===1?' questão para rever':' questões para rever');
  if(b.tipo==='releitura')return b.n===1?'Releitura: '+esc((b.itens&&b.itens[0]&&b.itens[0].nome)||'mapa')+(b.itens&&b.itens[0]?', parte '+(b.itens[0].j+1):''):b.n+' releituras de mapa';
- if(b.tipo==='novo')return (b.rodada>0?'Consolidação: ':'Parte nova: ')+esc(b.nome||'')+(b.total?', parte '+(b.j+1)+' de '+b.total:'');
+ if(b.tipo==='novo')return (b.rodada>0?'Consolidação: ':'Parte nova: ')+esc(b.nome||'')+(b.total?', parte '+(b.j+1)+' de '+b.total:'')+(b.aula?', com aula':'');
  if(b.tipo==='redacao')return 'Redação';
  return esc(b.rotulo||b.tipo);
 }
@@ -526,8 +526,9 @@ function dadosAgenda(){
   var J=JAN[o.tid]&&JAN[o.tid].sig===sigTopico(o.tid)?JAN[o.tid].val:null;
   if(!J){carregando=true;return}
   var inf=window.PRIO&&PRIO.pronto()?PRIO.info(o.tid):null,pr=[];
-  for(var k=0;k<J.js.length;k++){var mt=window.LEIT&&LEIT.material(o.tid,chaveJan(J,k));pr.push(!!(mt&&mt.mapa&&(!window.QB||mt.questoes)))}
-  tops.push({tid:o.tid,nome:o.nome,disc:o.disc,n:J.js.length,prontas:pr,peso:inf?inf.peso:50,classe:inf?(inf.conhecido?inf.classe:'sem_peso'):'sem_peso'});
+  var au=[];
+  for(var k=0;k<J.js.length;k++){var mt=window.LEIT&&LEIT.material(o.tid,chaveJan(J,k));pr.push(!!(mt&&mt.mapa&&(!window.QB||mt.questoes)));au.push(!!(mt&&mt.aula&&window.AULA&&AULA.valida(mt.aula)))}
+  tops.push({tid:o.tid,nome:o.nome,disc:o.disc,n:J.js.length,prontas:pr,aulas:au,peso:inf?inf.peso:50,classe:inf?(inf.conhecido?inf.classe:'sem_peso'):'sem_peso'});
   var c=S.cob[o.tid];if(c){var ate=c.fim?J.js.length:Math.min(c.j||0,J.js.length);for(var q=0;q<ate;q++)estudadas[o.tid+'|'+chaveJan(J,q)]=1}
  });
  var cart=SRS.todos().filter(function(c){return c.fsrs.reps>0}).map(function(c){return {id:c.id,tid:c.topico_id||null,due:diaLocal(c.due),reps:c.fsrs.reps,estab:c.fsrs.stability||0}});
@@ -856,7 +857,7 @@ function briefing(){
  var stt=UI.mst||{},mm=UI.mmsg||preMissao(),espera=UI.entrar&&UI.mbusy;
  var prep=mm?'<p class="src" id="m-msg" role="status">'+esc(mm)+(/Ajustes/.test(mm)?' <a href="#ajustes">Abrir Ajustes</a>':'')+'</p>':'';
  if(UI.mbusy&&!missPronta()&&!UI.entrar)prep+='<p class="src" id="m-bg" role="status">Preparando a missão de hoje em segundo plano.</p>';
- if(espera&&UI.mst&&!missPronta())prep+='<p class="src">A missão abre sozinha quando ficar pronta.</p><ul class="clean mst-l"><li>Mapa: '+esc(stt.mapa||'-')+'</li><li>Questões: '+esc(stt.q||'-')+'</li>'+(stt.aula?'<li>Aula: '+esc(stt.aula)+'</li>':'')+'</ul>';
+ if(espera&&UI.mst&&!missPronta())prep+='<p class="src">A missão abre sozinha quando ficar pronta.</p><ul class="clean mst-l"><li>Mapa: '+esc(stt.mapa||'-')+'</li><li>Questões: '+esc(stt.q||'-')+'</li>'+'</ul>';
  prep+='<p class="src" id="auto-st" role="status">'+esc(AUTO.texto())+'</p>';
  var miolo='<div>'+(P.length?'<ol class="fases">'+fases+'</ol>':'')+(descHoje?'<button class="btn big brief-b" id="desfazer-descanso" type="button">Estudar hoje mesmo assim</button>':'')+(podeIniciar?'<button class="btn primary big brief-b" id="start" type="button"'+(espera?' disabled':'')+'>'+ic(S.done?'check':'play')+(espera?'Preparando...':btn)+'</button>':'')+prep+'</div>';
  var semMaterial=!m&&!al&&!P.length&&!topicosComTexto().length;
