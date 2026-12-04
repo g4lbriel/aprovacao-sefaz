@@ -546,7 +546,7 @@ function ctxAgora(){
  var E=dadosAgenda(),m=S.miss;
  E.hoje=hoje();E.descanso=S.descansos.indexOf(E.hoje)>=0;E.redHoje=redHoje();
  if(S.done){E.hojeFeito=true;E.hojeUnidade=S.dia&&S.dia.dia===E.hoje?S.dia:{blocos:[],minutos:0}}
- else if(m&&missPronta()){
+ else if(m&&!m.concluida&&missPronta()){
   var nq=(m.q||[]).filter(function(id){var q=QB.get(id);return q&&!q.removida}).length,nc=SRS.todos().filter(function(c){return c.fsrs.reps===0}).length;
   E.novo={tid:m.tid,nome:m.tn,disc:m.dn,j:m.j,n:m.n,rodada:m.rodada||0,fase:m.fase||'cobertura',motivo:m.motivo||'',reinicia:false,pronta:true,qN:nq,cartoesNovos:nc};
  }else if(UI.mbusy){E.novo=null;E.novoMotivo='preparando'}
@@ -684,7 +684,7 @@ function filaCartoes(){
  if(!S.cd.fila||!S.cd.fila.length){
   var ps=stepAtual();
   if(ps&&ps.rev){var b=blocoDe(ps.b);S.cd.fila=((b&&b.ids)||[]).filter(function(id){return !!SRS.get(id)})}   // revisão: os cartões vencidos escolhidos pela unidade do dia
-  else{var nb=blocoDe('novo');S.cd.fila=AUTO.montarFila(missTid(),{modo:'novos',limite:nb&&nb.cLimite})}
+  else{var nb=blocoDe('novo');var NV=AGENDA.CONFIG.NOVO;S.cd.fila=AUTO.montarFila(missTid(),{modo:'novos',limite:nb&&(nb.reduzido?NV.cartoes_novos_redacao:NV.cartoes_novos)})}
  }
  return S.cd.fila;
 }

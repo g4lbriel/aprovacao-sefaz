@@ -61,10 +61,10 @@ const dbCards=pg=>pg.evaluate(()=>DB.cards.todos());
   ok((await pg.textContent('body')).includes('nenhuma para hoje'),'ainda nada vencido logo depois');
   // simula passar dos dias: vence tudo
   await pg.evaluate(async()=>{const l=await DB.cards.todos();for(const c of l){c.due=new Date(Date.now()-864e5*2).toISOString();c.fsrs.due=c.due;c.fsrs.last_review=new Date(Date.now()-864e5*5).toISOString();c.fsrs.elapsed_days=0;await DB.cards.put(c)}
-   const e=await DB.get('estado');e.step=2;e.started=true;e.done=false;e.cd={i:0,flip:false,rated:0,fila:null};await DB.set('estado',e)});
+   const e=await DB.get('estado');e.dia=null;e.miss=null;e.step=0;e.started=false;e.done=false;e.cd={i:0,flip:false,rated:0,fila:null};await DB.set('estado',e)});
   await pg.reload();await pg.waitForSelector('#start');
-  const kpi=await pg.$$eval('.kpi',k=>k.map(x=>x.innerText.replace(/\s+/g,' ')).find(t=>t.includes('Revisões vencidas')));
-  ok(new RegExp(N+' Revisões vencidas').test(kpi),'KPI mostra '+N+' revisões vencidas: '+kpi);
+  const kpi=await pg.$$eval('.kpi',k=>k.map(x=>x.innerText.replace(/\s+/g,' ')).find(t=>t.includes('Revisões para hoje')));
+  ok(+((/(\d+) Revisões para hoje/.exec(kpi||'')||[])[1])>=N,'KPI mostra ao menos '+N+' revisões para hoje (os cartões vencidos e, no que sobra, questões ainda não vistas): '+kpi);
   await pg.screenshot({path:`inicio-${nome}.png`});
   await pg.click('#start');await pg.waitForSelector('#flip');
   ok(await pg.evaluate(n=>new RegExp('Cartão 1 de '+n+' · revisão','i').test(document.body.innerText),N),'passo de cartões abre com '+N+' revisões');
