@@ -3,6 +3,7 @@
     "api/gerar.js": { "maxDuration": 60 },
     "api/discursiva.js": { "maxDuration": 60 },
     "api/missao.js": { "maxDuration": 60 },
+    "api/questoes.js": { "maxDuration": 60 },
     "api/historico.js": { "maxDuration": 30 },
     "api/classificar.js": { "maxDuration": 60 },
     "api/transcrever.js": { "maxDuration": 60 }
