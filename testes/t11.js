@@ -21,7 +21,7 @@ const SEM_PESO='00000000-0000-4000-8000-000000000001';
  const cReal=PRIO.classificar(pesosDe(J),J.parametros);
  ok(J.provisorio===true&&ids.length===NTOP&&J.total_pontos===175,'arquivo provisório, '+NTOP+' tópicos do catálogo, 175 pontos');
  ok(J.disciplinas.reduce((a,d)=>a+d.pontos,0)===175&&J.disciplinas.find(d=>d.id==='informatica').pontos===60,'pontos por disciplina somam 175 (Informática 60)');
- const cat=JSON.parse(fs.readFileSync(path.join(RAIZ,'conteudo/manifest.json'),'utf8')).arquivos.map(a=>a.topico_id);
+ const cat=JSON.parse(fs.readFileSync(path.join(RAIZ,'docs/conteudo-ia-arquivado/manifest.json'),'utf8')).arquivos.map(a=>a.topico_id);
  ok([...new Set(cat)].every(t=>J.topicos[t]),'todo tópico do conteúdo preparado tem peso');
  const c=PRIO.classificar(pesos,J.parametros);
  const tot=ids.reduce((a,i)=>a+pesos[i].peso,0),nuc=ids.filter(i=>c.mapa[i].classe==='nucleo');

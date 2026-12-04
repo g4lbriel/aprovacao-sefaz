@@ -56,7 +56,8 @@ function registrarFalha(j){
 function leitura(){
  if(busyLeit||!X)return Promise.resolve();
  if(!ativoLer()){haTrabalho=false;if(window.LEIT)LEIT.wake(false);avisar();return Promise.resolve()}
- if(X.UI.importando){return Promise.resolve()}
+ if(X.UI.importando)return Promise.resolve();
+ if(X.UI.mprom){agendar(1500);return Promise.resolve()}   // a missão está preparando o mesmo texto: espera, para não gerar duas vezes
  return LEIT.proximo().then(function(w){
   haTrabalho=!!w;
   if(!w){LEIT.wake(false);LEIT.conferirLidos();avisar();return}

@@ -3,21 +3,49 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const LOGICA='c469ce1c-f529-4732-b26e-3d2e3901c9b3',GESTAO='a6e6b33f-9439-4b5f-b49b-4635b2190919';
 const TOK='sk-teste-valido-1234567890';
 const VF_OK=['1','0','1','0','0'],SIM_OK=[1,3,0];   // respostas certas do simulado falso
-// Depois do desbloqueio: cadastra token e modelos, carrega o conteúdo preparado de um tópico.
-async function preparar(pg,{topico=LOGICA,semConteudo=false,semToken=false}={}){
+// Depois do desbloqueio: cadastra token e modelos, cria o catálogo de teste (semear), carrega o texto arquivado de um tópico e liga a leitura.
+async function preparar(pg,{topico=LOGICA,semConteudo=false,semToken=false,semLer=false,semSemear=false}={}){
  if(!semToken){
   await pg.goto(B+'/#ajustes');await pg.waitForSelector('#ia-card');await sleep(300);
   await pg.fill('#tok',TOK);await pg.click('#ia-testar');await pg.waitForSelector('#mod-p');
   await pg.selectOption('#mod-p','gpt-5');await pg.selectOption('#mod-f','gpt-5-mini');await pg.click('#ia-salvar');
   await pg.waitForFunction(()=>/Modelos salvos/.test(document.getElementById('ia-msg').textContent));
  }
+ if(!semSemear)await semear(pg);
  if(!semConteudo){
-  await pg.goto(B+'/#disciplinas');await pg.waitForSelector('[data-top="'+topico+'"]');
-  await pg.click('[data-top="'+topico+'"]');await pg.waitForSelector('#prep-topico');await pg.click('#prep-topico');
-  await pg.waitForFunction(t=>CONT.arquivosDe(t).length>0&&CONT.arquivosDe(t).every(a=>a.status!=='extraindo')&&!document.getElementById('prep-topico'),topico,{timeout:60000});
+  await carregarConteudo(pg,topico);
  }
+ // O sistema agora só lê quando o botão "Ler com a IA" é tocado: os testes antigos ligam a leitura aqui (o comportamento automático de antes).
+ if(!semLer)await pg.evaluate(()=>{LEIT.ligar()});
  await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');
 }
+// ---- Catálogo e conteúdo de teste (o app agora nasce vazio) ----
+const CATALOGO=require('./fx/catalogo.json');
+// Cria disciplinas e tópicos com os mesmos UUIDs do catálogo antigo, pela API do app (CONT). topicos: lista de ids (padrão: os 32).
+async function semear(pg,{topicos}={}){
+ await pg.waitForFunction(()=>window.CONT&&window.DB,null,{timeout:20000});
+ await pg.evaluate(async({cat,topicos})=>{
+  const quer=t=>!topicos||topicos.includes(t[1]);
+  for(let i=0;i<cat.disciplinas.length;i++){
+   const d=cat.disciplinas[i],ts=cat.topicos.filter(t=>t[0]===d[0]&&quer(t));
+   if(!ts.length)continue;
+   if(!CONT.disciplina(d[0]))await CONT.addDisciplina(d[1],d[2],d[0],i);
+   for(let j=0;j<ts.length;j++){const t=ts[j];if(!CONT.topico(t[1]))await CONT.addTopico(d[0],t[2],t[1],cat.topicos.filter(x=>x[0]===d[0]).findIndex(x=>x[1]===t[1]))}
+  }
+ },{cat:CATALOGO,topicos:topicos||null});
+}
+// Importa no tópico os arquivos de texto arquivados (docs/conteudo-ia-arquivado, servidos em /conteudo/ só pelo servidor de teste).
+async function carregarConteudo(pg,topico){
+ await pg.evaluate(async t=>{
+  const mf=await (await fetch('/conteudo/manifest.json')).json();
+  for(const a of mf.arquivos.filter(x=>x.topico_id===t)){
+   const tx=await (await fetch('/conteudo/'+a.arquivo)).text();
+   try{await CONT.importar(new File([tx],a.arquivo,{type:'text/markdown'}),t,function(){})}catch(e){if(!e||e.codigo!=='duplicado')throw e}
+  }
+ },topico);
+ await pg.waitForFunction(t=>CONT.arquivosDe(t).length>0&&CONT.arquivosDe(t).every(a=>a.status!=='extraindo'),topico,{timeout:60000});
+}
+
 // Espera o sistema terminar sozinho o que faz em segundo plano (cartões, missão, classificação).
 async function esperarAuto(pg,ms=40000){
  await sleep(400);
@@ -75,4 +103,4 @@ async function passarSim(pg,resp=SIM_OK,antes){
  if(await pg.$('#disc-hoje')){await pg.click('#next')}
  await pg.waitForSelector('.stamp');
 }
-module.exports={B,sleep,esperarAuto,abrirClassificador,tipos,LOGICA,GESTAO,TOK,VF_OK,SIM_OK,txt,preparar,iniciar,passarVf,passarCartoes,passarSim};
+module.exports={semear,carregarConteudo,CATALOGO,B,sleep,esperarAuto,abrirClassificador,tipos,LOGICA,GESTAO,TOK,VF_OK,SIM_OK,txt,preparar,iniciar,passarVf,passarCartoes,passarSim};

@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {B,sleep,LOGICA,TOK,esperarAuto,tipos}=require('./lib');
+const {semear,B,sleep,LOGICA,TOK,esperarAuto,tipos}=require('./lib');
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 const GOV='51d78806-61c6-44a1-9710-292568b53077',ENG='c64b438b-0cb9-4b7a-ae76-463e2414ef5c';
 const iaCfg=(k,v)=>fetch(B+'/__'+k+'?'+v);
@@ -12,7 +12,7 @@ const iaCfg=(k,v)=>fetch(B+'/__'+k+'?'+v);
   const erros=[];pg.on('pageerror',e=>erros.push(e.message));
   pg.on('console',m=>{if(m.type()==='error'&&!/fonts|ERR_FAILED|ERR_INTERNET|503|Failed to load resource/.test(m.text()))erros.push('console: '+m.text())});
   await pg.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.abort());
-  await pg.goto(B);await pg.fill('#gc','1234');await pg.click('#gf button');await pg.waitForSelector('.brief');
+  await pg.goto(B);await pg.fill('#gc','1234');await pg.click('#gf button');await pg.waitForSelector('.brief');await semear(pg);
   const txt=async(sel)=>pg.evaluate(s=>document.querySelector(s||'#app').innerText,sel);
   const topDe=nomeArq=>pg.evaluate(n=>{const a=CONT.discs().flatMap(d=>d.t).flatMap(t=>CONT.arquivosDe(t[3]).map(x=>({n:x.nome,t:t[3],c:x.classif}))).find(x=>x.n===n);return a||null},nomeArq);
   const cartoesDe=tid=>pg.evaluate(t=>SRS.todos().filter(c=>c.topico_id===t).length,tid);

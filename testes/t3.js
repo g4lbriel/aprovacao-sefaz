@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('playwright');const fs=require('fs');const {semear}=require('./lib');
 const B='http://localhost:'+(process.env.PORT||4100);
 const fake=async()=>(await fetch(B+'/__fake')).json();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -13,7 +13,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   const erros=[];pg.on('pageerror',e=>erros.push(e.message));
   pg.on('console',m=>{if(m.type()==='error'&&!/fonts|ERR_FAILED|ERR_INTERNET/.test(m.text()))erros.push('console: '+m.text())});
   await pg.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.abort());
-  await pg.goto(B);await pg.fill('#gc','1234');await pg.click('#gf button');await pg.waitForSelector('.brief');
+  await pg.goto(B);await pg.fill('#gc','1234');await pg.click('#gf button');await pg.waitForSelector('.brief');await semear(pg);
   await pg.goto(B+'/#disciplinas');await pg.waitForSelector('.region');await sleep(2000);
   ok((await pg.$$('.region')).length===4,'4 disciplinas de exemplo semeadas');
   let f=await fake();
