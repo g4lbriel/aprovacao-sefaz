@@ -24,10 +24,9 @@ var IC={
 };
 function ic(n){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[n]+'</svg>'}
 
-var STEPS_ALL={mapa:{k:'mapa',t:'Mapa do assunto',m:6},q:{k:'q',t:'Questões da parte',m:15},cards:{k:'cards',t:'Cartões',m:5},disc:{k:'disc',t:'Redação',m:60}};
-/* Sequência do dia. Não há escolha de modo nem de versão: quem decide o que entra é o plano. A redação só entra nos dias
-   em que o sistema decide (REDPLANO.redacaoHoje, espaçada); a decisão é tomada uma vez por dia e guardada em S.redDia. */
-var SEQ_BASE=['mapa','q','cards'];
+/* Sequência do dia = unidade do dia (agenda.js, AGENDA.compor): revisões, releitura, parte nova e redação. Não há escolha de modo nem
+   de versão: quem decide o que entra é o plano. A redação só entra nos dias em que o sistema decide (REDPLANO.redacaoHoje, espaçada);
+   a decisão é tomada uma vez por dia e guardada em S.redDia. A unidade fica em S.dia e congela quando o dia começa. */
 function redHoje(){
  if(!S.redDia||S.redDia.dia!==hoje()){
   var r=REDPLANO.redacaoHoje({hoje:hoje(),dias:S.dias,descansos:S.descansos,redacoes:S.redacoes.map(function(x){return {em:x.em}}),rascunho:!!(S.red&&S.red.proposta)});
@@ -35,11 +34,26 @@ function redHoje(){
  }
  return S.redDia;
 }
-function seqHoje(){return redHoje().sim?SEQ_BASE.concat('disc'):SEQ_BASE}
-function passos(){return seqHoje().map(function(k){return STEPS_ALL[k]})}
+var PM={u:null,val:[]};
+function passosDe(u){
+ if(PM.u===u)return PM.val;
+ var p=[];
+ (u.blocos||[]).forEach(function(b){
+  if(b.tipo==='rev_cartoes')p.push({k:'cards',b:b.id,t:'Revisão de cartões',m:b.min,rev:true});
+  else if(b.tipo==='rev_questoes')p.push({k:'q',b:b.id,t:'Revisão de questões',m:b.min,rev:true});
+  else if(b.tipo==='releitura')(b.itens||[]).forEach(function(it){p.push({k:'mapa',b:b.id,t:'Releitura: '+it.tn+', parte '+(it.j+1),m:b.porItem,rec:true,ref:it})});
+  else if(b.tipo==='novo'){p.push({k:'mapa',b:b.id,t:b.rodada>0?'Mapa em recordação':'Mapa do assunto',m:b.min_mapa,rec:b.rodada>0});p.push({k:'q',b:b.id,t:'Questões da parte',m:b.min_q});p.push({k:'cards',b:b.id,t:'Cartões novos',m:b.min_c})}
+  else if(b.tipo==='redacao')p.push({k:'disc',b:b.id,t:'Redação',m:b.min});
+ });
+ PM={u:u,val:p};return p;
+}
+function diaAtual(){var u=S.dia;if(u&&u.dia===hoje()&&(u.congelado||S.started||S.done))return u;return diaHoje()}
+function passos(){return passosDe(diaAtual())}
 function passoK(){var p=passos()[S.step];return p?p.k:null}
-function temPasso(k){return seqHoje().indexOf(k)>=0}
+function stepAtual(){return passos()[S.step]||null}
+function temPasso(k){return passos().some(function(p){return p.k===k})}
 function minutos(){return passos().reduce(function(a,x){return a+x.m},0)}
+function blocoDe(id){return (diaAtual().blocos||[]).filter(function(b){return b.id===id})[0]||null}
 /* Pegadinhas usuais da banca (mesma lista fechada do servidor, questoes.js). Etiquetam as questões e os seus erros. */
 var TRUQUES=(window.QB&&QB.TRUQUES)||[['absoluta','Palavra absoluta'],['vizinho','Conceito vizinho'],['quem','Trocou quem faz'],['inverteu','Inverteu requisito ou relação'],['numero','Trocou prazo ou número'],['nao_responde','Verdadeira, mas não responde'],['sigla','Sigla ou versão trocada'],['generaliza','Generalização indevida'],['excecao','Exceção esquecida'],['norma','Contrariou a norma ou o padrão']];
 var CAIXAS=[['nao_sabia','Não sabia'],['li_errado','Li errado'],['banca','A banca enganou']];
@@ -47,7 +61,7 @@ function rotuloDe(l,k){for(var i=0;i<l.length;i++){if(l[i][0]===k)return l[i][1]
 
 /* ---------- Estado ---------- */
 var KEY='aprovacao-proto-'+(document.body.dataset.tema||'x');
-var S={limpo:1,ler:null,miss:null,cob:{},mapas:{},vistos:{},step:0,q:{i:0,fila:null,pick:[],err:{},rev:{}},cd:{i:0,flip:false,rated:0,fila:null},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],cartRem:[],prox:null,gen:{},ger:{},red:null,redacoes:[],gerD:{},redDia:null};
+var S={limpo:1,ler:null,miss:null,cob:{},rel:{},dia:null,agenda:{semNovo:0},mapas:{},vistos:{},step:0,q:{i:0,fila:null,pick:[],err:{},rev:{}},cd:{i:0,flip:false,rated:0,fila:null},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],cartRem:[],prox:null,gen:{},ger:{},red:null,redacoes:[],gerD:{},redDia:null};
 var lastSaved='',saveT=null;
 function snapshot(){return JSON.parse(JSON.stringify(S))}
 function flushSave(){
@@ -149,10 +163,39 @@ function plano(){
  var ph=[['Cobertura',.5],['Consolidação',.3],['Reta final',.2]].map(function(p){return '<div class="phase"><span>'+p[0]+'</span><div class="bar"><i style="width:'+p[1]*100+'%"></i></div><span class="num muted">'+Math.round(S.hrs*p[1])+' h</span></div>'}).join('');
  var hj=new Date(),dw=(hj.getDay()+6)%7;
  var wk=['S','T','Q','Q','S','S','D'].map(function(l,i){var d=new Date(hj.getFullYear(),hj.getMonth(),hj.getDate()-dw+i),iso=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());return '<div>'+l+'<b class="'+(S.dias.indexOf(iso)>=0?'d':(S.descansos.indexOf(iso)>=0?'r':''))+(iso===hoje()?' t':'')+'">'+d.getDate()+'</b></div>'}).join('');
- return '<div class="page"><header class="page-head"><div><p class="eyebrow">Projeto</p><h1 class="h1">Plano de estudo</h1></div><span class="chip warn">Simulação</span></header>'+
+ return '<div class="page"><header class="page-head"><div><p class="eyebrow">Projeto</p><h1 class="h1">Plano de estudo</h1></div><span class="chip warn">Simulação</span></header>'+calendarioHtml()+
  '<section class="card"><div class="card-h"><h2 class="h2">Sefaz-BA, Agente de Tributos, Tecnologia</h2><span class="chip">Banca: Cesgranrio</span></div><div class="form"><div class="field"><label for="hrs">Tempo total, em horas</label><input id="hrs" class="input" type="number" min="10" max="1000" value="'+S.hrs+'"></div><div class="field"><label for="day">Tempo por dia, em horas</label><input id="day" class="input" type="number" min="0.5" max="10" step="0.5" value="'+S.day+'"></div></div>'+
  '<p style="margin-top:14px"><b>'+dias+' dias</b> de estudo. Se começar hoje, termina em <b>'+fim+'</b>.</p><p class="src" style="margin-top:4px">Valores definitivos de prazo e tempo diário ficam para depois do edital.</p></section>'+
  '<section class="grid cols-2"><div class="card"><h2 class="h2" style="margin-bottom:12px">Fases</h2><div style="display:flex;flex-direction:column;gap:12px">'+ph+'</div></div><div class="card"><h2 class="h2" style="margin-bottom:12px">Esta semana</h2><div class="days">'+wk+'</div><p class="src" style="margin-top:12px">Laranja: dia estudado. Azul: descanso registrado. Dia sem estudo não zera nada.</p>'+descansoHoje()+'</div></section></div>'}
+/* Calendário automático: projeção dos próximos dias a partir do que existe agora (agenda.js). Não há edição nem escolha: muda sozinho quando chega arquivo,
+   quando a leitura termina uma parte, quando o FSRS marca revisões ou quando um dia é perdido. */
+var DIAS_SEM=['dom','seg','ter','qua','qui','sex','sáb'];
+function calRotuloBloco(b){
+ if(b.tipo==='rev_cartoes')return b.n+(b.n===1?' cartão para rever':' cartões para rever');
+ if(b.tipo==='rev_questoes')return b.n+(b.n===1?' questão para rever':' questões para rever');
+ if(b.tipo==='releitura')return b.n===1?'Releitura: '+esc((b.itens&&b.itens[0]&&b.itens[0].nome)||'mapa')+(b.itens&&b.itens[0]?', parte '+(b.itens[0].j+1):''):b.n+' releituras de mapa';
+ if(b.tipo==='novo')return (b.rodada>0?'Consolidação: ':'Parte nova: ')+esc(b.nome||'')+(b.total?', parte '+(b.j+1)+' de '+b.total:'');
+ if(b.tipo==='redacao')return 'Redação';
+ return esc(b.rotulo||b.tipo);
+}
+function calendarioHtml(){
+ var E=ctxAgora();
+ if(E.carregando){carregarPlano();return '<section class="card" id="cal"><div class="card-h"><div><p class="eyebrow">Calendário automático</p><h2 class="h2">Próximos dias</h2></div></div><p class="muted">Montando o calendário a partir do seu material.</p></section>'}
+ var R=AGENDA.projetar(E,AGENDA.CONFIG.PROJECAO.dias),h=hoje(),orc=AGENDA.CONFIG.ORCAMENTO_MIN;
+ var linhas=R.dias.map(function(d){
+  var dt=new Date(d.data+'T12:00:00'),rot=d.indice===0?'Hoje':(d.indice===1?'Amanhã':DIAS_SEM[dt.getDay()]);
+  var cont=d.livre?'<p class="cal-l">'+esc(AGENDA.textoMotivo(d.motivo||'livre'))+'</p>':'<ul class="cal-b">'+d.blocos.map(function(b){return '<li class="cb-'+b.tipo+'">'+calRotuloBloco(b)+'</li>'}).join('')+'</ul>';
+  var pc=Math.min(100,Math.round(d.minutos/orc*100));
+  return '<li class="cal-r'+(d.indice===0?' hoje':'')+(d.feito?' feito':'')+(d.livre?' livre':'')+'" data-dia="'+d.data+'"><div class="cal-d"><b>'+dt.getDate()+'</b><span>'+rot+'</span><small>'+p2(dt.getMonth()+1)+'/'+p2(dt.getDate())+'</small></div><div class="cal-c">'+cont+(d.livre?'':'<div class="cal-m"><span class="cal-bar"><i style="width:'+pc+'%"></i></span><span class="cal-min">'+d.minutos+' min'+(d.feito?' · feito':'')+(d.pesada?' · dia pesado':'')+'</span></div>')+'</div></li>';
+ }).join('');
+ var rs=R.resumo,horas=rs.minutos?(rs.minutos>=60?(Math.round(rs.minutos/6)/10).toString().replace('.',',')+' h':rs.minutos+' min'):'-';
+ var pes=R.dias.filter(function(d){return d.pesada}).length;
+ var lim=AGENDA.textoLimite(R.limite);
+ return '<section class="card" id="cal"><div class="card-h"><div><p class="eyebrow">Calendário automático</p><h2 class="h2">Próximos '+rs.dias+' dias</h2></div><span class="chip">Sem edição manual</span></div>'+
+  '<p>'+(rs.diasDeEstudo?'<b>'+rs.diasDeEstudo+'</b> de '+rs.dias+' dias com estudo, cerca de <b>'+horas+'</b> no total, até '+AGENDA.CONFIG.ORCAMENTO_MIN+' minutos por dia.':'Nenhum dia com estudo previsto ainda.')+(pes?' '+pes+(pes===1?' dia com a carga mais alta, em que a parte nova espera.':' dias com a carga mais alta, em que a parte nova espera.'):'')+'</p>'+
+  (lim?'<p class="src" id="cal-lim">'+esc(lim)+'</p>':'')+
+  '<ol class="cal">'+linhas+'</ol><p class="src">O calendário é uma projeção: ele se refaz sozinho quando chega arquivo novo, quando a leitura termina uma parte, quando o FSRS marca revisões ou quando você perde um dia. Dia perdido não zera nada, o que venceu entra nos dias seguintes, os mais atrasados primeiro, até o limite do dia.</p></section>';
+}
 function descansoHoje(){var h=hoje();if(S.dias.indexOf(h)>=0)return '';if(S.descansos.indexOf(h)>=0)return '<p style="margin-top:12px"><span class="chip ok">Descanso de hoje registrado</span></p>';return '<div style="margin-top:12px"><button class="btn" type="button" id="descanso">Registrar descanso de hoje</button><p class="src" style="margin-top:8px">Só marca o dia. Nada zera e as revisões continuam esperando.</p></div>'}
 
 function ajustes(){
@@ -257,13 +300,17 @@ function missPronta(){var m=S.miss;return !!(m&&m.mapa&&questoesOk(m))}
 function filaQ(){if(!S.q.fila||!S.q.fila.length)S.q.fila=montarFilaQ();return S.q.fila}
 function nQ(){return filaQ().length}
 function qAtual(){var f=filaQ();return S.q.i<f.length?QB.get(f[S.q.i]):null}
-/* Fila do passo de questões: as da parte de hoje e, depois, as revisões vencidas pelo FSRS (as erradas primeiro). */
+/* Fila do passo de questões: as da parte nova (bloco novo) ou as revisões vencidas pelo FSRS escolhidas pela unidade do dia (bloco de revisão, erradas primeiro). */
 function montarFilaQ(){
- var m=S.miss,ids=((m&&m.q)||[]).filter(function(id){var q=QB.get(id);return q&&!q.removida}),rev={};
- var v=QB.sync.vencidas({n:QB.CONFIG.REVISAO_MAX}).filter(function(q){return ids.indexOf(q.id)<0});
- v.forEach(function(q){rev[q.id]=1});
+ var ps=stepAtual(),rev={},vivo=function(id){var q=QB.get(id);return q&&!q.removida};
+ if(ps&&ps.rev){   // bloco de revisão: as questões escolhidas pela unidade do dia (erradas primeiro)
+  var b=blocoDe(ps.b),r=((b&&b.ids)||[]).filter(vivo);
+  r.forEach(function(id){rev[id]=1});S.q.rev=rev;return r;
+ }
+ var m=S.miss,nb=blocoDe('novo'),ids=((m&&m.q)||[]).filter(vivo);
+ if(nb&&nb.qLimite)ids=ids.slice(0,nb.qLimite);
  S.q.rev=rev;
- return ids.concat(v.map(function(q){return q.id}));
+ return ids;
 }
 function missTid(){return S.miss?S.miss.tid:null}
 
@@ -286,13 +333,23 @@ function topicosComTexto(){
  return l;
 }
 /* Planejador: o sistema decide o assunto de hoje. Cobertura: lê os tópicos em ordem, uma parte por dia. Quando tudo foi lido, consolidação: volta ao tópico mais fraco. */
-function alvo(){
- var l=topicosComTexto();if(!l.length)return null;
- if(window.PRIO&&PRIO.pronto()){var pr=PRIO.escolher(l,S.cob,domTop);if(pr!==undefined)return pr}   // por prioridade (prioridade.js); sem prioridade carregada, vale a lógica abaixo
- for(var i=0;i<l.length;i++){var c=S.cob[l[i].tid];if(!c||!c.fim)return {tid:l[i].tid,nome:l[i].nome,disc:l[i].disc,fase:'cobertura',rodada:c?(c.rodada||0):0}}
- var pior=l.slice().sort(function(a,b){var da=domTop(a.tid),db=domTop(b.tid);if(da!==db)return da-db;return String((S.cob[a.tid]||{}).ult||'').localeCompare(String((S.cob[b.tid]||{}).ult||''))})[0];
- return {tid:pior.tid,nome:pior.nome,disc:pior.disc,fase:'consolidacao',rodada:((S.cob[pior.tid]||{}).rodada||0)+1,reinicia:true};
+// Liga os tópicos do catálogo aos pesos de prioridade pelo NOME (prioridade.js + prioridade-aliases.json). Recalcula só quando o catálogo muda.
+var PV='';
+function prioVinc(){
+ if(!(window.PRIO&&PRIO.pronto()))return;
+ var l=[];CONT.discs().forEach(function(d){d.t.forEach(function(t){l.push({tid:t[3],nome:t[0],disc:d.n})})});
+ var sig=l.map(function(x){return x.tid+'|'+x.nome+'|'+x.disc}).join(';');
+ if(sig!==PV){PV=sig;PRIO.vincular(l)}
 }
+// cob e dom podem ser simulados (calendário e ordem de leitura): sem argumentos valem o estado de hoje.
+function alvoCom(l,cob,dom){
+ if(!l.length)return null;
+ if(window.PRIO&&PRIO.pronto()){var pr=PRIO.escolher(l,cob,dom);if(pr!==undefined)return pr}   // por prioridade (prioridade.js); sem prioridade carregada, vale a lógica abaixo
+ for(var i=0;i<l.length;i++){var c=cob[l[i].tid];if(!c||!c.fim)return {tid:l[i].tid,nome:l[i].nome,disc:l[i].disc,fase:'cobertura',rodada:c?(c.rodada||0):0}}
+ var pior=l.slice().sort(function(a,b){var da=dom(a.tid),db=dom(b.tid);if(da!==db)return da-db;return String((cob[a.tid]||{}).ult||'').localeCompare(String((cob[b.tid]||{}).ult||''))})[0];
+ return {tid:pior.tid,nome:pior.nome,disc:pior.disc,fase:'consolidacao',rodada:((cob[pior.tid]||{}).rodada||0)+1,reinicia:true};
+}
+function alvo(){prioVinc();return alvoCom(topicosComTexto(),S.cob,domTop)}
 /* Prioridade (Pareto): textos e selos que explicam o plano. Só mostram fatos do edital de referência e contagens de tópicos, nunca chance de cair. */
 function faseRot(f){return {nucleo:'fase de núcleo',consolidacao:'fase de consolidação',complementar:'fase de complementares'}[f]||'fase de cobertura'}
 function provisorioTxt(){var d=window.PRIO&&PRIO.dados();return d&&d.provisorio?'Estimativa provisória (edital de 2022 como referência).':''}
@@ -438,7 +495,110 @@ function prepararMissao(op){
 // O usuário tocou em Iniciar antes da missão ficar pronta: entra sozinho no mapa, se ainda estiver no Início.
 function entrarMissao(){
  UI.entrar=false;
- if(route()==='inicio'){S.started=true;go('sessao');render(false)}else{toast('A missão de hoje está pronta');missRender()}
+ if(route()==='inicio'){iniciarDia();go('sessao');render(false)}else{toast('A missão de hoje está pronta');missRender()}
+}
+/* ---------- Unidade do dia e calendário (agenda.js) ---------- */
+/* Tudo é calculado no aparelho, sem IA: a unidade de hoje (S.dia) e a projeção dos próximos dias saem do que existe agora
+   (leitura pronta, cobertura, datas do FSRS, releituras e espaçamento da redação). O que o Gabriel faz é abrir e estudar. */
+function diaLocal(ts){var d=new Date(ts);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function janelasCarregadas(){return topicosComTexto().every(function(o){return JAN[o.tid]&&JAN[o.tid].sig===sigTopico(o.tid)})}
+var PLANO_CARGA=null;
+function carregarPlano(){
+ if(janelasCarregadas()||PLANO_CARGA)return;
+ PLANO_CARGA=Promise.all(topicosComTexto().map(function(o){return janelasDe(o.tid)})).catch(function(){}).then(function(){PLANO_CARGA=null;var r=route();if(r==='inicio'||r==='plano')render(true)});
+}
+function dadosAgenda(){
+ var l=topicosComTexto(),tops=[],carregando=false,estudadas={};
+ prioVinc();
+ l.forEach(function(o){
+  var J=JAN[o.tid]&&JAN[o.tid].sig===sigTopico(o.tid)?JAN[o.tid].val:null;
+  if(!J){carregando=true;return}
+  var inf=window.PRIO&&PRIO.pronto()?PRIO.info(o.tid):null,pr=[];
+  for(var k=0;k<J.js.length;k++){var mt=window.LEIT&&LEIT.material(o.tid,chaveJan(J,k));pr.push(!!(mt&&mt.mapa&&(!window.QB||mt.questoes)))}
+  tops.push({tid:o.tid,nome:o.nome,disc:o.disc,n:J.js.length,prontas:pr,peso:inf?inf.peso:50,classe:inf?(inf.conhecido?inf.classe:'sem_peso'):'sem_peso'});
+  var c=S.cob[o.tid];if(c){var ate=c.fim?J.js.length:Math.min(c.j||0,J.js.length);for(var q=0;q<ate;q++)estudadas[o.tid+'|'+chaveJan(J,q)]=1}
+ });
+ var cart=SRS.todos().filter(function(c){return c.fsrs.reps>0}).map(function(c){return {id:c.id,tid:c.topico_id||null,due:diaLocal(c.due),reps:c.fsrs.reps,estab:c.fsrs.stability||0}});
+ var qs=[],nvs=[];
+ if(window.QB){QB.todas().forEach(function(q){
+  if(q.vista>0)qs.push({id:q.id,tid:q.topico_id,due:diaLocal(q.due),errou:!!(q.ultima&&q.ultima.correta===false)});
+  else if(estudadas[q.topico_id+'|'+q.janela])nvs.push({id:q.id,tid:q.topico_id,ordem:q.ordem||0});
+ })}
+ nvs.sort(function(a,b){return a.ordem-b.ordem||(a.id<b.id?-1:1)});
+ var rel={};
+ Object.keys(S.rel||{}).forEach(function(tid){Object.keys(S.rel[tid]).forEach(function(j){if(S.mapas[tid]&&S.mapas[tid][j]&&S.mapas[tid][j].mapa)(rel[tid]=rel[tid]||{})[j]=S.rel[tid][j]})});
+ var dom=function(cob){return function(t){return Math.max(domTop(t),(cob[t]&&cob[t].fim)?1:0)}};
+ return {topicos:tops,carregando:carregando,cartoes:cart,questoes:qs,naoVistas:nvs,rel:rel,cob:JSON.parse(JSON.stringify(S.cob||{})),lerAtivo:!!(S.ler&&S.ler.ativo),semNovoSeguidos:S.agenda.semNovo||0,
+  redacao:{dias:S.dias.slice(),descansos:S.descansos.slice(),redacoes:S.redacoes.map(function(r){return {em:r.em}}),rascunho:!!(S.red&&S.red.proposta)},
+  escolher:function(cob){return alvoCom(l,cob,dom(cob))}};
+}
+// Ordem em que a leitura (Ler com a IA) deve preparar o material: a ordem do próprio plano (hoje, amanhã, núcleo por peso, resto).
+// Devolve null enquanto as janelas de texto não estão todas carregadas (a leitura cai na ordem do catálogo nesse caso).
+var ORD={k:'',v:null};
+function ordemPlano(){
+ if(!(window.AGENDA&&janelasCarregadas()))return null;
+ var l=topicosComTexto();if(!l.length)return [];
+ var k=JSON.stringify(S.cob)+'|'+PV+'|'+l.map(function(o){return o.tid+':'+sigTopico(o.tid)}).join(';')+'|'+(window.PRIO&&PRIO.pronto()?1:0);
+ if(ORD.k===k)return ORD.v;
+ var E=dadosAgenda();ORD={k:k,v:AGENDA.sequenciaNovo(E,3000).map(function(x){return {tid:x.tid,j:x.j}})};return ORD.v;
+}
+function ctxAgora(){
+ var E=dadosAgenda(),m=S.miss;
+ E.hoje=hoje();E.descanso=S.descansos.indexOf(E.hoje)>=0;E.redHoje=redHoje();
+ if(S.done){E.hojeFeito=true;E.hojeUnidade=S.dia&&S.dia.dia===E.hoje?S.dia:{blocos:[],minutos:0}}
+ else if(m&&missPronta()){
+  var nq=(m.q||[]).filter(function(id){var q=QB.get(id);return q&&!q.removida}).length,nc=SRS.todos().filter(function(c){return c.fsrs.reps===0}).length;
+  E.novo={tid:m.tid,nome:m.tn,disc:m.dn,j:m.j,n:m.n,rodada:m.rodada||0,fase:m.fase||'cobertura',motivo:m.motivo||'',reinicia:false,pronta:true,qN:nq,cartoesNovos:nc};
+ }else if(UI.mbusy){E.novo=null;E.novoMotivo='preparando'}
+ return E;
+}
+function assinDia(u){return JSON.stringify([u.dia,u.motivo,u.motivoNovo,u.novoAdiado,(u.blocos||[]).map(function(b){return [b.id,b.n,b.min,b.tid||'',b.j===undefined?'':b.j,(b.ids||[]).length]})])}
+// A unidade de hoje. Antes de começar é recalculada a cada vez (a leitura pode ter chegado, uma revisão pode ter vencido); depois de começar, fica congelada.
+function diaHoje(){
+ var u=S.dia,h=hoje();
+ if(u&&u.dia===h&&(u.congelado||S.started||S.done))return u;
+ if(!janelasCarregadas())carregarPlano();
+ var nu=AGENDA.compor(ctxAgora());nu._sig=assinDia(nu);
+ if(!u||u.dia!==h||u._sig!==nu._sig)S.dia=nu;
+ return S.dia;
+}
+// Começa o dia: congela a unidade (sem a parte nova que ainda não ficou pronta) e abre a sessão.
+function iniciarDia(){
+ var u=diaHoje();
+ if(!u.congelado){
+  u=JSON.parse(JSON.stringify(u));
+  u.blocos=u.blocos.filter(function(b){return b.tipo!=='novo'||missPronta()});
+  u.minutos=u.blocos.reduce(function(a,b){return a+b.min},0);u.congelado=true;u.res={q:0,qok:0,cards:0,rel:0};
+  S.dia=u;
+ }
+ if(!S.started){S.step=0;S.started=true;prepararPasso()}
+ return u;
+}
+// Estado do passo que começa: filas de questões e de cartões e caixas fechadas. Passo de cartões vazio é pulado.
+function prepararPasso(){
+ for(;;){
+  var p=passos()[S.step];if(!p)return;
+  if(p.k==='mapa'){S.opened={};S.chk={};return}
+  if(p.k==='q'){S.q={i:0,fila:null,pick:[],err:{},rev:{}};filaQ();return}
+  if(p.k==='cards'){
+   S.cd={i:0,flip:false,rated:0,fila:null};
+   if(filaCartoes().length||(p.b==='novo'&&AUTO.gerando()))return;
+   emit('etapa_concluida',{etapa:S.step,passo:'cards',pulada:true,bloco:p.b});S.step++;continue;
+  }
+  return;
+ }
+}
+function acumular(ps){
+ var u=S.dia;if(!u)return;
+ var r=u.res||(u.res={q:0,qok:0,cards:0,rel:0});
+ if(ps.k==='q'){(S.q.fila||[]).forEach(function(id,i){if(S.q.pick[i]!==undefined){var q=QB.get(id);r.q++;if(q&&S.q.pick[i]===q.correta)r.qok++}})}
+ if(ps.k==='cards')r.cards+=S.cd.rated||0;
+ if(ps.k==='mapa'&&ps.ref)r.rel++;
+}
+function registrarRelitura(r){
+ var t=S.rel[r.tid]=S.rel[r.tid]||{},p=t[r.j];
+ t[r.j]={ult:hoje(),n:(p?p.n:0)+1};
+ emit('releitura_concluida',{topico_id:r.tid,parte:r.j+1,vez:t[r.j].n,dia:hoje()});
 }
 function virarDia(){
  if(S.diaMissao===hoje()||route()==='sessao')return;
@@ -478,6 +638,12 @@ function mapaHtml(m,meta){
  return mapbar()+cover+'<div class="sheet'+(recAtivo()?' recall':'')+'">'+pn+(fx?fixar('f',(fx.itens||[]).map(esc)):'')+'</div>'+(m.local?'<p class="src">Folha montada por código, sem IA, a partir das fórmulas das questões de cálculo deste tópico. O texto desta parte continua pendente: o mapa completo vem quando a IA estiver disponível.</p>':'<p class="src">Mapa gerado por IA a partir dos seus arquivos. Cada caixa traz a fonte, e a citação foi conferida contra o texto.</p>');
 }
 function mapaStep(){
+ var ps=stepAtual();
+ if(ps&&ps.ref){   // releitura: o mapa guardado da parte, em recordação
+  var e=(S.mapas[ps.ref.tid]||{})[ps.ref.j];
+  if(!e||!e.mapa)return '<p class="muted">O mapa desta parte não está guardado neste aparelho.</p>';
+  return mapaHtml(e.mapa,{dn:e.dn||ps.ref.dn,tn:e.tn||ps.ref.tn,j:ps.ref.j,n:e.n||ps.ref.n});
+ }
  if(!missPronta())return '<p class="muted">A missão de hoje ainda não foi preparada.</p>';
  var m=S.miss;
  return mapaHtml(m.mapa,{dn:m.dn,tn:m.tn,j:m.j,n:m.n});
@@ -515,7 +681,11 @@ function qStep(){
  (d&&!ok?classificador(S.q.err&&S.q.err[i],true):'')+duv+
  (d?'':'<details class="opc" style="margin-top:10px"'+(UI.optAberto.why?' open':'')+'><summary data-opc="why">Explicar por quê (opcional)</summary><div class="field" style="margin-top:6px">'+micBox('why','Fale ou escreva em uma frase',S.why)+'</div><p class="src">Fale ou escreva. O texto aparece no campo para você corrigir antes de responder.</p></details>')}
 function filaCartoes(){
- if(!S.cd.fila||!S.cd.fila.length)S.cd.fila=AUTO.montarFila(missTid());
+ if(!S.cd.fila||!S.cd.fila.length){
+  var ps=stepAtual();
+  if(ps&&ps.rev){var b=blocoDe(ps.b);S.cd.fila=((b&&b.ids)||[]).filter(function(id){return !!SRS.get(id)})}   // revisão: os cartões vencidos escolhidos pela unidade do dia
+  else{var nb=blocoDe('novo');S.cd.fila=AUTO.montarFila(missTid(),{modo:'novos',limite:nb&&nb.cLimite})}
+ }
  return S.cd.fila;
 }
 function cardAtual(){var f=filaCartoes();return S.cd.i<f.length?SRS.get(f[S.cd.i]):null}
@@ -544,8 +714,9 @@ function sessao(){
  var seg='<div class="seg">'+passos().map(function(_,i){return '<i class="'+(i<s?'d':(i===s?'c':''))+'"></i>'}).join('')+'</div>';
  var body=fim?fimOps():({mapa:mapaStep,q:qStep,cards:cardStep,disc:discStep})[passoK()]();
  var k=passoK(),ult=s===passos().length-1,lab='Continuar',dis=false,hint='';
- var pr=passos()[s+1],PARA={q:'as questões',cards:'os cartões',disc:'a redação'};
- var fimLab=ult?'Concluir a missão':'Continuar para '+(pr?PARA[pr.k]:'');
+ var pr=passos()[s+1];
+ var para=function(p){if(!p)return '';if(p.ref)return 'a releitura';if(p.rev)return p.k==='q'?'a revisão de questões':'a revisão de cartões';return {mapa:'o mapa',q:'as questões',cards:'os cartões',disc:'a redação'}[p.k]};
+ var fimLab=ult?'Concluir a missão':'Continuar para '+para(pr);
  if(fim){lab='Voltar ao início'}
  else if(k==='mapa'){lab=fimLab}
  else if(k==='q'){if(!nQ()){lab=fimLab;hint='Sem questões hoje'}else{var pq=S.q.pick[S.q.i];dis=pq===undefined;lab=dis?'Escolha uma alternativa':(S.q.i<nQ()-1?'Próxima questão':fimLab);hint='Questão '+(S.q.i+1)+' de '+nQ()}}
@@ -553,21 +724,24 @@ function sessao(){
  else if(k==='disc'){lab='Concluir a missão';hint='Última fase'}
  var top='<header class="study-top"><div class="study-top-in"><div class="study-row"><button class="x" id="exit" type="button" aria-label="Sair, progresso salvo">'+ic('x')+'</button>'+seg+'</div><div class="study-t"><span>'+(fim?'Resumo':'Fase '+(s+1)+' de '+passos().length+': '+passos()[s].t)+'</span><span>Ponto de controle salvo</span></div></div></header>';
  var foot='<footer class="study-foot"><div class="study-foot-in"><span class="muted" style="font-size:13px">'+hint+'</span><button class="btn primary big" id="next" type="button"'+(dis?' disabled':'')+'>'+lab+'</button></div></footer>';
- return '<div class="study">'+top+'<div class="study-body"'+(s===0?' style="max-width:1120px"':'')+'>'+body+'</div>'+foot+'</div>'}
+ return '<div class="study">'+top+'<div class="study-body"'+(k==='mapa'?' style="max-width:1120px"':'')+'>'+body+'</div>'+foot+'</div>'}
 
 
 var RANKS=[['Aspirante',0],['Analista',500],['Agente',1500],['Agente pleno',3000]];
 function patente(){var i=0;for(var k=0;k<RANKS.length;k++){if(S.xp>=RANKS[k][1])i=k}var nx=RANKS[i+1];return {n:RANKS[i][0],next:nx?nx[0]:null,pct:nx?Math.round((S.xp-RANKS[i][1])/(nx[1]-RANKS[i][1])*100):100,falta:nx?nx[1]-S.xp:0}}
 function briefing(){
- var rv=SRS.revisoesVencidas().concat(window.QB?QB.sync.vencidas({n:100000}):[]),dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),pt=patente();
+ var dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),pt=patente();
  reavaliarMissao();
- var P=passos(),inprog=S.started&&!S.done;
+ var u=diaHoje(),P=passos(),inprog=S.started&&!S.done;
+ var nb=blocoDe('novo'),revN=0,revMin=0;
+ (u.blocos||[]).forEach(function(b){if(b.tipo==='rev_cartoes'||b.tipo==='rev_questoes'){revN+=b.n;revMin+=b.min}});
  var m=S.miss,al=m?null:alvo();
  if(al){var jk=al.tid+sigTopico(al.tid);if(!JANp[jk]){JANp[jk]=1;janelasDe(al.tid).then(function(){missRender()})}}
  var tn=m?m.tn:(al?al.nome:''),dn=m?m.dn:(al?al.disc:''),fase=m?m.fase:(al?al.fase:'cobertura');
  var jn=m?m.j:((al&&S.cob[al.tid]&&!al.reinicia)?S.cob[al.tid].j:0),nn=m?m.n:((al&&JAN[al.tid])?JAN[al.tid].val.js.length:null);
  var fases=P.map(function(x,i){var st=(S.done||i<S.step)?'ok':((inprog&&i===S.step)||(!S.started&&i===0)?'now':'next');return '<li class="fase '+st+'"><i>'+(st==='ok'?ic('check'):(i+1))+'</i><span><b>'+x.t+'</b><small>'+x.m+' min</small></span><em>'+(st==='ok'?'Concluída':(st==='now'?(inprog?'Você parou aqui':'Primeira fase'):'Bloqueada'))+'</em></li>'}).join('');
  var btn=S.done?'Rever o resumo':(inprog&&S.step>0?'Continuar: fase '+(S.step+1)+' de '+P.length:'Iniciar missão');
+ var descHoje=S.descansos.indexOf(hoje())>=0&&!inprog&&!S.done,podeIniciar=S.done||inprog||P.length>0||(!!(m||al)&&!descHoje);
  var ds=CONT.discs(),todos=[];ds.forEach(function(d){todos=todos.concat(d.t)});
  var rt=resumoDom(todos),conq=rt.visto?Math.round(rt.dom/rt.n*100):null;
  var rings=ds.map(function(x,i){var pc=pctDisc(x);return '<div class="rg d'+(i%6)+'">'+ring(pc,84,8,x.n)+'<span>'+esc(x.n)+'<small>'+x.q+'</small></span></div>'}).join('');
@@ -578,15 +752,26 @@ function briefing(){
  if(UI.mbusy&&!missPronta()&&!UI.entrar)prep+='<p class="src" id="m-bg" role="status">Preparando a missão de hoje em segundo plano.</p>';
  if(espera&&UI.mst&&!missPronta())prep+='<p class="src">A missão abre sozinha quando ficar pronta.</p><ul class="clean mst-l"><li>Mapa: '+esc(stt.mapa||'-')+'</li><li>Questões: '+esc(stt.q||'-')+'</li></ul>';
  prep+='<p class="src" id="auto-st" role="status">'+esc(AUTO.texto())+'</p>';
- var miolo='<div><ol class="fases">'+fases+'</ol><button class="btn primary big brief-b" id="start" type="button"'+(espera?' disabled':'')+'>'+ic(S.done?'check':'play')+(espera?'Preparando...':btn)+'</button>'+prep+'</div>';
- var cab=(!m&&!al)?'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Sem conteúdo</p><h2 class="brief-t">Nada para estudar ainda</h2><p class="brief-o">Importe seu zip no Edital. Uma pasta por disciplina, dentro dela uma pasta por tópico, com os arquivos dentro. Depois é só tocar em Ler com a IA: o sistema lê aos poucos e prepara a missão de cada dia sozinho.</p><div class="reg-a" style="margin-top:14px"><a class="btn primary" href="#disciplinas">Importar no Edital</a></div></div>':'<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">'+esc(dn)+'</p><h2 class="brief-t">'+esc(tn)+'</h2><p class="brief-o"><b>Hoje:</b> parte '+(jn+1)+(nn?' de '+nn:'')+' deste tópico, lida direto dos seus arquivos. O mapa, as questões e os cartões saem desse trecho, e cada um traz a fonte. Basta tocar em Iniciar.</p>'+porqueHtml(m,al)+'<div class="brief-m"><span>'+ic('hour')+minutos()+' min</span><span>'+P.length+' fases</span></div></div>';
- if(!m&&!al)miolo='';
+ var miolo='<div>'+(P.length?'<ol class="fases">'+fases+'</ol>':'')+(podeIniciar?'<button class="btn primary big brief-b" id="start" type="button"'+(espera?' disabled':'')+'>'+ic(S.done?'check':'play')+(espera?'Preparando...':btn)+'</button>':'')+prep+'</div>';
+ var semMaterial=!m&&!al&&!P.length&&!topicosComTexto().length;
+ var cab;
+ if(semMaterial)cab='<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Sem conteúdo</p><h2 class="brief-t">Nada para estudar ainda</h2><p class="brief-o">Importe seu zip no Edital. Uma pasta por disciplina, dentro dela uma pasta por tópico, com os arquivos dentro. Depois é só tocar em Ler com a IA: o sistema lê aos poucos e prepara o dia de estudo sozinho, com as revisões, a parte nova e a redação nos dias certos.</p><div class="reg-a" style="margin-top:14px"><a class="btn primary" href="#disciplinas">Importar no Edital</a></div></div>';
+ else{
+  var temTop=!!(m||al)&&!descHoje,sem=!P.length;
+  var tit=nb?nb.tn:(temTop&&sem?tn:(P.length?'Dia de revisão':(descHoje?'Dia de descanso':'Dia livre')));
+  var eb=nb?nb.dn:(temTop&&sem?dn:'Hoje');
+  var resumo=P.length?AGENDA.resumoTexto(u):'';
+  var legado=(temTop&&(!nb)&&!missPronta()&&!S.done)?'<b>'+(sem?'Hoje:':'Depois:')+'</b> parte '+(jn+1)+(nn?' de '+nn:'')+' do tópico '+esc(tn)+', lida direto dos seus arquivos. O mapa, as questões e os cartões saem desse trecho, e cada um traz a fonte.'+(sem?' Basta tocar em Iniciar.':' Ela é preparada quando você toca em Iniciar.'):'';
+  var corpoO=resumo?esc(resumo)+(legado?'</p><p class="brief-o">'+legado:''):(legado||esc(AGENDA.textoMotivo(descHoje?'descanso':(u.motivo||'livre'))));
+  cab='<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">'+esc(eb)+'</p><h2 class="brief-t">'+esc(tit)+'</h2><p class="brief-o">'+corpoO+'</p>'+(nb||(temTop&&sem)?porqueHtml(m,al):'')+(P.length?'<div class="brief-m"><span>'+ic('hour')+minutos()+' min</span><span>'+P.length+(P.length===1?' fase':' fases')+'</span></div>':'')+'</div>';
+ }
+ if(semMaterial)miolo='';
  return '<div class="page">'+
  '<header class="page-head"><div><p class="eyebrow">'+dt+' · '+faseRot(fase)+'</p><h1 class="h1">Missão de hoje</h1></div><span class="chip rank">'+pt.n+' · '+S.xp+' XP</span></header>'+
  '<section class="card brief">'+cab+miolo+'</section>'+leituraCard()+
  '<section class="grid cols-2"><div class="card"><div class="card-h"><h2 class="h2">Patente</h2></div><p><b>'+pt.n+'</b>'+(pt.next?' · faltam <b class="num">'+pt.falta+' XP</b> para '+pt.next:'')+'</p><div class="bar" style="margin-top:10px"><i style="width:'+pt.pct+'%"></i></div><p class="src" style="margin-top:10px">XP vem das suas respostas. A patente nunca desce.</p></div>'+
  '<div class="card"><div class="card-h"><h2 class="h2">Edital dominado</h2></div><div style="display:flex;gap:18px;align-items:center">'+ring(conq,112,11,'Edital dominado')+'<p style="font-size:14px">'+(rt.visto?'<b>'+rt.dom+'</b> de '+rt.n+' tópicos dominados. Revisados: <b>'+rt.rev+'</b>. Só estudados: <b>'+rt.est+'</b>.':'Nenhum tópico com registro ainda. O painel mostra um traço até você concluir uma missão.')+'</p></div></div></section>'+
- '<section class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">'+(nd||'-')+'</span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">'+(ac===null?'-':ac+'%')+'</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">'+(rw.length?rw.length+(rw.length===1?' resposta':' respostas'):'sem respostas ainda')+'</span></div><div class="card kpi"><span class="kpi-n">'+rv.length+'</span><span class="kpi-l">Revisões vencidas</span><span class="kpi-d"'+(rv.length?' style="color:var(--warn)"':'')+'>'+(rv.length?'cerca de '+Math.max(1,Math.round(rv.length*0.6))+' min':'nenhuma para hoje')+'</span></div></section>'+
+ '<section class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">'+(nd||'-')+'</span><span class="kpi-l">Dias estudados no mês</span><span class="kpi-d">sem corrente que zera</span></div><div class="card kpi"><span class="kpi-n">'+(ac===null?'-':ac+'%')+'</span><span class="kpi-l">Acerto na semana</span><span class="kpi-d">'+(rw.length?rw.length+(rw.length===1?' resposta':' respostas'):'sem respostas ainda')+'</span></div><div class="card kpi"><span class="kpi-n">'+revN+'</span><span class="kpi-l">Revisões para hoje</span><span class="kpi-d">'+(revN?'cerca de '+revMin+' min':'nenhuma para hoje')+'</span></div></section>'+
  '<section class="card red-entrada"><div class="card-h"><div><p class="eyebrow">Prática</p><h2 class="h2">Redação</h2></div>'+(S.red&&S.red.proposta?'<span class="chip warn">Rascunho em andamento</span>':(redHoje().sim&&!redFeitaHoje()?'<span class="chip ok">Hoje</span>':''))+'</div><p>'+esc(redPlanoTxt())+'</p><p class="muted" style="margin-top:6px">Texto dissertativo sobre a área de TI, com textos de apoio e correção de 0 a 10 em 5 critérios. Sem microfone. Modelo provisório até chegarem os gabaritos.</p><div class="reg-a" style="margin-top:12px"><a class="btn primary" href="#redacao">'+(S.red&&S.red.proposta?'Continuar o rascunho':(redHoje().sim&&!redFeitaHoje()?'Abrir a redação':'Ver redações e histórico'))+'</a></div></section>'+
  '<section class="card"><div class="card-h"><h2 class="h2">Por disciplina</h2><span class="chip">Anel: tópicos dominados</span></div><div class="rings">'+rings+'</div></section></div>'}
 
@@ -879,6 +1064,7 @@ function raioX(){
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Diagnóstico</p><h1 class="h1">Raio-X</h1></div><a class="btn" href="#redacao">Redação</a></header><p class="muted">Só aparece o que foi registrado. Onde faltam dados, o painel mostra um traço e diz que não sabe.</p><div class="tabs">'+tabs.map(function(t){return '<button type="button" class="sw" data-rx="'+t[0]+'" aria-pressed="'+(cur===t[0])+'">'+t[1]+(t[0]==='erros'&&ab?' ('+ab+')':'')+'</button>'}).join('')+'</div>'+(cur==='erros'?rxErros():rxGeral())+'</div>'}
 
 function edital(){
+ prioVinc();
  var regs=CONT.discs().map(function(x,ri){
   var rs=CONT.resumoDisc(x.id),nc=SRS.todos().filter(function(c){return c.disciplina===x.n}).length,ag=0;
   x.t.forEach(function(t){CONT.arquivosDe(t[3]).forEach(function(a){if(!a.lido&&!a.sem_texto&&a.status!=='extraindo')ag++})});
@@ -938,11 +1124,12 @@ function dialogo(){
  return '<dialog id="dlg" class="dlg" aria-labelledby="dlg-t"><form method="dialog" id="dlg-f"><h2 class="h2" id="dlg-t">'+esc(tit)+'</h2>'+corpo+err+'<div class="dlg-a"><button class="btn" type="button" id="dlg-c">Cancelar</button><button class="btn primary" type="submit">'+ok+'</button></div></form></dialog>'}
 
 function fimOps(){
- var fq=S.q.fila||[],ok=fq.filter(function(id,i){var q=QB.get(id);return q&&S.q.pick[i]===q.correta}).length;
+ var r=(S.dia&&S.dia.res)||{q:0,qok:0,cards:0,rel:0};
  var d=new Date(),sel=d.getDate()+' '+['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'][d.getMonth()]+' '+d.getFullYear();
  var kp=[];
- if(temPasso('q'))kp.push([ok+'/'+fq.length,'Questões certas']);
- if(temPasso('cards'))kp.push([S.cd.rated,'Cartões revistos']);
+ if(temPasso('q'))kp.push([r.qok+'/'+r.q,'Questões certas']);
+ if(temPasso('cards'))kp.push([r.cards,'Cartões revistos']);
+ if(r.rel)kp.push([r.rel,r.rel===1?'Releitura':'Releituras']);
  kp.push([S.erros.filter(function(e){return e.t.slice(0,10)===hoje()}).length,'Erros para o caderno']);
  return '<div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:12px;text-align:center"><div class="stamp"><span>Missão cumprida</span><small>'+sel+'</small></div><p class="muted">Os erros de hoje entram no Caderno de erros, dentro do Raio-X.</p></div><div class="summary">'+kp.map(function(x){return '<div class="card kpi"><span class="kpi-n">'+x[0]+'</span><span class="kpi-l">'+x[1]+'</span></div>'}).join('')+'</div><div style="text-align:center"><a class="btn" href="#raiox">Abrir o Raio-X</a></div>'}
 
@@ -953,7 +1140,7 @@ function render(keep){
  var views={inicio:briefing,disciplinas:edital,mapa:mapaTopico,plano:plano,raiox:raioX,redacao:redacao,historico:function(){return window.HIST?HIST.pagina():''},ajustes:ajustes,sessao:sessao};
  if(r==='mapas')r='disciplinas';
  if(!views[r])r='inicio';
- if(r==='sessao'&&!(passos().length&&missPronta()))r='inicio';
+ if(r==='sessao'&&!passos().length)r='inicio';
  if(r==='sessao'){S.started=true}
  app.innerHTML=shell(views[r](),r==='sessao')+dialogo();
  var dl=$('#dlg');if(dl&&!dl.open){try{dl.showModal();var f=$('input',dl);if(f)f.focus()}catch(e){}}
@@ -963,20 +1150,20 @@ function render(keep){
 window.addEventListener('hashchange',function(){render(false)});
 window.addEventListener('resize',function(){});
 
-function recAtivo(){return !!S.recall&&route()==='sessao'}
-function zerarMissao(manter){S.redDia=null;if(S.done&&!manter)S.miss=null;S.recall=!!(S.miss&&S.miss.rodada>0);S.step=0;S.q={i:0,fila:null,pick:[],err:{},rev:{}};S.cd={i:0,flip:false,rated:0,fila:null};S.done=false;S.started=false;S.why='';S.plan='';S.chk={};S.opened={};S.area=-1}
+function recAtivo(){if(route()!=='sessao')return false;var p=stepAtual();return p?!!p.rec:!!S.recall}
+function zerarMissao(manter){S.redDia=null;S.dia=null;if(S.done&&!manter&&(!S.miss||S.miss.concluida))S.miss=null;S.recall=!!(S.miss&&S.miss.rodada>0);S.step=0;S.q={i:0,fila:null,pick:[],err:{},rev:{}};S.cd={i:0,flip:false,rated:0,fila:null};S.done=false;S.started=false;S.why='';S.plan='';S.chk={};S.opened={};S.area=-1}
 function nextStep(){
- emit('etapa_concluida',{etapa:S.step,passo:passoK()});
- var ult=S.step>=passos().length-1;
+ var ps0=stepAtual();
+ emit('etapa_concluida',{etapa:S.step,passo:passoK(),bloco:ps0?ps0.b:null});
+ if(ps0){acumular(ps0);if(ps0.ref)registrarRelitura(ps0.ref)}
  S.step++;
- if(passoK()==='q'){S.q={i:0,fila:null,pick:[],err:{},rev:{}};filaQ()}
- if(passoK()==='cards'){S.cd={i:0,flip:false,rated:0,fila:null};
-  if(!filaCartoes().length&&!AUTO.gerando()){emit('etapa_concluida',{etapa:S.step,passo:'cards',pulada:true});S.step++;if(S.step>=passos().length)ult=true}}   // cartões agora podem ser a última fase: pular o passo conclui a missão
- if(ult)concluirMissao();
+ prepararPasso();   // cartões vazios são pulados; qualquer passo pode ser o último, então a conclusão vem depois
+ if(S.step>=passos().length)concluirMissao();
  render(false)}
 function concluirMissao(){
  S.done=true;
- var m=S.miss;
+ var u=S.dia&&S.dia.dia===hoje()?S.dia:null,m=S.miss;
+ if(u&&!u.blocos.some(function(b){return b.tipo==='novo'}))m=null;   // dia só de revisão (ou parte nova adiada): a parte preparada continua esperando
  if(m&&!m.concluida){
   m.concluida=true;
   if(!m.local){   // missão só de cálculo (sem IA): a parte do texto continua pendente para o próximo dia
@@ -984,17 +1171,26 @@ function concluirMissao(){
    c.j=m.j+1;c.ult=new Date().toISOString();c.rodada=m.rodada||0;
    if(c.j>=m.n){c.fim=true;domReg(m.tid,'e')}
    (S.mapas[m.tid]=S.mapas[m.tid]||{})[m.j]={mapa:m.mapa,em:c.ult,dn:m.dn,tn:m.tn,j:m.j,n:m.n,rodada:m.rodada||0};
+   var tr=S.rel[m.tid]=S.rel[m.tid]||{},pv=tr[m.j];tr[m.j]={ult:hoje(),n:pv?pv.n+1:0};   // a parte estudada volta em releitura nas datas fixas (agenda.js)
   }
   // as questões já usadas ficam no banco (QB), com o estado de cada uma: não há mais lista de perguntas vistas na missão
  }
  if(S.dias.indexOf(hoje())<0)S.dias.push(hoje());
+ S.agenda.semNovo=(u&&u.novoAdiado)?(S.agenda.semNovo||0)+1:0;
  emit('missao_concluida',{xp:S.xp,topico_id:m?m.tid:null,parte:m?m.j+1:null,de:m?m.n:null});
+ emit('dia_concluido',{dia:hoje(),minutos:u?u.minutos:0,blocos:u?u.blocos.map(function(b){return {tipo:b.tipo,n:b.n,min:b.min,topico_id:b.tid||null,parte:b.j===undefined?null:b.j+1}}):[],resumo:(u&&u.res)||null});
  if(window.AUTO)AUTO.tick(1500)}
 document.addEventListener('click',function(ev){
  var sm=ev.target.closest('summary[data-opc]');
  if(sm){var det=sm.parentNode,ch=sm.dataset.opc;setTimeout(function(){if(ch.indexOf('clf:')===0)UI.clfAberto[ch.slice(4)]=det.open;else UI.optAberto[ch]=det.open},0);return}
  var t=ev.target.closest('button,[data-rv]');if(!t)return;
- if(t.id==='start'){if(S.done){S.started=true;S.step=passos().length;go('sessao');return}if(missPronta()){S.started=true;go('sessao');return}prepararMissao();return}
+ if(t.id==='start'){
+  if(S.done){S.started=true;S.step=passos().length;go('sessao');return}
+  // Há parte nova a preparar (a missão ainda não está pronta e há como prepará-la agora)? Então prepara e entra sozinho; senão começa já pelo que o dia tem.
+  var u0=diaHoje(),prep=!S.started&&!missPronta()&&S.descansos.indexOf(hoje())<0&&!!alvo()&&!preMissao()&&!(UI.mfalha&&Date.now()<UI.mfalha.ate);
+  var efet=u0.blocos.filter(function(b){return b.tipo!=='novo'||missPronta()}).length;   // a parte nova só conta depois de preparada
+  if(efet&&!prep){iniciarDia();go('sessao');return}
+  prepararMissao();return}
  if(t.id==='disc-hoje'){var Rd=redUI(),fh=redFeitaHoje();Rd.tela='';Rd.msg='';Rd.erro=false;Rd.ver=(!S.red&&fh)?fh.id:'';go('redacao');if(!S.red&&!fh&&navigator.onLine&&iaPronta())redGerar();return}
  if(t.dataset.mapa!==undefined){S.mapaVer=t.dataset.mapa;go('mapa');return}
  if(t.id==='net'||t.id==='sync-now'){SYNC.enviar();toast(navigator.onLine?'Sincronizando':'Sem rede, fica na fila');return}
@@ -1132,7 +1328,8 @@ DB.pronto.then(function(){return window.LIMP?LIMP.barreira():null}).then(functio
  delete S.off;
  var mudou=false;
  if(sv&&sv.xpv!==2){S.xp=Math.max(0,(+sv.xp||0)-840);S.xpv=2;mudou=true}
- ['dom','resp','erros','dias','descansos','pend','ger','redacoes','gerD','cob','mapas','vistos'].forEach(function(c){if(!S[c]||typeof S[c]!=='object'){S[c]=(c==='dom'||c==='ger'||c==='gerD'||c==='cob'||c==='mapas'||c==='vistos')?{}:[];mudou=true}});
+ ['dom','resp','erros','dias','descansos','pend','ger','redacoes','gerD','cob','mapas','vistos','rel','agenda'].forEach(function(c){if(!S[c]||typeof S[c]!=='object'){S[c]=(c==='dom'||c==='ger'||c==='gerD'||c==='cob'||c==='mapas'||c==='vistos'||c==='rel'||c==='agenda')?{}:[];mudou=true}});
+ if(S.dia===undefined)S.dia=null;if(S.agenda.semNovo===undefined)S.agenda.semNovo=0;
  if(S.miss===undefined)S.miss=null;
  if(!S.q||typeof S.q!=='object'||!Array.isArray(S.q.pick)){S.q={i:0,fila:null,pick:[],err:{},rev:{}};mudou=true}
  if(!S.q.err)S.q.err={};if(!S.q.rev)S.q.rev={};
@@ -1144,7 +1341,7 @@ DB.pronto.then(function(){return window.LIMP?LIMP.barreira():null}).then(functio
  if(migrado||mudou){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
  return SYNC.iniciar();
 }).then(function(){return SRS.iniciar([])}).then(function(){if(window.QB){QB.ligar({emitir:emit});return QB.iniciar()}}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){return window.PRIO?PRIO.carregar():null}).catch(function(){}).then(function(){render(false);if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar();
- AUTO.iniciar({S:S,IA:IA,UI:UI,iaChamar:iaChamar,iaPronta:iaPronta,tokenApp:tokenApp,garantirIA:garantirIA,janelasDe:janelasDe,topicosComTexto:topicosComTexto,uuid:uuid,emit:emit,render:render,rerender:rerenderSeguro,route:route,hoje:hoje,save:save,normT:normT,passoK:passoK,
+ AUTO.iniciar({S:S,IA:IA,UI:UI,iaChamar:iaChamar,iaPronta:iaPronta,tokenApp:tokenApp,garantirIA:garantirIA,janelasDe:janelasDe,topicosComTexto:topicosComTexto,uuid:uuid,emit:emit,render:render,rerender:rerenderSeguro,route:route,hoje:hoje,save:save,normT:normT,passoK:passoK,ordemPlano:ordemPlano,
   prepararMissao:prepararMissao,missPronta:missPronta,prontaDe:prontaDe,planejar:planejar,preencherMissao:preencherMissao,virarDia:virarDia});
 });
 })();

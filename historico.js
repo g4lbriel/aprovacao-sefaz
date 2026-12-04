@@ -3,7 +3,7 @@
    (store "historico") assim que nasce; com rede, o que falta vem do servidor (api/historico.js). */
 (function(){
 'use strict';
-var TIPOS=['missao_salva','missao_concluida','vf_resposta','sim_resposta','questao_respondida','cartao_avaliado','cartao_criado','cartao_sugerido','cartao_descartado','erro_registrado','erro_classificado','dia_descanso','redacao_proposta','redacao_avaliada','redacao_melhorada','resposta_falada','duvida_tirada'];
+var TIPOS=['missao_salva','missao_concluida','vf_resposta','sim_resposta','questao_respondida','cartao_avaliado','cartao_criado','cartao_sugerido','cartao_descartado','erro_registrado','erro_classificado','dia_descanso','dia_concluido','releitura_concluida','redacao_proposta','redacao_avaliada','redacao_melhorada','resposta_falada','duvida_tirada'];
 var MIS_TIPOS={vf_resposta:1,sim_resposta:1,questao_respondida:1,cartao_avaliado:1,etapa_concluida:1,missao_concluida:1,erro_registrado:1};
 /* Pegadinhas do banco de questões (as mesmas de api/_lib/ia/estilo.js) mais as dos registros antigos de V ou F. */
 var TRUQUES={absoluta:'Palavra absoluta',vizinho:'Conceito vizinho',quem:'Trocou quem faz',inverteu:'Inverteu requisito ou relação',numero:'Trocou prazo ou número',nao_responde:'Verdadeira, mas não responde',sigla:'Sigla ou versão trocada',generaliza:'Generalização indevida',excecao:'Exceção esquecida',norma:'Contrariou a norma ou o padrão'};
@@ -60,7 +60,7 @@ if(window.DB){
 function modelo(){
  if(H.modelo)return H.modelo;
  var evs=Object.keys(H.ev).map(function(k){return H.ev[k]}).sort(function(a,b){return a.ts<b.ts?-1:(a.ts>b.ts?1:(a.id<b.id?-1:1))});
- var M={missoes:{},resp:[],erros:{},red:{},cartoes:[],descansos:{},criados:{},faladas:{},duvidas:{}},ult={};
+ var M={missoes:{},resp:[],erros:{},red:{},cartoes:[],descansos:{},unid:{},rels:{},criados:{},faladas:{},duvidas:{}},ult={};
  function R(id){return M.red[id]||(M.red[id]={id:id,prop:null,aval:null,vers:{},ts:null})}
  evs.forEach(function(e){
   var p=e.payload||{};
@@ -74,6 +74,8 @@ function modelo(){
    case 'erro_registrado':if(p.id)M.erros[p.id]=Object.assign({},p,{ts:e.ts});break;
    case 'erro_classificado':if(p.id&&M.erros[p.id]){var x=M.erros[p.id];x.caixa=p.caixa||null;x.truque=p.truque||null;if(typeof p.resolvido==='boolean')x.resolvido=p.resolvido}break;
    case 'dia_descanso':if(p.dia)M.descansos[p.dia]=1;break;
+   case 'dia_concluido':if(p.dia)M.unid[p.dia]=p;break;
+   case 'releitura_concluida':if(p.dia)(M.rels[p.dia]=M.rels[p.dia]||[]).push(p);break;
    case 'cartao_criado':if(p.id)M.criados[p.id]=Object.assign({},p,{ts:e.ts});break;
    case 'resposta_falada':if(p.id){var f0=M.faladas[p.id];M.faladas[p.id]=Object.assign({},f0||{},p,{ts:f0?f0.ts:e.ts,nota_final:p.nota_final||(f0&&f0.nota_final)||null})}break;
    case 'duvida_tirada':if(p.id){var d0=M.duvidas[p.id];M.duvidas[p.id]=Object.assign({},p,{ts:d0?d0.ts:e.ts})}break;
@@ -262,6 +264,8 @@ function entradasPorDia(M){
  M.cartoes.forEach(function(c){var mid=c.p.missao_id||null,x=ent(diaDe(c.e.ts),mid||'av',mid);x.cart++;if(!x.tid)x.tid=c.p.topico_id||null});
  Object.keys(M.erros).forEach(function(id){var er=M.erros[id],mid=er.missao_id||null,x=ent(diaDe(er.t||er.ts),mid||'av',mid);x.err++;if(!x.tid)x.tid=er.topico_id||er.topico||null});
  Object.keys(M.descansos).forEach(function(d){Dd(d).desc=true});
+ Object.keys(M.unid).forEach(function(d){Dd(d).unid=M.unid[d]});
+ Object.keys(M.rels).forEach(function(d){Dd(d).rel=M.rels[d].length});
  return dias;
 }
 function passa(x){
@@ -300,14 +304,19 @@ function listaDias(M){
  var semFiltro=V.ftipo==='todos'&&!V.fdisc&&!V.ftop;
  ks.forEach(function(k){
   MM=M;var d=dias[k],itens=Object.keys(d.ent).map(function(e){return d.ent[e]}).filter(passa);
-  if(!itens.length&&!(d.desc&&semFiltro))return;
+  if(!itens.length&&!((d.desc||d.unid)&&semFiltro))return;
   n++;
-  h+='<section class="card hx-dia"><div class="card-h"><h2 class="h2">'+esc(tituloDia(k))+'</h2>'+(d.desc&&semFiltro?chip('Descanso registrado','ok'):'')+'</div><div class="hx-itens">'+itens.map(itemDia).join('')+(!itens.length?'<p class="muted">Nenhuma atividade registrada neste dia.</p>':'')+'</div></section>';
+  h+='<section class="card hx-dia"><div class="card-h"><h2 class="h2">'+esc(tituloDia(k))+'</h2>'+(d.desc&&semFiltro?chip('Descanso registrado','ok'):'')+(d.unid&&semFiltro?chip('Dia completo, '+(d.unid.minutos||0)+' min','ok'):'')+(d.rel&&semFiltro?chip(plural(d.rel,'releitura','releituras'),'violet'):'')+'</div><div class="hx-itens">'+itens.map(itemDia).join('')+(!itens.length?'<p class="muted">'+esc(d.unid?textoUnidade(d.unid):'Nenhuma atividade registrada neste dia.')+'</p>':'')+'</div></section>';
  });
  if(!n)h=vazio(Object.keys(M.missoes).length||M.resp.length||M.cartoes.length||Object.keys(M.erros).length?'Nada neste filtro.':'Nada registrado ainda. Cada missão, resposta, erro e redação que você fizer fica guardado aqui, para consultar depois.');
  return f+h;
 }
 var MM=null;
+// Resumo do dia que foi cumprido (evento dia_concluido): o que a agenda pôs na unidade daquele dia.
+function textoUnidade(u){
+ var R=(window.AGENDA&&AGENDA.ROTULO)||{},l=(u.blocos||[]).map(function(b){return (R[b.tipo]||b.tipo)+(b.n>1?' ('+b.n+')':'')});
+ return l.length?'Unidade do dia: '+l.join(', ')+'.':'Dia cumprido.';
+}
 function itemDia(x){
  var m=x.missao||(x.missao_id&&MM&&MM.missoes[x.missao_id])||null,i=infoTop(x.tid,m),ch=[];
  var nq=x.q+x.vf+x.sim,nqOk=x.qOk+x.vfOk+x.simOk;   // respostas antigas de V ou F e simulado entram na mesma conta
