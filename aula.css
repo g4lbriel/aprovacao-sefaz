@@ -1,0 +1,109 @@
+/* Aula guiada (aula.js). Mobile first: uma coluna, sem rolagem horizontal, alvos de toque de pelo menos 44 px.
+   No máximo 4 tamanhos de texto por tela: destaque (26 a 30), corpo (17), rótulo (13) e nota (12).
+   Tons de apoio (--c-*) só em rótulos; o latão marca o que está em foco agora. Texto corrido justificado, serifa nos textos de estudo. */
+.aula{display:flex;flex-direction:column;gap:16px;min-width:0;width:100%;max-width:720px;margin:0 auto}   /* medida de leitura confortável no tablet */
+.aula *{min-width:0;overflow-wrap:anywhere}
+.aula-prog{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+.aula-ct{font-family:var(--font-mono);white-space:nowrap}
+.aula-barra{flex:1;height:4px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.aula-barra i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.aula-pontos{display:inline-flex;gap:5px}
+.aula-pontos i{width:7px;height:7px;border-radius:50%;background:var(--surface2);border:1px solid var(--line)}
+.aula-pontos i.d{background:var(--muted);border-color:var(--muted)}
+.aula-pontos i.c{background:var(--accent);border-color:var(--accent)}
+.aula-kicker{display:flex;align-items:center;gap:8px;margin:0;font-family:var(--font-mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.aula-kicker i{width:9px;height:9px;border-radius:2px;background:var(--accent)}
+.aula-kicker.tom-blue i{background:var(--c-blue)}
+.aula-kicker.tom-teal i{background:var(--c-teal)}
+.aula-kicker.tom-violet i{background:var(--c-violet)}
+.aula-kicker.tom-rose i{background:var(--c-rose)}
+.aula-titulo{margin:0;font-family:var(--font-display);font-weight:600;font-size:clamp(24px,4.2vw,30px);line-height:1.25;letter-spacing:var(--ls-display,-.01em);text-align:left}
+.aula-cena{display:flex;flex-direction:column;gap:14px;min-height:180px}
+.aula-cena p,.aula-cena li,.aula-cena .stmt{font-size:17px;line-height:1.55;text-align:justify;hyphens:auto;-webkit-hyphens:auto}
+.aula-situacao,.aula-expl,.aula-cenario,.aula-volta{margin:0;font-weight:500}
+.aula-pergunta{margin:0;padding:14px 16px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 var(--r-s) var(--r-s) 0;font-family:'Literata',Georgia,serif;font-weight:500}
+.aula-destaque{margin:0;font-family:var(--font-display);font-weight:600;font-size:clamp(24px,4.2vw,30px)!important;line-height:1.3;text-align:left!important;color:var(--accent)}
+.aula-guia{margin:0;padding:12px 14px;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 var(--r-s) var(--r-s) 0;font-size:17px;line-height:1.5;text-align:justify;hyphens:auto;-webkit-hyphens:auto}
+.aula-cont{margin:0;font-family:var(--font-mono);font-size:13px;color:var(--muted);text-align:left!important}
+/* vocabulário */
+.aula-termos{display:flex;flex-direction:column;gap:12px}
+.aula-termo{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:14px 16px}
+.aula-termo.atual{border-color:rgba(217,165,72,.55)}
+.aula-termo.feito{opacity:.72}
+.aula-termo p{margin:6px 0 0}
+.aula-termo-n{display:block;font-family:var(--font-mono);font-weight:500;font-size:17px;color:var(--c-blue)}
+.aula-termo.atual .aula-termo-n{color:var(--accent)}
+.aula-termo .aula-ex{font-size:13px!important;color:var(--muted)}
+/* exemplo resolvido */
+.aula-resol{padding-left:22px}
+.aula-resol li.fut{opacity:0;visibility:hidden}
+.aula-resol li.atual{color:var(--ink);font-weight:500}
+.aula-resol li.feito{color:var(--muted)}
+.aula-resultado{margin:0;padding:12px 14px;border:1px solid var(--ok);background:var(--ok-soft);border-radius:var(--r-s);font-weight:500}
+/* diagramas */
+.dg{margin:0;padding:0}
+.dg-i.fut{opacity:0;visibility:hidden}
+.dg-i{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-s);padding:12px 14px;display:flex;align-items:center;gap:10px;min-height:52px;font-size:17px}
+.dg-i.atual{border-color:var(--accent);background:var(--accent-soft)}
+.dg-i.feito{opacity:.75}
+.dg-n{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--surface2);font-family:var(--font-mono);font-size:13px;color:var(--muted)}
+.dg-i.atual .dg-n{background:var(--accent);color:var(--accent-ink)}
+.dg-passos,.dg-ciclo{list-style:none;display:flex;flex-direction:column;gap:18px}
+.dg-passos .dg-i,.dg-ciclo .dg-i{position:relative}
+.dg-passos .dg-i:not(:last-of-type)::after,.dg-ciclo .dg-i:not(:last-of-type)::after{content:"";position:absolute;left:26px;bottom:-14px;width:2px;height:10px;background:var(--line)}
+.dg-volta{align-self:flex-start;padding:6px 12px;border:1px dashed var(--line);border-radius:99px;font-size:13px;color:var(--muted);list-style:none}
+.dg-volta.fut{opacity:0;visibility:hidden}
+.dg-camadas{display:flex;flex-direction:column;gap:6px}
+.dg-camada{justify-content:flex-start}
+.dg-camada:nth-child(odd){background:var(--surface2)}
+.dg-arvore{display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.dg-raiz{justify-content:center;font-weight:600}
+.dg-ramos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:10px}
+.dg-ramo{flex-direction:column;align-items:flex-start;gap:8px}
+.dg-filhos{display:flex;flex-wrap:wrap;gap:6px}
+.dg-filhos span{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:3px 8px}
+.dg-comp{display:grid;grid-template-columns:1fr;gap:10px}
+.dg-col{flex-direction:column;align-items:stretch;gap:8px}
+.dg-col-t{font-family:var(--font-mono);font-weight:500;color:var(--accent);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.dg-col ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.dg-col li{font-size:17px;line-height:1.45}
+.dg-conc{margin:0;font-weight:500}
+.dg-tab-w{overflow-x:auto;max-width:100%}
+.dg-tabela{width:100%;border-collapse:collapse;font-size:17px}
+.dg-tabela th{text-align:left;font-family:var(--font-mono);font-size:13px;font-weight:500;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+.dg-tabela td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+.dg-tabela tr.fut{opacity:0;visibility:hidden}
+.dg-tabela tr.atual td{background:var(--accent-soft)}
+.dg-tabela tr.feito{opacity:.78}
+/* prática */
+.aula-enun{margin:0}
+.aula-opts{display:flex;flex-direction:column;gap:8px}
+.aula-opt{min-height:56px;width:100%;text-align:left}
+.aula-opt span{font-size:17px;line-height:1.45;text-align:left}
+.aula-opt small{display:block;margin-top:6px;font-family:var(--font-body);font-size:13px;line-height:1.45;color:var(--ink);opacity:.9;text-align:left}
+.aula-fb{margin:0}
+.aula-dica summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+/* fechamento */
+.aula-resumo{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.aula-resumo li{display:flex;gap:10px;align-items:flex-start}
+.aula-resumo i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-style:normal;font-size:13px;margin-top:2px}
+/* fontes: gaveta discreta, nunca no corpo da tela */
+.aula-fontes{margin-top:2px;border-top:1px solid var(--line);padding-top:6px}
+.aula-fontes summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;color:var(--muted)}
+.aula-cit{margin:6px 0 0;padding:8px 12px;border-left:2px solid var(--line);color:var(--muted);font-family:'Literata',Georgia,serif;font-size:13px;line-height:1.5}
+/* entrada de cada passo: só o elemento que acabou de aparecer */
+@keyframes aula-entra{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.aula .novo{animation:aula-entra .45s ease-out both}
+@media (prefers-reduced-motion:reduce){.aula .novo{animation:none!important}}
+/* rodapé da sessão durante a aula: Voltar discreto à esquerda, Continuar sempre no mesmo lugar */
+.study-foot .btn.aula-bt-volta{flex:none;max-width:none;margin-left:0;min-width:88px;min-height:44px}
+.study-foot .aula-bt-vazio{flex:none;min-width:88px;min-height:44px}   /* ocupa o lugar do Voltar para o Continuar não mudar de posição */
+.study-foot-in .aula-hint{display:none}
+@media (min-width:560px){
+ .dg-passos{flex-direction:row;flex-wrap:wrap;align-items:stretch;gap:22px}
+ .dg-passos .dg-i:not(:last-of-type)::after{left:auto;right:-17px;bottom:auto;top:50%;width:12px;height:2px}
+ .dg-comp{grid-template-columns:1fr 1fr}
+ .dg-ramos{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+}
+/* lista "Aulas deste tópico" no Edital */
+.aula-lista .row .muted{font-size:13px}

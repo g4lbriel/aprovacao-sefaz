@@ -181,5 +181,15 @@ const fs=(lr,reps)=>({due:'2026-12-10T00:00:00.000Z',stability:1,difficulty:5,el
  ok(store.get('sinc_fim_questoes')==='2026-12-05T10:00:05.000Z','passada vazia não regride o fim');
  ok(N.inicioPasse(null)===null&&N.inicioPasse('1970-01-01T00:00:00.000Z')===null,'sem fim guardado: começa do início');
 
+ {
+  const m0={id:'t|k',topico_id:'t',janela:0,mapa:{titulo:'M'},cartoes:true,questoes:true};
+  ok(N.materialPrecisaBaixar(m0,{aul:'Aula X'})===true,'aula só no servidor: vale baixar');
+  ok(N.materialPrecisaBaixar(Object.assign({},m0,{aula:{titulo:'A'}}),{aul:'Aula X'})===false,'aula já local: não baixa de novo');
+  const f=N.fundirMaterial(m0,{id:'t|k',aula:{titulo:'Aula X'}});
+  ok(f.mudou&&f.m.aula&&f.m.aula.titulo==='Aula X'&&f.m.mapa.titulo==='M','aula chega no mesmo registro sem apagar o mapa');
+  const g=N.fundirMaterial(f.m,{id:'t|k',aula:{titulo:'Outra'}});
+  ok(!g.mudou&&g.m.aula.titulo==='Aula X','aula local nunca é substituída');
+ }
+
  console.log(falhas?'FALHAS: '+falhas:'TUDO OK');process.exit(falhas?1:0);
 })().catch(e=>{console.log('FALHA exceção: '+(e&&e.stack||e));process.exit(1)});

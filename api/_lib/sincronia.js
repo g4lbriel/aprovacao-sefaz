@@ -27,8 +27,8 @@ const TABELAS = {
   arquivos: { padrao: 'completo', completo: 'id,topico_id,nome,tipo,tamanho,paginas,total_trechos,sem_texto,caminho,enviado_em,removido_em,lido_em,criado_em,atualizado_em,recebido_em' },
   materiais: {
     padrao: 'indice',
-    indice: 'id,recebido_em,cartoes,questoes,n_cartoes,tit:mapa->>titulo',
-    completo: 'id,topico_id,janela,chave,total_janelas,disciplina,topico,mapa,modelo,gerado_em,cartoes,questoes,n_cartoes,atualizado_em,recebido_em'
+    indice: 'id,recebido_em,cartoes,questoes,n_cartoes,tit:mapa->>titulo,aul:aula->>titulo',
+    completo: 'id,topico_id,janela,chave,total_janelas,disciplina,topico,mapa,aula,modelo,gerado_em,cartoes,questoes,n_cartoes,atualizado_em,recebido_em'
   },
   cards: {
     padrao: 'indice',

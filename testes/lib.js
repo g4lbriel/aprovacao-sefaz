@@ -57,9 +57,10 @@ async function esperarAuto(pg,ms=40000){
  await pg.waitForFunction(()=>window.AUTO&&AUTO.ocioso(),null,{timeout:ms});
 }
 // Um toque em Iniciar: entra sozinho no mapa (a missão já pode estar pronta ou ser preparada agora). Espera o segundo plano acabar.
-async function iniciar(pg){
+async function iniciar(pg,{aula=true}={}){
  await pg.click('#start');await pg.waitForSelector('#next',{timeout:40000});
  await esperarAuto(pg);
+ if(aula)await passarAula(pg);   // quando o dia tem aula guiada, atravessa até o mapa (os testes que olham a aula usam {aula:false})
 }
 // Abre o item opcional (por que errou) para poder classificar.
 async function abrirClassificador(pg){
@@ -110,10 +111,21 @@ async function passarSim(pg,resp=SIM_OK,antes){
 /* ---- Questões no estilo Cesgranrio (banco QB): passam a ser o único passo de perguntas. passarVf e passarSim ficam só por compatibilidade. ---- */
 // Índice da alternativa correta da questão que está na tela (lido do banco local).
 const certa=pg=>pg.evaluate(()=>{const t=(document.querySelector('.qst')||{}).textContent;const q=QB.todas().find(x=>x.enunciado===t);return q?q.correta:null});
+// Aula guiada (quando o dia tem): clica em Continuar até sair dela, escolhendo a primeira alternativa nas práticas. Devolve quantos passos deu (0 sem aula).
+async function passarAula(pg){
+ if(!/Aula guiada/.test(await txt(pg,'.study-t')))return 0;
+ let n=0;
+ for(let k=0;k<300;k++){
+  if(!/Aula guiada/.test(await txt(pg,'.study-t')))break;
+  if(await pg.$('[data-au-o]:not([disabled])')){await pg.click('[data-au-o="0"]');await sleep(60)}
+  await pg.waitForSelector('#next:not([disabled])');await pg.click('#next');n++;await sleep(60);
+ }
+ return n;
+}
 // Do mapa até o fim das questões. resp[i]: 'c' (certa, padrão), 'e' (uma errada) ou o índice da alternativa; antes(i,acertou) roda depois de responder a questão i.
 // Devolve quantas questões foram respondidas. semMapa: já está na primeira questão.
 async function passarQuestoes(pg,resp=[],antes,{semMapa=false}={}){
- if(!semMapa){await pg.waitForSelector('#next');await pg.click('#next')}
+ if(!semMapa){await pg.waitForSelector('#next');await passarAula(pg);await pg.waitForSelector('#next');await pg.click('#next')}
  let i=0;
  for(;;i++){
   const tem=await pg.waitForSelector('.qst',{timeout:i?1500:8000}).catch(()=>null);
@@ -155,4 +167,4 @@ async function passarRevisoes(pg,{nota=3}={}){
  }
  return n;
 }
-module.exports={passarRevisoes,planoPronto,semear,carregarConteudo,CATALOGO,B,sleep,esperarAuto,abrirClassificador,tipos,LOGICA,GESTAO,TOK,VF_OK,SIM_OK,txt,preparar,iniciar,passarVf,passarCartoes,passarSim,certa,passarQuestoes,fimMissao,passarMissao};
+module.exports={passarAula,passarRevisoes,planoPronto,semear,carregarConteudo,CATALOGO,B,sleep,esperarAuto,abrirClassificador,tipos,LOGICA,GESTAO,TOK,VF_OK,SIM_OK,txt,preparar,iniciar,passarVf,passarCartoes,passarSim,certa,passarQuestoes,fimMissao,passarMissao};

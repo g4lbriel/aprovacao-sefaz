@@ -107,6 +107,23 @@ CONFIG_TESTE: {
  ok(!bl(u2,'novo')&&u2.motivoNovo==='orcamento'&&bl(u2,'redacao'),'com orçamento curto, a redação fica e o novo espera ('+u2.motivoNovo+')');
  C.ORCAMENTO_MIN=salvo;
 }
+// ---------- 4b. Aula guiada: 15 minutos a mais só na primeira vez da parte, e só quando a aula existe ----------
+console.log('== aula guiada');
+ok(C.MIN.aula===15,'a aula custa 15 minutos no CONFIG');
+const comAula=A.compor(E0({topicos:[topico('T1','Redes',3,[true,true,false],{aulas:[true,true,false]})]}));
+const semAula=A.compor(E0({topicos:[topico('T1','Redes',3,[true,true,false])]}));
+ok(bl(comAula,'novo').aula===true&&bl(comAula,'novo').min_aula===15&&bl(semAula,'novo').aula===false&&!bl(semAula,'novo').min_aula,'a parte nova leva o bloco de aula só quando a aula existe');
+ok(bl(comAula,'novo').min===bl(semAula,'novo').min+15&&comAula.minutos===semAula.minutos+15,'os minutos do dia incluem os 15 da aula ('+semAula.minutos+' para '+comAula.minutos+')');
+const consol=A.compor(E0({topicos:[topico('T1','Redes',2,2,{aulas:[true,true]})],cob:{T1:{j:2,fim:true,rodada:0}}}));
+ok(bl(consol,'novo')&&bl(consol,'novo').rodada>0&&!bl(consol,'novo').aula,'consolidação (rodada acima de 0) nunca tem aula');
+const novoCom=A.compor(E0({topicos:[topico('T1','Redes',3,3)],novo:{tid:'T1',nome:'Redes',disc:'Informática',j:0,n:3,rodada:0,fase:'nucleo',pronta:true,qN:6,cartoesNovos:8,aula:true}}));
+ok(bl(novoCom,'novo').aula&&bl(novoCom,'novo').min_aula===15,'o novo vindo da missão preparada (E.novo.aula) também leva a aula');
+const comAulaRed=A.compor(E0(Object.assign({},base,{redHoje:{sim:true,motivo:'espacamento',faltam:0},topicos:[topico('T1','Redes',4,4,{aulas:[true,true,true,true]})]})));
+ok(comAulaRed.minutos<=C.ORCAMENTO_MIN+1,'dia de redação com aula cabe no orçamento ('+comAulaRed.minutos+' min)');
+const pjA=A.projetar(E0({topicos:[topico('T1','Redes',3,3,{aulas:[true,true,true]})]}),10);
+ok(pjA.dias.filter(d=>d.blocos.some(b=>b.tipo==='novo')).every(d=>d.minutos<=C.ORCAMENTO_MIN+1),'a projeção com aulas respeita o orçamento de cada dia');
+ok(pjA.dias.some(d=>d.blocos.some(b=>b.tipo==='novo'&&b.aula)),'a projeção mostra a aula nos dias das partes que já a têm');
+
 // espaçamento real da redação na projeção
 const dias4=['2026-12-06','2026-12-07','2026-12-08','2026-12-09'];
 const Eesp=E0({topicos:[topico('T1','Redes',30,30)],redacao:{dias:dias4,descansos:[],redacoes:[],rascunho:false}});

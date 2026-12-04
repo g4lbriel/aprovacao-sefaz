@@ -42,7 +42,7 @@ function passosDe(u){
   if(b.tipo==='rev_cartoes')p.push({k:'cards',b:b.id,t:'Revisão de cartões',m:b.min,rev:true});
   else if(b.tipo==='rev_questoes')p.push({k:'q',b:b.id,t:'Revisão de questões',m:b.min,rev:true});
   else if(b.tipo==='releitura')(b.itens||[]).forEach(function(it){p.push({k:'mapa',b:b.id,t:'Releitura: '+it.tn+', parte '+(it.j+1),m:b.porItem,rec:true,ref:it})});
-  else if(b.tipo==='novo'){p.push({k:'mapa',b:b.id,t:b.rodada>0?'Mapa em recordação':'Mapa do assunto',m:b.min_mapa,rec:b.rodada>0});p.push({k:'q',b:b.id,t:'Questões da parte',m:b.min_q});p.push({k:'cards',b:b.id,t:'Cartões novos',m:b.min_c})}
+  else if(b.tipo==='novo'){if(b.aula&&!(b.rodada>0))p.push({k:'aula',b:b.id,t:'Aula guiada',m:b.min_aula});p.push({k:'mapa',b:b.id,t:b.rodada>0?'Mapa em recordação':'Mapa do assunto',m:b.min_mapa,rec:b.rodada>0});p.push({k:'q',b:b.id,t:'Questões da parte',m:b.min_q});p.push({k:'cards',b:b.id,t:'Cartões novos',m:b.min_c})}
   else if(b.tipo==='redacao')p.push({k:'disc',b:b.id,t:'Redação',m:b.min});
  });
  PM={u:u,val:p};return p;
@@ -61,7 +61,7 @@ function rotuloDe(l,k){for(var i=0;i<l.length;i++){if(l[i][0]===k)return l[i][1]
 
 /* ---------- Estado ---------- */
 var KEY='aprovacao-proto-'+(document.body.dataset.tema||'x');
-var S={limpo:1,ler:null,miss:null,cob:{},rel:{},dia:null,agenda:{semNovo:0},mapas:{},vistos:{},step:0,q:{i:0,fila:null,pick:[],err:{},rev:{}},cd:{i:0,flip:false,rated:0,fila:null},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],cartRem:[],prox:null,gen:{},ger:{},red:null,redacoes:[],gerD:{},redDia:null};
+var S={limpo:1,ler:null,au:null,miss:null,cob:{},rel:{},dia:null,agenda:{semNovo:0},mapas:{},vistos:{},step:0,q:{i:0,fila:null,pick:[],err:{},rev:{}},cd:{i:0,flip:false,rated:0,fila:null},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],cartRem:[],prox:null,gen:{},ger:{},red:null,redacoes:[],gerD:{},redDia:null};
 var lastSaved='',saveT=null;
 function snapshot(){return JSON.parse(JSON.stringify(S))}
 function flushSave(){
@@ -148,7 +148,7 @@ function nivel(){return Math.floor(S.xp/250)+1}
 var NAV=[['inicio','Missão','play'],['disciplinas','Edital','layers'],['plano','Plano','cal'],['raiox','Raio-X','chart'],['historico','Histórico','hist'],['ajustes','Ajustes','sliders']];
 function shell(inner,focus){
  var r=route(),col=S.collapsed===null?(window.innerWidth<1100):S.collapsed;
- var cur=function(id){return (r===id||(id==='inicio'&&r==='sessao')||(id==='disciplinas'&&r==='mapa'))?' aria-current="page"':''};
+ var cur=function(id){return (r===id||(id==='inicio'&&r==='sessao')||(id==='disciplinas'&&(r==='mapa'||r==='aula')))?' aria-current="page"':''};
  var nav=NAV.map(function(n){return '<a href="#'+n[0]+'"'+cur(n[0])+'>'+ic(n[2])+'<span class="lb">'+n[1]+'</span></a>'}).join('');
  var tab=NAV.map(function(n){return '<a href="#'+n[0]+'"'+cur(n[0])+'>'+ic(n[2])+'<span>'+n[1]+'</span></a>'}).join('');
  return '<div class="shell'+(col?' collapsed':'')+(focus?' focus':'')+'">'+
@@ -174,7 +174,7 @@ function calRotuloBloco(b){
  if(b.tipo==='rev_cartoes')return b.n+(b.n===1?' cartão para rever':' cartões para rever');
  if(b.tipo==='rev_questoes')return b.n+(b.n===1?' questão para rever':' questões para rever');
  if(b.tipo==='releitura')return b.n===1?'Releitura: '+esc((b.itens&&b.itens[0]&&b.itens[0].nome)||'mapa')+(b.itens&&b.itens[0]?', parte '+(b.itens[0].j+1):''):b.n+' releituras de mapa';
- if(b.tipo==='novo')return (b.rodada>0?'Consolidação: ':'Parte nova: ')+esc(b.nome||'')+(b.total?', parte '+(b.j+1)+' de '+b.total:'');
+ if(b.tipo==='novo')return (b.rodada>0?'Consolidação: ':'Parte nova: ')+esc(b.nome||'')+(b.total?', parte '+(b.j+1)+' de '+b.total:'')+(b.aula?', com aula':'');
  if(b.tipo==='redacao')return 'Redação';
  return esc(b.rotulo||b.tipo);
 }
@@ -427,6 +427,18 @@ function preencherMissao(m,mostrar){
    if(j.ok&&j.mapa){m.mapa=j.mapa;m.modelo_mapa=j.modelo;st.mapa='Pronto';if(window.LEIT)LEIT.guardarMapaMissao(m.tid,J,kj,j.mapa,j.modelo)}else{st.mapa='Falhou: '+(j.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.mapa='Pronto'}
   if(!questoesOk(m)){st.q='Preparando';tarefas.push(questoesDaParte(m,J,kj,lista,false).then(function(r){
    if(r.ok){st.q='Pronto'}else{st.q='Falhou: '+(r.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.q='Pronto'}
+  // Aula guiada: só na primeira vez da parte. Melhor esforço, nunca bloqueia: sem aula (falha, demora, sem rede) o dia segue só com o mapa.
+  if(!(m.rodada>0)&&!m.aula&&window.LEIT&&window.AULA){
+   var pa=LEIT.aulaDe(m.tid,J,kj);
+   if(pa){m.aula=pa}
+   else if(navigator.onLine&&iaPronta()){
+    st.aula='Preparando';
+    tarefas.push(Promise.race([LEIT.gerarAula(m.tid,J,kj),new Promise(function(ok){setTimeout(function(){ok({ok:false,erro:'tempo'})},AULA.CONFIG.ESPERA_MS)})]).then(function(r){
+     if(r&&r.ok&&r.aula){m.aula=r.aula;st.aula='Pronta'}else{st.aula='Sem aula hoje, o dia segue pelo mapa'}
+     if(mostrar)missRender();
+    },function(){st.aula='Sem aula hoje, o dia segue pelo mapa'}));
+   }
+  }
   if(mostrar)render(true);
   return Promise.all(tarefas);
  });
@@ -514,8 +526,9 @@ function dadosAgenda(){
   var J=JAN[o.tid]&&JAN[o.tid].sig===sigTopico(o.tid)?JAN[o.tid].val:null;
   if(!J){carregando=true;return}
   var inf=window.PRIO&&PRIO.pronto()?PRIO.info(o.tid):null,pr=[];
-  for(var k=0;k<J.js.length;k++){var mt=window.LEIT&&LEIT.material(o.tid,chaveJan(J,k));pr.push(!!(mt&&mt.mapa&&(!window.QB||mt.questoes)))}
-  tops.push({tid:o.tid,nome:o.nome,disc:o.disc,n:J.js.length,prontas:pr,peso:inf?inf.peso:50,classe:inf?(inf.conhecido?inf.classe:'sem_peso'):'sem_peso'});
+  var au=[];
+  for(var k=0;k<J.js.length;k++){var mt=window.LEIT&&LEIT.material(o.tid,chaveJan(J,k));pr.push(!!(mt&&mt.mapa&&(!window.QB||mt.questoes)));au.push(!!(mt&&mt.aula&&window.AULA&&AULA.valida(mt.aula)))}
+  tops.push({tid:o.tid,nome:o.nome,disc:o.disc,n:J.js.length,prontas:pr,aulas:au,peso:inf?inf.peso:50,classe:inf?(inf.conhecido?inf.classe:'sem_peso'):'sem_peso'});
   var c=S.cob[o.tid];if(c){var ate=c.fim?J.js.length:Math.min(c.j||0,J.js.length);for(var q=0;q<ate;q++)estudadas[o.tid+'|'+chaveJan(J,q)]=1}
  });
  var cart=SRS.todos().filter(function(c){return c.fsrs.reps>0}).map(function(c){return {id:c.id,tid:c.topico_id||null,due:diaLocal(c.due),reps:c.fsrs.reps,estab:c.fsrs.stability||0}});
@@ -542,13 +555,20 @@ function ordemPlano(){
  if(ORD.k===k)return ORD.v;
  var E=dadosAgenda();ORD={k:k,v:AGENDA.sequenciaNovo(E,3000).map(function(x){return {tid:x.tid,j:x.j}})};return ORD.v;
 }
+// A aula gerada depois de a missão ficar pronta (passou do tempo de espera) entra no dia enquanto ele não começou.
+function aulaTardia(m){
+ if(S.started||m.aula||m.rodada>0||!window.LEIT||!window.AULA)return;
+ var c=JAN[m.tid];if(!c||!c.val||!c.val.js.length)return;
+ var pa=LEIT.aulaDe(m.tid,c.val,Math.min(m.j,c.val.js.length-1));if(pa)m.aula=pa;
+}
 function ctxAgora(){
  var E=dadosAgenda(),m=S.miss;
  E.hoje=hoje();E.descanso=S.descansos.indexOf(E.hoje)>=0;E.redHoje=redHoje();
  if(S.done){E.hojeFeito=true;E.hojeUnidade=S.dia&&S.dia.dia===E.hoje?S.dia:{blocos:[],minutos:0}}
  else if(m&&!m.concluida&&missPronta()){
   var nq=(m.q||[]).filter(function(id){var q=QB.get(id);return q&&!q.removida}).length,nc=SRS.todos().filter(function(c){return c.fsrs.reps===0}).length;
-  E.novo={tid:m.tid,nome:m.tn,disc:m.dn,j:m.j,n:m.n,rodada:m.rodada||0,fase:m.fase||'cobertura',motivo:m.motivo||'',reinicia:false,pronta:true,qN:nq,cartoesNovos:nc};
+  aulaTardia(m);
+  E.novo={tid:m.tid,nome:m.tn,disc:m.dn,j:m.j,n:m.n,rodada:m.rodada||0,fase:m.fase||'cobertura',motivo:m.motivo||'',reinicia:false,pronta:true,qN:nq,cartoesNovos:nc,aula:!!(m.aula&&!(m.rodada>0)&&window.AULA&&AULA.valida(m.aula))};
  }else if(UI.mbusy){E.novo=null;E.novoMotivo='preparando'}
  return E;
 }
@@ -578,6 +598,10 @@ function iniciarDia(){
 function prepararPasso(){
  for(;;){
   var p=passos()[S.step];if(!p)return;
+  if(p.k==='aula'){
+   if(S.miss&&S.miss.aula&&window.AULA&&AULA.valida(S.miss.aula)){S.au=AULA.novoEstado(Date.now());return}
+   emit('etapa_concluida',{etapa:S.step,passo:'aula',pulada:true,bloco:p.b});S.step++;continue;   // sem aula pronta: o dia segue pelo mapa
+  }
   if(p.k==='mapa'){S.opened={};S.chk={};return}
   if(p.k==='q'){S.q={i:0,fila:null,pick:[],err:{},rev:{}};filaQ();return}
   if(p.k==='cards'){
@@ -712,20 +736,103 @@ function discStep(){
 function sessao(){
  var s=S.step,fim=s>=passos().length;
  var seg='<div class="seg">'+passos().map(function(_,i){return '<i class="'+(i<s?'d':(i===s?'c':''))+'"></i>'}).join('')+'</div>';
- var body=fim?fimOps():({mapa:mapaStep,q:qStep,cards:cardStep,disc:discStep})[passoK()]();
+ var body=fim?fimOps():({aula:aulaStep,mapa:mapaStep,q:qStep,cards:cardStep,disc:discStep})[passoK()]();
  var k=passoK(),ult=s===passos().length-1,lab='Continuar',dis=false,hint='';
  var pr=passos()[s+1];
- var para=function(p){if(!p)return '';if(p.ref)return 'a releitura';if(p.rev)return p.k==='q'?'a revisão de questões':'a revisão de cartões';return {mapa:'o mapa',q:'as questões',cards:'os cartões',disc:'a redação'}[p.k]};
+ var para=function(p){if(!p)return '';if(p.ref)return 'a releitura';if(p.rev)return p.k==='q'?'a revisão de questões':'a revisão de cartões';return {aula:'a aula',mapa:'o mapa',q:'as questões',cards:'os cartões',disc:'a redação'}[p.k]};
  var fimLab=ult?'Concluir a missão':'Continuar para '+para(pr);
+ var rodA=(!fim&&k==='aula'&&aulaAtual())?AULA.rodape(aulaAtual(),aulaEst(),fimLab):null;
  if(fim){lab='Voltar ao início'}
+ else if(rodA){lab=rodA.rotulo;dis=rodA.desabilitado;hint=rodA.dica}
  else if(k==='mapa'){lab=fimLab}
  else if(k==='q'){if(!nQ()){lab=fimLab;hint='Sem questões hoje'}else{var pq=S.q.pick[S.q.i];dis=pq===undefined;lab=dis?'Escolha uma alternativa':(S.q.i<nQ()-1?'Próxima questão':fimLab);hint='Questão '+(S.q.i+1)+' de '+nQ()}}
  else if(k==='cards'){var fl=filaCartoes();if(!fl.length){dis=false;lab=fimLab;hint=AUTO.gerando()?'Gerando cartões':'Sem cartões hoje'}else{dis=true;lab=S.cd.flip?'Avalie o cartão':'Toque no cartão';hint='Cartão '+(S.cd.i+1)+' de '+fl.length}}
  else if(k==='disc'){lab='Concluir a missão';hint='Última fase'}
  var top='<header class="study-top"><div class="study-top-in"><div class="study-row"><button class="x" id="exit" type="button" aria-label="Sair, progresso salvo">'+ic('x')+'</button>'+seg+'</div><div class="study-t"><span>'+(fim?'Resumo':'Fase '+(s+1)+' de '+passos().length+': '+passos()[s].t)+'</span><span>Ponto de controle salvo</span></div></div></header>';
- var foot='<footer class="study-foot"><div class="study-foot-in"><span class="muted" style="font-size:13px">'+hint+'</span><button class="btn primary big" id="next" type="button"'+(dis?' disabled':'')+'>'+lab+'</button></div></footer>';
+ var voltaA=rodA?(rodA.voltar?'<button class="btn aula-bt-volta" type="button" data-au="voltar" aria-label="Voltar um passo da aula">Voltar</button>':'<span class="aula-bt-vazio" aria-hidden="true"></span>'):'';
+ var foot='<footer class="study-foot"><div class="study-foot-in">'+voltaA+'<span class="muted'+(rodA?' aula-hint':'')+'" style="font-size:13px">'+hint+'</span><button class="btn primary big" id="next" type="button"'+(dis?' disabled':'')+'>'+lab+'</button></div></footer>';
  return '<div class="study">'+top+'<div class="study-body"'+(k==='mapa'?' style="max-width:1120px"':'')+'>'+body+'</div>'+foot+'</div>'}
 
+
+/* ---------- Aula guiada (aula.js): dados estruturados da IA, desenhados pelo player do app ---------- */
+// Na sessão: a aula da missão preparada (S.miss.aula) e o estado do player em S.au. Na revisão (#aula, aberta no Edital): UI.aulaVer, sem registro.
+function aulaRevisao(){return route()==='aula'}
+function aulaAtual(){
+ if(!window.AULA)return null;
+ var a=aulaRevisao()?(UI.aulaVer&&UI.aulaVer.aula):(S.miss&&S.miss.aula);
+ return a&&AULA.valida(a)?a:null;
+}
+function aulaEst(){
+ var a=aulaAtual();if(!a)return null;
+ if(aulaRevisao())return UI.aulaVer.est=AULA.sane(a,UI.aulaVer.est);
+ return S.au=AULA.sane(a,S.au);
+}
+function aulaStep(){
+ var a=aulaAtual();
+ if(!a)return '<p class="eyebrow">Aula guiada</p><div class="stmt">A aula desta parte não está disponível. O dia segue pelo mapa.</div>';
+ return AULA.corpo(a,aulaEst(),{rotuloTruque:function(k){return rotuloDe(TRUQUES,k)||k}});
+}
+function aulaMostrar(manterRolagem){
+ render(!!manterRolagem);
+ var n=document.querySelector('.aula .novo');
+ if(n&&n.scrollIntoView){try{n.scrollIntoView({block:'nearest',behavior:window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}catch(e){}}
+}
+function aulaResponder(k){
+ var a=aulaAtual(),est=aulaEst();if(!a||!est)return;
+ var r=AULA.responder(a,est,k,Date.now());if(!r)return;
+ if(!aulaRevisao()&&r.ok)addXp(AULA.CONFIG.XP_PRATICA);
+ render(true);
+}
+function aulaAvancar(){
+ var a=aulaAtual(),est=aulaEst();if(!a||!est)return;
+ var antes=est.i,r=AULA.avancar(a,est,Date.now());
+ if(r.bloqueado){toast('Escolha uma resposta para continuar');return}
+ if(r.fim){if(aulaRevisao()){go('disciplinas')}else concluirAula();return}
+ aulaMostrar(est.i===antes);
+}
+function aulaVoltar(){
+ var a=aulaAtual(),est=aulaEst();if(!a||!est)return;
+ var antes=est.i;if(AULA.voltar(a,est,Date.now()))aulaMostrar(est.i===antes);
+}
+function concluirAula(){
+ var a=aulaAtual(),est=aulaEst(),m=S.miss;if(!a||!est||!m)return nextStep();
+ AULA.tique(est,Date.now());
+ var rs=AULA.resumo(a,est);
+ emit('aula_concluida',{topico_id:m.tid,parte:m.j+1,de:m.n,telas:rs.telas,praticas:rs.praticas,respondidas:rs.respondidas,acertos:rs.acertos,tempo:rs.tempo_s,titulo:a.titulo||null,modelo:a.modelo||null,respostas:rs.respostas});
+ addXp(AULA.CONFIG.XP_CONCLUIR);
+ nextStep();
+}
+// Revisão de uma aula já estudada (Edital): mesma tela, mesmo player, sem XP e sem registro.
+function aulaAbrirRevisao(tid,j){
+ var e=S.mapas[tid]&&S.mapas[tid][j];
+ if(!e||!e.aula||!window.AULA||!AULA.valida(e.aula)){toast('Esta aula não está guardada neste aparelho');return}
+ UI.aulaVer={tid:tid,j:+j,aula:e.aula,est:AULA.novoEstado(Date.now()),dn:e.dn,tn:e.tn,n:e.n};
+ go('aula');
+}
+function aulaRever(){
+ var a=aulaAtual(),v=UI.aulaVer;
+ if(!a||!v)return '<div class="page"><header class="page-head"><div><p class="eyebrow">Aula guiada</p><h1 class="h1">Sem aula para mostrar</h1></div><a class="btn" href="#disciplinas">Voltar ao edital</a></header><p class="muted">Escolha um tópico no Mapa do edital e abra uma aula da lista.</p></div>';
+ var est=aulaEst(),rod=AULA.rodape(a,est,'Voltar ao edital');
+ var top='<header class="study-top"><div class="study-top-in"><div class="study-row"><button class="x" id="au-sair" type="button" aria-label="Sair da aula">'+ic('x')+'</button><div class="seg"><i class="c"></i></div></div><div class="study-t"><span>Rever a aula: '+esc(v.tn||'')+(v.n?', parte '+(v.j+1)+' de '+v.n:'')+'</span><span>Sem registro</span></div></div></header>';
+ var volta=rod.voltar?'<button class="btn aula-bt-volta" type="button" data-au="voltar" aria-label="Voltar um passo da aula">Voltar</button>':'<span class="aula-bt-vazio" aria-hidden="true"></span>';
+ var foot='<footer class="study-foot"><div class="study-foot-in">'+volta+'<span class="muted aula-hint" style="font-size:13px">'+esc(rod.dica)+'</span><button class="btn primary big" id="au-next" type="button"'+(rod.desabilitado?' disabled':'')+'>'+esc(rod.rotulo)+'</button></div></footer>';
+ return '<div class="study">'+top+'<div class="study-body">'+aulaStep()+'</div>'+foot+'</div>';
+}
+function aulaCard(){
+ var t=S.topSel&&CONT.topico(S.topSel),mp=t&&S.mapas[t.id];if(!mp)return '';
+ var ks=Object.keys(mp).map(Number).sort(function(a,b){return a-b}).filter(function(k){return mp[k]&&mp[k].aula&&window.AULA&&AULA.valida(mp[k].aula)});
+ if(!ks.length)return '';
+ return '<section class="card aula-lista" id="aulas-top"><div class="card-h"><div><p class="eyebrow">Aulas deste tópico</p><h2 class="h2">'+esc(t.nome)+'</h2></div></div><div class="list">'+ks.map(function(k){var e=mp[k];return '<div class="row"><div><b>Parte '+(k+1)+(e.n?' de '+e.n:'')+': '+esc(e.aula.titulo||t.nome)+'</b><div class="muted">'+dataBr(e.em)+' · cerca de '+(e.aula.minutos||AULA.CONFIG.MINUTOS)+' min</div></div><button class="btn" type="button" data-au-rever="'+k+'">Rever a aula</button></div>'}).join('')+'</div></section>';
+}
+document.addEventListener('keydown',function(ev){
+ if(ev.defaultPrevented||ev.altKey||ev.ctrlKey||ev.metaKey||UI.modal)return;
+ var r=route();if(r!=='sessao'&&r!=='aula')return;
+ if(r==='sessao'&&passoK()!=='aula')return;
+ var el=ev.target,tag=el&&el.tagName;
+ if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(el&&el.isContentEditable))return;
+ if(ev.key==='ArrowRight'||(ev.key===' '&&(el===document.body||!el||tag==='MAIN'))){ev.preventDefault();aulaAvancar()}
+ else if(ev.key==='ArrowLeft'){ev.preventDefault();aulaVoltar()}
+});
 
 var RANKS=[['Aspirante',0],['Analista',500],['Agente',1500],['Agente pleno',3000]];
 function patente(){var i=0;for(var k=0;k<RANKS.length;k++){if(S.xp>=RANKS[k][1])i=k}var nx=RANKS[i+1];return {n:RANKS[i][0],next:nx?nx[0]:null,pct:nx?Math.round((S.xp-RANKS[i][1])/(nx[1]-RANKS[i][1])*100):100,falta:nx?nx[1]-S.xp:0}}
@@ -750,7 +857,7 @@ function briefing(){
  var stt=UI.mst||{},mm=UI.mmsg||preMissao(),espera=UI.entrar&&UI.mbusy;
  var prep=mm?'<p class="src" id="m-msg" role="status">'+esc(mm)+(/Ajustes/.test(mm)?' <a href="#ajustes">Abrir Ajustes</a>':'')+'</p>':'';
  if(UI.mbusy&&!missPronta()&&!UI.entrar)prep+='<p class="src" id="m-bg" role="status">Preparando a missão de hoje em segundo plano.</p>';
- if(espera&&UI.mst&&!missPronta())prep+='<p class="src">A missão abre sozinha quando ficar pronta.</p><ul class="clean mst-l"><li>Mapa: '+esc(stt.mapa||'-')+'</li><li>Questões: '+esc(stt.q||'-')+'</li></ul>';
+ if(espera&&UI.mst&&!missPronta())prep+='<p class="src">A missão abre sozinha quando ficar pronta.</p><ul class="clean mst-l"><li>Mapa: '+esc(stt.mapa||'-')+'</li><li>Questões: '+esc(stt.q||'-')+'</li>'+'</ul>';
  prep+='<p class="src" id="auto-st" role="status">'+esc(AUTO.texto())+'</p>';
  var miolo='<div>'+(P.length?'<ol class="fases">'+fases+'</ol>':'')+(descHoje?'<button class="btn big brief-b" id="desfazer-descanso" type="button">Estudar hoje mesmo assim</button>':'')+(podeIniciar?'<button class="btn primary big brief-b" id="start" type="button"'+(espera?' disabled':'')+'>'+ic(S.done?'check':'play')+(espera?'Preparando...':btn)+'</button>':'')+prep+'</div>';
  var semMaterial=!m&&!al&&!P.length&&!topicosComTexto().length;
@@ -1072,7 +1179,7 @@ function edital(){
    return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+rotuloTop(t[3],ds_)+(nf?' · '+nf+(nf===1?' arquivo':' arquivos')+(na?', '+na+' aguardando leitura':(nl?', lido':'')):'')+'</span>'+seloPrio(t[3])+'</div></button>'}).join('');
   return '<section class="card region d'+(ri%6)+'"><div class="reg-h">'+ring(pctDisc(x),68,7,x.n)+'<div class="grow"><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+(x.q>0?x.q+' na prova · ':'')+x.t.length+(x.t.length===1?' tópico':' tópicos')+(ag?' · '+ag+(ag===1?' arquivo aguardando leitura':' arquivos aguardando leitura'):'')+'</span></div></div><div class="nodes">'+nodes+(x.t.length?'':'<p class="muted" style="grid-column:1/-1">Nenhum tópico ainda.</p>')+'</div><div class="reg-a"><button class="btn" type="button" data-novo-top="'+x.id+'">'+ic('plus')+'Novo tópico</button><button class="btn ghost" type="button" data-ren-disc="'+x.id+'">Renomear</button><button class="btn ghost" type="button" data-rem-disc="'+x.id+'">Remover disciplina</button></div><p class="src">Conteúdo enviado: '+rs.arquivos+(rs.arquivos===1?' arquivo':' arquivos')+', '+rs.trechos+(rs.trechos===1?' trecho de texto':' trechos de texto')+', '+nc+(nc===1?' cartão':' cartões')+'. Nenhuma pergunta aparece em dois modos.</p></section>'}).join('');
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende pelo que você registra. Azul: estudado, com todas as partes do tópico lidas nas missões. Violeta: revisado, com um cartão lembrado depois de aprendido. Verde: dominado, com questão acertada depois de revisar. Apagado: sem registro. Para trazer material, use Importar zip ou pasta: as pastas viram disciplinas e tópicos. Toque em um tópico para ver o que há nele.</p>'+
- importCard()+leituraCard()+prioResumo()+(regs||'<section class="card"><p class="muted">Nenhuma disciplina ainda. Importe um zip ou uma pasta acima, ou toque em Nova disciplina.</p></section>')+painelTopico()+mapaCard()+'</div>'}
+ importCard()+leituraCard()+prioResumo()+(regs||'<section class="card"><p class="muted">Nenhuma disciplina ainda. Importe um zip ou uma pasta acima, ou toque em Nova disciplina.</p></section>')+painelTopico()+mapaCard()+aulaCard()+'</div>'}
 
 var UI={importando:false,impRes:null,mbusy:false,mprom:null,entrar:false,mmsg:'',mst:null,modal:null,erro:'',msg:{},msgG:'',envio:[],edCard:null,clfAberto:{},optAberto:{}};
 function importCard(){
@@ -1137,12 +1244,12 @@ function fimOps(){
 var scrollKeep=false,avaliando=false;
 function render(keep){
  var r=route(),app=$('#app'),y=window.scrollY;
- var views={inicio:briefing,disciplinas:edital,mapa:mapaTopico,plano:plano,raiox:raioX,redacao:redacao,historico:function(){return window.HIST?HIST.pagina():''},ajustes:ajustes,sessao:sessao};
+ var views={inicio:briefing,disciplinas:edital,mapa:mapaTopico,plano:plano,raiox:raioX,redacao:redacao,historico:function(){return window.HIST?HIST.pagina():''},ajustes:ajustes,sessao:sessao,aula:aulaRever};
  if(r==='mapas')r='disciplinas';
  if(!views[r])r='inicio';
  if(r==='sessao'&&!passos().length)r='inicio';
  if(r==='sessao'){S.started=true}
- app.innerHTML=shell(views[r](),r==='sessao')+dialogo();
+ app.innerHTML=shell(views[r](),r==='sessao'||r==='aula')+dialogo();
  var dl=$('#dlg');if(dl&&!dl.open){try{dl.showModal();var f=$('input',dl);if(f)f.focus()}catch(e){}}
  window.scrollTo(0,keep?y:0);save();
  if(window.VIA&&VIA.ligar){try{VIA.ligar($('#app'))}catch(e){}}   // ponto de extensão (dúvida sobre a questão), tolerante à ausência
@@ -1151,7 +1258,7 @@ window.addEventListener('hashchange',function(){render(false)});
 window.addEventListener('resize',function(){});
 
 function recAtivo(){if(route()!=='sessao')return false;var p=stepAtual();return p?!!p.rec:!!S.recall}
-function zerarMissao(manter){S.redDia=null;S.dia=null;if(S.done&&!manter&&(!S.miss||S.miss.concluida))S.miss=null;S.recall=!!(S.miss&&S.miss.rodada>0);S.step=0;S.q={i:0,fila:null,pick:[],err:{},rev:{}};S.cd={i:0,flip:false,rated:0,fila:null};S.done=false;S.started=false;S.why='';S.plan='';S.chk={};S.opened={};S.area=-1}
+function zerarMissao(manter){S.redDia=null;S.dia=null;if(S.done&&!manter&&(!S.miss||S.miss.concluida))S.miss=null;S.recall=!!(S.miss&&S.miss.rodada>0);S.step=0;S.au=null;S.q={i:0,fila:null,pick:[],err:{},rev:{}};S.cd={i:0,flip:false,rated:0,fila:null};S.done=false;S.started=false;S.why='';S.plan='';S.chk={};S.opened={};S.area=-1}
 function nextStep(){
  var ps0=stepAtual();
  emit('etapa_concluida',{etapa:S.step,passo:passoK(),bloco:ps0?ps0.b:null});
@@ -1170,7 +1277,8 @@ function concluirMissao(){
    var c=S.cob[m.tid]||(S.cob[m.tid]={j:0,fim:false,rodada:m.rodada||0});
    c.j=m.j+1;c.ult=new Date().toISOString();c.rodada=m.rodada||0;
    if(c.j>=m.n){c.fim=true;domReg(m.tid,'e')}
-   (S.mapas[m.tid]=S.mapas[m.tid]||{})[m.j]={mapa:m.mapa,em:c.ult,dn:m.dn,tn:m.tn,j:m.j,n:m.n,rodada:m.rodada||0};
+   var mpAnt=(S.mapas[m.tid]||{})[m.j];
+   (S.mapas[m.tid]=S.mapas[m.tid]||{})[m.j]={mapa:m.mapa,em:c.ult,dn:m.dn,tn:m.tn,j:m.j,n:m.n,rodada:m.rodada||0,aula:(m.aula&&!(m.rodada>0)&&S.au)?m.aula:((mpAnt&&mpAnt.aula)||null)};
    var tr=S.rel[m.tid]=S.rel[m.tid]||{},pv=tr[m.j];tr[m.j]={ult:hoje(),n:pv?pv.n+1:0};   // a parte estudada volta em releitura nas datas fixas (agenda.js)
   }
   // as questões já usadas ficam no banco (QB), com o estado de cada uma: não há mais lista de perguntas vistas na missão
@@ -1194,6 +1302,11 @@ document.addEventListener('click',function(ev){
   if(efet&&!prep){iniciarDia();go('sessao');return}
   prepararMissao();return}
  if(t.id==='disc-hoje'){var Rd=redUI(),fh=redFeitaHoje();Rd.tela='';Rd.msg='';Rd.erro=false;Rd.ver=(!S.red&&fh)?fh.id:'';go('redacao');if(!S.red&&!fh&&navigator.onLine&&iaPronta())redGerar();return}
+ if(t.dataset.auO!==undefined){aulaResponder(+t.dataset.auO);return}
+ if(t.dataset.au==='voltar'){aulaVoltar();return}
+ if(t.dataset.auRever!==undefined){if(S.topSel)aulaAbrirRevisao(S.topSel,+t.dataset.auRever);return}
+ if(t.id==='au-next'){aulaAvancar();return}
+ if(t.id==='au-sair'){UI.aulaVer=null;go('disciplinas');return}
  if(t.dataset.mapa!==undefined){S.mapaVer=t.dataset.mapa;go('mapa');return}
  if(t.id==='net'||t.id==='sync-now'){SYNC.enviar();if(window.SINC)SINC.sincronizar({forcar:true});toast(navigator.onLine?'Sincronizando':'Sem rede, fica na fila');return}
  if(t.id==='reauth'){try{localStorage.removeItem('aprovacao-sefaz-acesso');localStorage.removeItem('aprovacao-sefaz-token')}catch(e){}location.reload();return}
@@ -1250,6 +1363,7 @@ document.addEventListener('click',function(ev){
  if(t.id==='next'){
   var s=S.step,k=passoK();
   if(s>=passos().length){S.done=true;go('inicio');return}
+  if(k==='aula'){aulaAvancar();return}
   if(k==='q'){if(S.q.i<nQ()-1){S.q.i++;render(false)}else{nextStep()}return}
   nextStep();return
  }
