@@ -27,7 +27,7 @@ http.createServer((req,res)=>{
    fake.consultas=(fake.consultas||0)+1;
    res.setHeader('content-type','application/json');return res.end(JSON.stringify(l.slice(0,lim).map(e=>({id:e.id,tipo:e.tipo,ocorrido_em:e.ocorrido_em,payload:e.payload}))));
   }
-  // Limpeza total (api/limpar.js): DELETE por tabela, épocas e Storage.
+  // Limpeza total (api/ia.js, ação limpar): DELETE por tabela, épocas e Storage.
   if(req.method==='DELETE'&&so.startsWith('/rest/v1/')){
    const tab=so.split('/rest/v1/')[1];fake.dels.push(tab);
    if(tab==='config_ia'){fake.cfgDel=true;fake.cfg=null;res.statusCode=204;return res.end()}

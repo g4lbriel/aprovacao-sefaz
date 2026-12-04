@@ -1,6 +1,6 @@
 /* "Começar do zero": limpeza total, uma vez por aparelho (época zero_1).
    Na primeira abertura depois desta versão (kv "limpeza_zero_1" ausente) o app mostra uma tela cheia de confirmação e não inicia mais nada.
-   Ao tocar no botão: (1) pede ao servidor (api/limpar.js) para limpar as tabelas e o Storage, uma única vez por época;
+   Ao tocar no botão: (1) pede ao servidor (api/ia.js, ação limpar) para limpar as tabelas e o Storage, uma única vez por época;
    (2) só se o servidor respondeu ok, apaga o aparelho (todos os stores do IndexedDB e o estado do app, menos id do aparelho e cache da prioridade);
    (3) grava a flag e recarrega. Se o servidor falhar ou não houver rede, nada local é apagado e dá para tentar de novo.
    O código de acesso (localStorage), o token da OpenAI e os modelos (servidor) continuam. */
@@ -26,7 +26,7 @@ function tela(msg,erro){
 
 function pedirServidor(){
  return DB.dispositivo().then(function(disp){
-  return fetch('/api/limpar',{method:'POST',headers:{'content-type':'application/json','x-token':token()},body:JSON.stringify({acao:'limpar',epoca:EPOCA,dispositivo:disp})});
+  return fetch('/api/ia',{method:'POST',headers:{'content-type':'application/json','x-token':token()},body:JSON.stringify({acao:'limpar',epoca:EPOCA,dispositivo:disp})});
  }).then(function(r){
   return r.json().catch(function(){return {}}).then(function(j){
    if(r.ok&&j&&j.ok)return j;

@@ -7,7 +7,7 @@ node server.js > /tmp/srv-$PORT.log 2>&1 &
 SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 for i in $(seq 1 30); do curl -s localhost:$PORT/__fake >/dev/null && break; sleep 0.3; done
-T=${@:-t1 t2 t3 t4 t5 t6 t8 t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t-red t-plano t-calculo t-qb t-duvida t20}
+T=${@:-t1 t2 t3 t4 t5 t6 t8 t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t-red t-plano t-calculo t-qb t-duvida t20 t-limite}
 rc=0
 for t in $T; do
   curl -s localhost:$PORT/__reset >/dev/null

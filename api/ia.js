@@ -13,11 +13,12 @@ async function gravar(campos) {
 function publico(c) {
   return { provedor: (c && c.provedor) || 'openai', configurado: !!(c && c.token_cifrado), final: c && c.token_final || null, modelo_principal: c && c.modelo_principal || null, modelo_fallback: c && c.modelo_fallback || null };
 }
-// POST /api/ia  { acao: 'estado' | 'testar' | 'modelos' | 'salvar_modelos' | 'remover_token', ... }
+// POST /api/ia  { acao: 'estado' | 'testar' | 'modelos' | 'salvar_modelos' | 'remover_token' | 'limpar', ... }
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return responder(res, 405, { ok: false });
   if (!tokenValido(req)) return responder(res, 401, { ok: false, erro: 'nao_autorizado' });
   const b = lerJson(req) || {};
+  if (b.acao === 'limpar') return require('./_lib/limpar-handler')(req, res);   // começar do zero (sem rota própria: limite de 12 funções)
   const prov = PROVEDORES[b.provedor || 'openai'];
   if (!prov) return responder(res, 400, { ok: false, erro: 'provedor_invalido', mensagem: 'Provedor não suportado.' });
   try {

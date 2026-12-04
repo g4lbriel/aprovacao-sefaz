@@ -8,6 +8,6 @@
     "api/classificar.js": { "maxDuration": 60 },
     "api/transcrever.js": { "maxDuration": 60 },
     "api/duvida.js": { "maxDuration": 60 },
-    "api/limpar.js": { "maxDuration": 60 }
+    "api/ia.js": { "maxDuration": 60 }
   }
 }
