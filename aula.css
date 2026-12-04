@@ -1,7 +1,7 @@
 /* Aula guiada (aula.js). Mobile first: uma coluna, sem rolagem horizontal, alvos de toque de pelo menos 44 px.
    No máximo 4 tamanhos de texto por tela: destaque (26 a 30), corpo (17), rótulo (13) e nota (12).
    Tons de apoio (--c-*) só em rótulos; o latão marca o que está em foco agora. Texto corrido justificado, serifa nos textos de estudo. */
-.aula{display:flex;flex-direction:column;gap:16px;min-width:0}
+.aula{display:flex;flex-direction:column;gap:16px;min-width:0;width:100%;max-width:720px;margin:0 auto}   /* medida de leitura confortável no tablet */
 .aula *{min-width:0;overflow-wrap:anywhere}
 .aula-prog{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
 .aula-ct{font-family:var(--font-mono);white-space:nowrap}
@@ -104,7 +104,6 @@
  .dg-passos .dg-i:not(:last-of-type)::after{left:auto;right:-17px;bottom:auto;top:50%;width:12px;height:2px}
  .dg-comp{grid-template-columns:1fr 1fr}
  .dg-ramos{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
- .study-foot-in .aula-hint{display:inline-block;flex:none;min-width:96px;text-align:left}
 }
 /* lista "Aulas deste tópico" no Edital */
 .aula-lista .row .muted{font-size:13px}
