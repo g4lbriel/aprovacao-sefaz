@@ -6,3 +6,6 @@
 .gate input:focus{outline:2px solid #d9a548;outline-offset:1px}
 .gate button{font:600 15px 'IBM Plex Sans',sans-serif;padding:14px;border-radius:10px;border:0;background:#d9a548;color:#15110a;cursor:pointer}
 .gate .err{color:#e5806f;min-height:18px}
+.gate.limpa .gate-c{width:100%;max-width:460px;display:flex;flex-direction:column;gap:14px}
+.gate.limpa p{text-align:justify;hyphens:auto;-webkit-hyphens:auto}
+.gate button:disabled{opacity:.6;cursor:default}

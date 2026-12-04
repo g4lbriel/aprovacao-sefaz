@@ -13,7 +13,7 @@ const TIPOS_HISTORICO = [
   'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada'
 ];
 // Eventos com conteúdo grande (mapa, questões, correção completa) têm limite maior que o padrão.
-const TIPOS_GRANDES = new Set(['missao_salva', 'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada']);
+const TIPOS_GRANDES = new Set(['mapa_gerado', 'missao_salva', 'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada']);
 const MAX_PAYLOAD = 16000;
 const MAX_PAYLOAD_GRANDE = 300000;
 function limitePayload(tipo) { return TIPOS_GRANDES.has(tipo) ? MAX_PAYLOAD_GRANDE : MAX_PAYLOAD; }
@@ -48,12 +48,21 @@ function registros(linhas) {
   const R = {
     missoes: new Map(), respostas: new Map(), erros: new Map(), errosPatch: new Map(), redacoes: new Map(),
     versoes: new Map(), sugeridos: new Map(), sugeridosPatch: new Map(), dias: new Map(),
-    cartoesNovos: new Map(), cartoesExtras: new Map(), cartoesRemovidos: new Map()
+    cartoesNovos: new Map(), cartoesExtras: new Map(), cartoesRemovidos: new Map(), materiais: new Map()
   };
   for (const l of linhas) {
     const p = l.payload || {}, ts = l.ocorrido_em, disp = l.dispositivo || null;
     const em = D(p.em) || ts;
     switch (l.tipo) {
+      case 'mapa_gerado': {
+        const id = T(p.id, 300), tid = ID(p.topico_id); if (!id || !tid) break;
+        R.materiais.set(id, {
+          id, topico_id: tid, janela: I(p.janela, 0, 100000) || 0, chave: T(p.chave, 400), total_janelas: I(p.total_janelas, 0, 100000),
+          disciplina: T(p.disciplina, 200), topico: T(p.topico, 200), mapa: J(p.mapa), modelo: T(p.modelo, 100),
+          gerado_em: D(p.em) || ts, dispositivo: disp, atualizado_em: ts
+        });
+        break;
+      }
       case 'missao_salva': {
         const id = ID(p.id); if (!id) break;
         R.missoes.set(id, {
@@ -201,6 +210,7 @@ async function gravar(R) {
   const patch = (tab, id, body) => rest(tab + '?id=eq.' + id, { method: 'PATCH', body, prefer: 'return=minimal' });
   const todos = (m) => [...m.values()];
   if (R.missoes.size) await up('missoes', todos(R.missoes), 'id');
+  if (R.materiais.size) await up('materiais', todos(R.materiais), 'id');
   if (R.respostas.size) await up('respostas', todos(R.respostas), 'id', 'resolution=ignore-duplicates');
   if (R.erros.size) await up('erros', todos(R.erros), 'id', 'resolution=ignore-duplicates');
   for (const [id, c] of R.errosPatch) await patch('erros', id, c);
