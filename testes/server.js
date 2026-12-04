@@ -1,7 +1,9 @@
 // Servidor de teste local: estáticos + funções /api (como no Vercel) + Supabase falso.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const ROOT=process.env.REPO||require('path').resolve(__dirname,'..');const P=+(process.env.PORT||4100);
-const fake={cfg:null,eventos:new Map(),estado:{},cards:{},disc:{},top:{},arq:{},tre:{},storage:{},chamadas:0,falhar:false,atraso:0,t:{},cardsX:{},calcOn:false,ep:{},cfgDel:false,dels:[],limpezaOn:false,limpezaAtraso:0};
+const fake={cfg:null,eventos:new Map(),estado:{},cards:{},disc:{},top:{},arq:{},tre:{},storage:{},chamadas:0,falhar:false,atraso:0,t:{},cardsX:{},calcOn:false,ep:{},cfgDel:false,dels:[],limpezaOn:false,limpezaAtraso:0,rec:{}};
+// recebido_em do Supabase real: instante (estritamente crescente) em que o servidor recebeu ou alterou a linha.
+let ultR=0;const carimbo=(tab,id)=>{ultR=Math.max(Date.now(),ultR+1);fake.rec[tab+':'+id]=new Date(ultR).toISOString()};
 http.createServer((req,res)=>{
  const chunks=[];req.on('data',d=>chunks.push(d));req.on('end',()=>{
   fake.chamadas++;
@@ -15,17 +17,53 @@ http.createServer((req,res)=>{
    if(req.method==='PUT'){fake.storage[path]=raw.length;res.statusCode=200;return res.end('{}')}
   }
   let j=null;try{j=raw.length?JSON.parse(raw.toString()):null}catch(e){}
-  const up=(m,rows,key)=>{for(const r of rows)m[key(r)]=Object.assign(m[key(r)]||{},r);res.statusCode=201;return res.end()};
+  const up=(m,rows,key,tab)=>{for(const r of rows){m[key(r)]=Object.assign(m[key(r)]||{},r);if(tab)carimbo(tab,key(r))}res.statusCode=201;return res.end()};
   const so=req.url.split('?')[0];
   if(req.method==='GET'&&so==='/rest/v1/eventos'){
    const q=new URL(req.url,'http://x').searchParams,tp=(q.get('tipo')||'').replace(/^in\.\(|\)$/g,'').split(',').filter(Boolean),or=q.get('or')||'',lim=+q.get('limit')||1000;
    let m=or.match(/ocorrido_em\.gt\.([^,]+),and\(ocorrido_em\.eq\.[^,]+,id\.gt\.([^)]+)\)/),ts=null,id=null;
    if(m){ts=m[1];id=m[2]}else{m=or.match(/ocorrido_em\.gt\.([^,)]+)/);if(m)ts=m[1]}
-   let l=[...fake.eventos.values()].filter(e=>e.ocorrido_em&&(!tp.length||tp.includes(e.tipo)));
+   let l=[...fake.eventos.values()].filter(e=>e.ocorrido_em&&(!tp.length||tp.includes(e.tipo))&&(!/^neq\./.test(q.get('dispositivo')||'')||e.dispositivo!==q.get('dispositivo').slice(4)));
    if(ts)l=l.filter(e=>e.ocorrido_em>ts||(id&&e.ocorrido_em===ts&&e.id>id));
-   l.sort((a,b)=>a.ocorrido_em<b.ocorrido_em?-1:a.ocorrido_em>b.ocorrido_em?1:(a.id<b.id?-1:1));
+   l.sort((a,b)=>a.ocorrido_em<b.ocorrido_em?-1:a.ocorrido_em>b.ocorrido_em?1:(a.id<b.id?-1:1));if(/^ocorrido_em\.desc/.test(q.get('order')||''))l.reverse();
    fake.consultas=(fake.consultas||0)+1;
-   res.setHeader('content-type','application/json');return res.end(JSON.stringify(l.slice(0,lim).map(e=>({id:e.id,tipo:e.tipo,ocorrido_em:e.ocorrido_em,payload:e.payload}))));
+   res.setHeader('content-type','application/json');return res.end(JSON.stringify(l.slice(0,lim).map(e=>({id:e.id,tipo:e.tipo,ocorrido_em:e.ocorrido_em,payload:e.payload,dispositivo:e.dispositivo}))));
+  }
+  // Leitura para a sincronização entre aparelhos (api/_lib/sincronia.js): GET por tabela com select, cursor (recebido_em, id), in, count e trechos.
+  if(req.method==='GET'&&/^\/rest\/v1\/(disciplinas|topicos|arquivos|materiais|cards|questoes|trechos|estado)$/.test(so)){
+   const tab=so.split('/rest/v1/')[1],q=new URL(req.url,'http://x').searchParams;
+   let linhas;
+   const rec=(t,id)=>fake.rec[t+':'+id]||'2000-01-01T00:00:00.000Z';
+   if(tab==='disciplinas')linhas=Object.values(fake.disc).map(r=>Object.assign({removido_em:null},r,{recebido_em:rec('disciplinas',r.id)}));
+   else if(tab==='topicos')linhas=Object.values(fake.top).map(r=>Object.assign({removido_em:null},r,{recebido_em:rec('topicos',r.id)}));
+   else if(tab==='arquivos')linhas=Object.values(fake.arq).map(r=>Object.assign({removido_em:null,lido_em:null,sem_texto:false},r,{recebido_em:rec('arquivos',r.id)}));
+   else if(tab==='materiais')linhas=Object.values(fake.t.materiais||{}).map(r=>Object.assign({cartoes:false,questoes:false},r,{recebido_em:rec('materiais',r.id)}));
+   else if(tab==='questoes')linhas=Object.values(fake.t.questoes||{}).map(r=>Object.assign({vista:0,estado:null,ultima:null,removida_em:null,extra:null},r,{recebido_em:rec('questoes',r.id)}));
+   else if(tab==='cards')linhas=Object.values(fake.cards).map(c=>{const x=fake.cardsX[c.p_id]||{};return {id:c.p_id,disciplina:c.p_disciplina,topico:c.p_topico,frente:c.p_frente,verso:c.p_verso,fsrs:c.p_fsrs,topico_id:x.topico_id||null,fonte:x.fonte||null,origem:x.origem||null,removido_em:x.removido_em||null,atualizado_em:x.atualizado_em||c.p_ts,recebido_em:rec('cards',c.p_id)}});
+   else if(tab==='trechos')linhas=Object.values(fake.tre).map(r=>Object.assign({},r));
+   else linhas=Object.entries(fake.estado).map(([k,v])=>({chave:k,valor:v.valor,atualizado_em:v.ts}));
+   const unq=v=>v.replace(/\\(.)/g,'$1');
+   const fid=q.get('id');
+   if(fid&&/^in\./.test(fid)){const ids=[...fid.slice(4,-1).matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(m=>unq(m[1]));linhas=linhas.filter(r=>ids.includes(r.id))}
+   if(q.get('chave'))linhas=linhas.filter(r=>r.chave===q.get('chave').replace(/^eq\./,''));
+   if(q.get('arquivo_id'))linhas=linhas.filter(r=>r.arquivo_id===q.get('arquivo_id').replace(/^eq\./,''));
+   if(q.get('n'))linhas=linhas.filter(r=>r.n>=+q.get('n').replace(/^gte\./,''));
+   const orq=q.get('or')||'';
+   if(orq){const m=orq.match(/recebido_em\.gt\.([^,]+)(?:,and\(recebido_em\.eq\.([^,]+),id\.gt\."((?:[^"\\]|\\.)*)"\))?/);if(m){const t=m[1],id=m[3]===undefined?undefined:unq(m[3]);linhas=linhas.filter(r=>r.recebido_em>t||(id!==undefined&&r.recebido_em===t&&r.id>id))}}
+   const ord=q.get('order')||'';
+   if(/^recebido_em/.test(ord))linhas.sort((a,b)=>a.recebido_em<b.recebido_em?-1:a.recebido_em>b.recebido_em?1:(a.id<b.id?-1:1));
+   else if(/^n\./.test(ord))linhas.sort((a,b)=>a.n-b.n);
+   const total=linhas.length;
+   linhas=linhas.slice(0,+q.get('limit')||1000);
+   const sel=q.get('select');
+   if(sel&&sel!=='*'){
+    const toks=sel.split(',').map(t=>t.match(/^(?:(\w+):)?(\w+)(?:->>(\w+))?$/)).filter(Boolean);
+    linhas=linhas.map(r=>{const o={};for(const [,al,col,k] of toks){let v=r[col];if(k)v=(v&&typeof v==='object'&&v[k]!==undefined&&v[k]!==null)?String(v[k]):null;o[al||col]=v===undefined?null:v}return o});
+   }
+   res.setHeader('content-type','application/json');
+   if(/count=exact/.test(req.headers.prefer||''))res.setHeader('content-range',(linhas.length?'0-'+(linhas.length-1):'*')+'/'+total);
+   fake.leituras=(fake.leituras||0)+1;(fake.leiTab=fake.leiTab||{})[tab]=(fake.leiTab[tab]||0)+1;
+   return res.end(JSON.stringify(linhas));
   }
   // Limpeza total (api/ia.js, ação limpar): DELETE por tabela, épocas e Storage.
   if(req.method==='DELETE'&&so.startsWith('/rest/v1/')){
@@ -54,18 +92,18 @@ http.createServer((req,res)=>{
   const tm=so.match(/^\/rest\/v1\/(missoes|respostas|erros|redacoes|redacao_versoes|cartoes_sugeridos|dias|materiais|respostas_faladas|duvidas|questoes)$/);
   if(tm){
    const tab=fake.t[tm[1]]||(fake.t[tm[1]]={}),pk=tm[1]==='dias'?'dia':'id';
-   if(req.method==='POST'){const ign=/ignore-duplicates/.test(req.headers.prefer||'');for(const r of j){const k=r[pk];if(ign&&tab[k])continue;tab[k]=Object.assign(tab[k]||{},r)}res.statusCode=201;return res.end()}
-   if(req.method==='PATCH'){const k=req.url.split('eq.')[1];if(tab[k])Object.assign(tab[k],j);res.statusCode=204;return res.end()}
+   if(req.method==='POST'){const ign=/ignore-duplicates/.test(req.headers.prefer||'');for(const r of j){const k=r[pk];if(ign&&tab[k])continue;tab[k]=Object.assign(tab[k]||{},r);carimbo(tm[1],k)}res.statusCode=201;return res.end()}
+   if(req.method==='PATCH'){const k=req.url.split('eq.')[1];if(tab[k]){Object.assign(tab[k],j);carimbo(tm[1],k)}res.statusCode=204;return res.end()}
   }
-  if(req.method==='PATCH'&&so==='/rest/v1/cards'){const k=req.url.split('eq.')[1];fake.cardsX[k]=Object.assign(fake.cardsX[k]||{},j);res.statusCode=204;return res.end()}
+  if(req.method==='PATCH'&&so==='/rest/v1/cards'){const k=req.url.split('eq.')[1];fake.cardsX[k]=Object.assign(fake.cardsX[k]||{},j);carimbo('cards',k);res.statusCode=204;return res.end()}
   if(req.url.startsWith('/rest/v1/eventos')){for(const l of j){if(!fake.eventos.has(l.id))fake.eventos.set(l.id,l)}res.statusCode=201;return res.end()}
   if(req.url.startsWith('/rest/v1/rpc/gravar_estado')){const o=fake.estado[j.p_chave];if(!o||o.ts<j.p_ts)fake.estado[j.p_chave]={valor:j.p_valor,ts:j.p_ts};res.statusCode=204;return res.end()}
-  if(req.url.startsWith('/rest/v1/rpc/gravar_card')){const o=fake.cards[j.p_id];if(!o||o.p_ts<j.p_ts)fake.cards[j.p_id]=j;res.statusCode=204;return res.end()}
-  if(req.url.startsWith('/rest/v1/disciplinas'))return up(fake.disc,j,r=>r.id);
-  if(req.url.startsWith('/rest/v1/topicos'))return up(fake.top,j,r=>r.id);
+  if(req.url.startsWith('/rest/v1/rpc/gravar_card')){const o=fake.cards[j.p_id];if(!o||o.p_ts<j.p_ts){fake.cards[j.p_id]=j;carimbo('cards',j.p_id)}res.statusCode=204;return res.end()}
+  if(req.url.startsWith('/rest/v1/disciplinas'))return up(fake.disc,j,r=>r.id,'disciplinas');
+  if(req.url.startsWith('/rest/v1/topicos'))return up(fake.top,j,r=>r.id,'topicos');
   if(req.url.startsWith('/rest/v1/trechos')){for(const r of j){const k=r.arquivo_id+':'+r.n;if(!fake.tre[k])fake.tre[k]=r}res.statusCode=201;return res.end()}
-  if(req.url.startsWith('/rest/v1/arquivos?id=eq.')){const id=req.url.split('eq.')[1];fake.arq[id]=Object.assign(fake.arq[id]||{},j);res.statusCode=204;return res.end()}
-  if(req.url.startsWith('/rest/v1/arquivos'))return up(fake.arq,j,r=>r.id);
+  if(req.url.startsWith('/rest/v1/arquivos?id=eq.')){const id=req.url.split('eq.')[1];fake.arq[id]=Object.assign(fake.arq[id]||{},j);carimbo('arquivos',id);res.statusCode=204;return res.end()}
+  if(req.url.startsWith('/rest/v1/arquivos'))return up(fake.arq,j,r=>r.id,'arquivos');
   if(req.url.startsWith('/rest/v1/config_ia')){
    if(req.method==='GET'){res.setHeader('content-type','application/json');return res.end(JSON.stringify(fake.cfg?[fake.cfg]:[]))}
    fake.cfg=Object.assign(fake.cfg||{},j[0]);res.statusCode=201;return res.end()}
@@ -197,8 +235,8 @@ process.env.ACCESS_CODE_HASH=crypto.createHash('sha256').update('1234').digest('
 const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.mjs':'text/javascript','.webmanifest':'application/manifest+json'};
 http.createServer((req,res)=>{
  const u=new URL(req.url,'http://x');
- if(u.pathname==='/__fake'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({eventos:[...fake.eventos.values()],estado:fake.estado,cfg:fake.cfg,cards:fake.cards,disc:fake.disc,top:fake.top,arq:fake.arq,tre:fake.tre,storage:fake.storage,chamadas:fake.chamadas,t:fake.t,ep:fake.ep,cfgDel:fake.cfgDel,dels:fake.dels,cardsX:fake.cardsX,consultas:fake.consultas||0}))}
- if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};fake.t={};fake.cardsX={};fake.consultas=0;fake.calcOn=false;fake.ep={};fake.cfgDel=false;fake.dels=[];fake.limpezaOn=false;fake.falhar=false;return res.end('ok')}
+ if(u.pathname==='/__fake'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({eventos:[...fake.eventos.values()],estado:fake.estado,cfg:fake.cfg,cards:fake.cards,disc:fake.disc,top:fake.top,arq:fake.arq,tre:fake.tre,storage:fake.storage,chamadas:fake.chamadas,t:fake.t,ep:fake.ep,cfgDel:fake.cfgDel,dels:fake.dels,cardsX:fake.cardsX,consultas:fake.consultas||0,leituras:fake.leituras||0,leiTab:fake.leiTab||{},rec:fake.rec}))}
+ if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};fake.t={};fake.cardsX={};fake.consultas=0;fake.calcOn=false;fake.ep={};fake.cfgDel=false;fake.dels=[];fake.limpezaOn=false;fake.falhar=false;fake.rec={};fake.leituras=0;fake.leiTab={};return res.end('ok')}
  if(u.pathname==='/__limpeza'){fake.limpezaOn=u.searchParams.get('on')==='1';return res.end('ok')}
  if(u.pathname==='/__epoca'){const id=u.searchParams.get('id')||'zero_1';fake.ep[id]={id,dispositivo:u.searchParams.get('disp')||'outro',iniciada_em:new Date(Date.now()-(+u.searchParams.get('idade')||0)*1000).toISOString(),concluida_em:u.searchParams.get('concluida')==='1'?new Date().toISOString():null};return res.end('ok')}
  if(u.pathname==='/__cfg'){fake.cfg=Object.assign(fake.cfg||{},{id:'principal'});return res.end('ok')}
