@@ -400,7 +400,7 @@ function questoesDaParte(m,J,k,lista,semIA){
   if(pegar().length>=NQ_N)return null;
   return QB.gerarJanela(Object.assign({meta:semIA?QB.CONFIG.POR_JANELA:NQ_N},corpo));   // só o necessário para a missão; o resto sai em segundo plano
  }).then(function(r){
-  if(!semIA&&navigator.onLine)setTimeout(function(){QB.gerarJanela(corpo).catch(function(){})},50);   // completa o banco desta janela sem bloquear a missão
+  if(!semIA&&navigator.onLine&&!(window.SINC&&SINC.leituraBloqueada()))setTimeout(function(){QB.gerarJanela(corpo).catch(function(){})},50);   // completa o banco desta janela sem bloquear a missão
   var l=pegar();
   if(l.length<NQ_MIN){   // último recurso: questões já vistas do tópico, as mais próximas de vencer
    var ja={};l.forEach(function(q){ja[q.id]=1});
