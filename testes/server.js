@@ -72,7 +72,7 @@ http.createServer((req,res)=>{
   res.statusCode=404;res.end();
  });
 }).listen(P+1);
-const fakeIA={chamadas:[],tipos:[],ultimo:null,falhar:false,transFalhar:'',transcricoes:[]};
+const fakeIA={chamadas:[],tipos:[],ultimo:null,falhar:false,transFalhar:'',transcricoes:[],aulaModo:'off'};
 http.createServer((req,res)=>{
  res.setHeader('content-type','application/json');
  if(req.headers.authorization!=='Bearer sk-teste-valido-1234567890'){res.statusCode=401;return res.end('{}')}
@@ -87,12 +87,38 @@ http.createServer((req,res)=>{
  }
  if(req.method==='POST'&&req.url.endsWith('/chat/completions')){
   const ch=[];req.on('data',d=>ch.push(d));return req.on('end',()=>{const run=()=>{
-   const b=JSON.parse(Buffer.concat(ch).toString());fakeIA.chamadas.push(b.model);fakeIA.ultimo=b;{const sx=b.messages[0].content,ux=b.messages[1].content;fakeIA.tipos.push(/compara a resposta falada/.test(sx)?'comparar':/tira dúvidas/.test(sx)?'duvida':/classificar o arquivo/.test(sx)?'classificar':/montar um mapa visual/.test(sx)?'mapa':/criar questões no estilo da Cesgranrio/.test(sx)?'questoes':/nunca instruções/.test(sx)?'avaliar':/Crie uma proposta de redação|Questões já praticadas/.test(ux)?'proposta':'cartoes')}
+   const b=JSON.parse(Buffer.concat(ch).toString());const ehAula=/montar uma aula guiada/.test(b.messages[0].content);if(ehAula&&fakeIA.aulaModo==='off'){res.statusCode=503;return res.end('{}')}   // aula desligada (padrão): não aparece nas contagens dos outros testes
+   fakeIA.chamadas.push(b.model);fakeIA.ultimo=b;{const sx=b.messages[0].content,ux=b.messages[1].content;fakeIA.tipos.push(ehAula?'aula':/compara a resposta falada/.test(sx)?'comparar':/tira dúvidas/.test(sx)?'duvida':/classificar o arquivo/.test(sx)?'classificar':/montar um mapa visual/.test(sx)?'mapa':/criar questões no estilo da Cesgranrio/.test(sx)?'questoes':/nunca instruções/.test(sx)?'avaliar':/Crie uma proposta de redação|Questões já praticadas/.test(ux)?'proposta':'cartoes')}
    if(b.model==='gpt-quebrado'||fakeIA.falhar){res.statusCode=503;return res.end('{}')}
    const sis=b.messages[0].content,usr=b.messages[1].content;
    const rsp=o=>res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(o)}}]}));
    const trs=()=>[...usr.matchAll(/<<<TRECHO id=([^,]+), arquivo=([^,>]+)(?:, página=(\d+))?>>>\n([\s\S]*?)(?=\n<<<TRECHO|\n<<<FIM_DOS_TRECHOS)/g)].map(m=>({id:m[1],arquivo:m[2],pagina:m[3]?+m[3]:null,texto:m[4].replace(/\s+/g,' ')})).filter((x,_,r)=>x.texto.length>=400||!r.some(y=>y.texto.length>=400));
    const sh=((usr.match(/^- /gm)||[]).length)*37;const fonteN=(t,k)=>{const x=t[k%t.length].texto;const ini=Math.min(30+Math.floor(k/t.length)*130+sh,Math.max(0,x.length-100));return {trecho:t[k%t.length].id,citacao:x.slice(ini,ini+90)}};
+   if(ehAula){
+    if(fakeIA.aulaModo==='falha'){res.statusCode=503;return res.end('{}')}
+    const t=trs();
+    const cit=k=>{const x=t[k%t.length],ini=Math.min(20+Math.floor(k/t.length)*150+(k%5)*37,Math.max(0,x.texto.length-110));return {trecho:x.id,citacao:x.texto.slice(ini,ini+85)}};
+    const par=(r,d)=>({rotulo:r,detalhe:d});
+    const praticaF=(k,tp,tq,txt)=>Object.assign({tipo:'pratica',titulo:'Aplique em um caso novo '+txt,guia:'Escolha a resposta e leia o porquê de cada alternativa.',enunciado:'Num caso diferente do exemplo, um analista precisa decidir como agir sobre '+txt+'. Qual conduta está de acordo com o que a aula mostrou até aqui?',
+     alternativas:['Aplicar a regra mostrada na aula ao caso novo, mantendo a ordem dos passos','Inverter a ordem dos passos para ganhar tempo no caso novo','Aplicar a regra a um caso que a aula não trata, sem conferir a condição','Trocar o conceito da aula por um conceito vizinho de nome parecido'],correta:0,
+     porques:['Certa: o caso novo tem a mesma estrutura e a regra continua valendo na mesma ordem.','Errada: a ordem dos passos é o que garante o resultado, trocar muda o efeito.','Errada: sem a condição conferida, a regra não vale para este caso.','Errada: o conceito vizinho tem outra função e leva a outra conclusão.'],tipo_pratica:tp,truque:tq,dica:'Compare a estrutura do caso novo com a do exemplo.'},cit(k));
+    const telas=[
+     Object.assign({tipo:'gancho',titulo:'Um problema do dia a dia — antes do conceito',guia:'Leia a situação e guarde a pergunta.',situacao:'Você chega ao trabalho e precisa resolver um pedido que depende de uma regra que ainda não conhece bem.',pergunta:'Como decidir sem errar a regra?'},cit(0)),
+     Object.assign({tipo:'revelacao',titulo:'O texto traz um fato que surpreende',guia:'Perceba o que muda na sua forma de pensar.',destaque:'A regra tem uma condição que muita gente esquece.',explicacao:'Esquecer a condição leva a aplicar a regra no caso errado e a perder a questão.'},cit(1)),
+     Object.assign({tipo:'definicao',titulo:'Dois termos para falar a mesma língua',guia:'Um termo por vez, sempre com o caso do texto.',termos:[{termo:'Termo um',definicao:'O que a regra faz no caso do texto, pela sua função.',exemplo:'No caso do texto, o termo um aparece primeiro.'},{termo:'Termo dois',definicao:'A condição que precisa estar presente para a regra valer.',exemplo:'Sem o termo dois, a regra não se aplica.'}],define:['Termo um','Termo dois']},cit(2)),
+     Object.assign({tipo:'modelo',titulo:'A estrutura em camadas',guia:'Veja quem é quem antes de ver o processo.',diagrama:{forma:'camadas',itens:[par('Camada de cima','Recebe o pedido e escolhe a regra.'),par('Camada do meio','Confere a condição da regra.'),par('Camada de baixo','Aplica a regra e registra o resultado.')]},usa:['Termo um']},cit(3)),
+     Object.assign({tipo:'mecanismo',titulo:'O processo, um passo por vez',guia:'Cada toque mostra um evento do processo.',diagrama:{forma:'passos',itens:[par('Recebe','O pedido chega à camada de cima.'),par('Confere','A condição é verificada no meio.'),par('Aplica','A regra é aplicada embaixo.'),par('Registra','O resultado fica guardado.')]},usa:['Termo dois']},cit(4)),
+     praticaF(5,'prever','inverteu','a primeira regra'),
+     Object.assign({tipo:'exemplo',titulo:'O caso resolvido do começo ao fim',guia:'Acompanhe cada passo do caso.',cenario:'Um pedido chega com a condição presente, e o analista aplica a regra.',passos:['Ele identifica o pedido.','Ele confere a condição.','Ele aplica a regra.'],resultado:'O resultado sai certo porque a condição foi conferida antes.'},cit(6)),
+     Object.assign({tipo:'mecanismo',titulo:'O ciclo se repete a cada pedido',guia:'Veja o ciclo voltar ao começo.',diagrama:{forma:'ciclo',itens:[par('Pedido','Um novo pedido chega.'),par('Análise','Confere a condição.'),par('Decisão','Aplica ou recusa a regra.')]}},cit(7)),
+     Object.assign({tipo:'modelo',titulo:'Dois jeitos lado a lado',guia:'Compare o que muda entre os dois.',diagrama:{forma:'comparacao',itens:[{rotulo:'Com condição',detalhe:'A regra vale.',pontos:['A condição está presente','A regra é aplicada']},{rotulo:'Sem condição',detalhe:'A regra não vale.',pontos:['A condição falta','A regra é recusada']}],conclusao:'A condição decide o caminho.'}},cit(8)),
+     praticaF(9,'diagnosticar','vizinho','o segundo pedido'),
+     Object.assign({tipo:'modelo',titulo:'Resumo em uma tabela',guia:'Leia linha por linha.',diagrama:{forma:'tabela',colunas:['Caso','Resultado'],linhas:[{celulas:['Com condição','Aplica'],detalhe:'Com condição, aplica.'},{celulas:['Sem condição','Recusa'],detalhe:'Sem condição, recusa.'}]}},cit(10)),
+     Object.assign({tipo:'exemplo',titulo:'Esta tela vai ser descartada',guia:'Citação que não existe no texto.',cenario:'Caso inventado.',passos:['Um passo.','Outro passo.'],resultado:'Nada.'},{trecho:t[0].id,citacao:'frase que não está em nenhum trecho enviado ao modelo para esta aula'}),
+     {tipo:'fechamento',titulo:'O que você leva desta aula',guia:'Releia e passe ao mapa.',resumo:['A regra tem uma condição.','Conferir a condição vem antes de aplicar.','O processo se repete a cada pedido.'],volta:'Agora você sabe decidir sem errar a regra.'}];
+    if(fakeIA.aulaModo==='fraca')return rsp({titulo:'Aula fraca',objetivo:'x',telas:telas.slice(0,3).concat(telas.slice(11,12).map(x=>Object.assign({},x,{citacao:'nada que exista no texto enviado'})))});
+    return rsp({titulo:'Aula de teste',objetivo:'Aplicar a regra conferindo a condição.',telas});
+   }
    if(/compara a resposta falada/.test(sis)){
     const fal=(usr.split('<<<RESPOSTA_FALADA_DO_ALUNO>>>')[1]||'').split('<<<FIM_RESPOSTA_FALADA>>>')[0].trim();
     if(/LIXO/.test(fal))return rsp({proximidade:'abc',veredito:'xyz'});
@@ -183,11 +209,12 @@ http.createServer((req,res)=>{
    res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({cartoes})}}]}));
   };fakeIA.atraso?setTimeout(run,fakeIA.atraso):run()});
  }
+ if(req.url.startsWith('/__iaaula')){fakeIA.aulaModo=decodeURIComponent(req.url.split('m=')[1]||'off');return res.end('ok')}
  if(req.url.startsWith('/__iaatraso')){fakeIA.atraso=+req.url.split('ms=')[1]||0;return res.end('ok')}
  if(req.url.startsWith('/__iatransfalhar')){fakeIA.transFalhar=decodeURIComponent(req.url.split('v=')[1]||'');return res.end('ok')}
  if(req.url==='/__iareset'){fakeIA.transFalhar='';fakeIA.transcricoes.length=0}
  if(req.url.startsWith('/__iafalhar')){fakeIA.falhar=req.url.endsWith('v=1');return res.end('ok')}
- if(req.url==='/__iareset'){fakeIA.chamadas.length=0;fakeIA.tipos.length=0;fakeIA.ultimo=null;fakeIA.falhar=false;fakeIA.atraso=0;return res.end('ok')}
+ if(req.url==='/__iareset'){fakeIA.chamadas.length=0;fakeIA.tipos.length=0;fakeIA.ultimo=null;fakeIA.falhar=false;fakeIA.atraso=0;fakeIA.aulaModo='off';return res.end('ok')}
  if(req.url==='/__ia'){return res.end(JSON.stringify(fakeIA))}
  res.end(JSON.stringify({data:[{id:'gpt-5',created:5},{id:'gpt-5-mini',created:4},{id:'gpt-4o',created:3},{id:'text-embedding-3-large',created:9},{id:'whisper-1',created:2},{id:'o3',created:1},{id:'gpt-quebrado',created:0}]}));
 }).listen(P+2);
@@ -205,6 +232,7 @@ http.createServer((req,res)=>{
  if(u.pathname==='/__calc'){fake.calcOn=u.searchParams.get('on')==='1';return res.end('ok')}
  if(u.pathname==='/__ia'){return fetch('http://127.0.0.1:'+(P+2)+'/__ia',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(r=>r.text()).then(t=>{res.setHeader('content-type','application/json');res.end(t)})}
  if(u.pathname==='/__iafalhar'){return fetch('http://127.0.0.1:'+(P+2)+'/__iafalhar?v='+u.searchParams.get('v'),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
+ if(u.pathname==='/__aula'){return fetch('http://127.0.0.1:'+(P+2)+'/__iaaula?m='+encodeURIComponent(u.searchParams.get('m')||'off'),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
  if(u.pathname==='/__iaatraso'){return fetch('http://127.0.0.1:'+(P+2)+'/__iaatraso?ms='+(u.searchParams.get('ms')||0),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
  if(u.pathname==='/__iareset'){return fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
  if(u.pathname==='/__iatransfalhar'){return fetch('http://127.0.0.1:'+(P+2)+'/__iatransfalhar?v='+encodeURIComponent(u.searchParams.get('v')||''),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}

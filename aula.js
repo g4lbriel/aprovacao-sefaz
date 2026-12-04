@@ -19,7 +19,8 @@
     MINUTOS: 15,                      // estimativa usada pelo plano do dia (a de agenda.js vale; esta é só a referência da aula)
     OCIOSO_MAX_MS: 120000,            // um intervalo parado maior que isto conta só até aqui no tempo da aula
     XP_CONCLUIR: 10,                  // XP por concluir a aula
-    XP_PRATICA: 5                     // XP por prática acertada
+    XP_PRATICA: 5,                    // XP por prática acertada
+    ESPERA_MS: 45000                  // quanto o dia espera a aula ser gerada na hora; passou disso, o dia segue só com o mapa
   };
 
   var KICKER = { gancho: 'Abertura', revelacao: 'Revelação', definicao: 'Vocabulário', modelo: 'Modelo', mecanismo: 'Mecanismo', exemplo: 'Exemplo resolvido', pratica: 'Prática', fechamento: 'Fechamento' };

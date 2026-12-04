@@ -96,7 +96,7 @@
 .aula .novo{animation:aula-entra .45s ease-out both}
 @media (prefers-reduced-motion:reduce){.aula .novo{animation:none!important}}
 /* rodapé da sessão durante a aula: Voltar discreto à esquerda, Continuar sempre no mesmo lugar */
-.study-foot .btn.aula-volta{flex:none;max-width:none;margin-left:0;min-width:88px;min-height:44px}
+.study-foot .btn.aula-bt-volta{flex:none;max-width:none;margin-left:0;min-width:88px;min-height:44px}
 .study-foot .aula-dica-rod{display:none}
 .study-foot-in .aula-hint{display:none}
 @media (min-width:560px){
