@@ -81,11 +81,11 @@ const FALSOS=`(function(){
  ok(/permissão|Permissão/.test(t)&&!/Ligado/.test(t),'Ajustes: permissão do microfone listada, sem o "Ligado" fixo');
  ok(!!(await pg.$('#reset')),'Ajustes: "Refazer a missão de hoje" continua no cartão');
 
- // ---------- 2. V ou F: ditado ----------
+ // ---------- 2. Questão: ditado ----------
  console.log('== ditado');
  await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');
  await iniciar(pg);
- await pg.click('#next');await pg.waitForSelector('[data-v]');
+ await pg.click('#next');await pg.waitForSelector('[data-o]');
  await pg.click('summary[data-opc="why"]');await pg.waitForSelector('#why');
  const mic=pg.locator('[data-mic="why"]'),st=()=>pg.innerText('#mst-why'),val=()=>pg.inputValue('#why');
  const box=await pg.locator('[data-mic="why"]').boundingBox();
@@ -115,16 +115,16 @@ const FALSOS=`(function(){
  ok(await pg.evaluate(()=>window.__sr.length)===nSr+3&&/Mais uma frase$/.test(await val()),'o navegador encerra sozinho depois de falar: o ditado reinicia e continua no mesmo campo');
  await mic.click();await sleep(300);
  // responder leva a origem "voz" para o evento
- await pg.click('[data-v="1"]');
+ await pg.click('[data-o="0"]');
  let ev=null;
- for(let k=0;k<30&&!ev;k++){await sleep(300);ev=(await fake()).eventos.find(e=>e.tipo==='vf_resposta'&&e.payload.voz)}
- ok(!!ev&&ev.payload.voz===true&&ev.payload.voz_origem==='web_speech'&&/termo de abertura/.test(ev.payload.porque),'evento vf_resposta leva voz:true, voz_origem web_speech e o texto');
+ for(let k=0;k<30&&!ev;k++){await sleep(300);ev=(await fake()).eventos.find(e=>e.tipo==='questao_respondida'&&e.payload.voz)}
+ ok(!!ev&&ev.payload.voz===true&&ev.payload.voz_origem==='web_speech'&&/termo de abertura/.test(ev.payload.porque),'evento questao_respondida leva voz:true, voz_origem web_speech e o texto');
  ok(await pg.evaluate(()=>VOZ.origem('why'))===null,'depois de responder, a origem é zerada');
 
  // ---------- 3. Erros do ditado ----------
  console.log('== erros do ditado');
  await pg.waitForSelector('#next:not([disabled])');await pg.click('#next');
- await pg.waitForSelector('[data-v]');await pg.waitForSelector('#why');
+ await pg.waitForSelector('[data-o]');await pg.waitForSelector('#why');
  await mic.click();await sleep(100);
  await pg.evaluate(()=>window.__sr[window.__sr.length-1].__err('not-allowed'));await sleep(200);
  ok(/Permissão do microfone negada/.test(await st())&&!(await mic.getAttribute('class')).includes('rec'),'permissão negada: mensagem clara e sem travar');
@@ -134,7 +134,7 @@ const FALSOS=`(function(){
  await mic.click();await sleep(100);
  await pg.evaluate(()=>window.__sr[window.__sr.length-1].__err('audio-capture'));await sleep(250);
  ok(/Não encontrei um microfone/.test(await st()),'audio-capture: avisa que não há microfone');
- ok(await pg.evaluate(()=>!!document.querySelector('[data-v]')),'a interface segue funcionando depois dos erros');
+ ok(await pg.evaluate(()=>!!document.querySelector('[data-o]')),'a interface segue funcionando depois dos erros');
 
  // ---------- 4. Erro de rede no ditado: grava o áudio e transcreve ----------
  console.log('== erro de rede do ditado vira gravação');
@@ -178,7 +178,7 @@ const FALSOS=`(function(){
  await pg.evaluate(()=>{VOZ.config.sliceMs=200});
  // volta para o campo e liga a rede
  await pg.evaluate(()=>{location.hash='#sessao'});
- await pg.waitForSelector('[data-v]',{timeout:15000}).catch(()=>{});
+ await pg.waitForSelector('[data-o]',{timeout:15000}).catch(()=>{});
  const temCampo=await pg.$('summary[data-opc="why"]');
  if(temCampo)await pg.click('summary[data-opc="why"]');
  await ctx.setOffline(false);
@@ -213,8 +213,8 @@ const FALSOS=`(function(){
  await pg.evaluate(()=>{VOZ.limpar('why')});await pg.fill('#why','');
  await iaTrans('todos');await pg.evaluate(()=>{VOZ.config.retryMs=600000;window.__fala='Fala da pergunta anterior'});
  await mic.click();await sleep(700);await mic.click();await sleep(800);
- await pg.click('[data-v="1"]');await pg.waitForSelector('#next:not([disabled])');await pg.click('#next');
- await pg.waitForSelector('[data-v]');
+ await pg.click('[data-o="0"]');await pg.waitForSelector('#next:not([disabled])');await pg.click('#next');
+ await pg.waitForSelector('[data-o]');
  await iaTrans('');
  await pg.evaluate(()=>VOZ.processar());
  await pg.waitForFunction(()=>VOZ.estado().lista.some(a=>a.estado==='transcrito'),null,{timeout:10000});
@@ -227,13 +227,13 @@ const FALSOS=`(function(){
 
  // ---------- 7. Gravação em segmentos ----------
  console.log('== segmentos');
- await pg.evaluate(()=>{location.hash='#sessao'});await pg.waitForSelector('[data-v]');
+ await pg.evaluate(()=>{location.hash='#sessao'});await pg.waitForSelector('[data-o]');
  if(!(await pg.$('#why')))await pg.click('summary[data-opc="why"]');
  await pg.waitForSelector('#why');
  await pg.evaluate(()=>{VOZ.limpar('why');VOZ.config.segMs=450;VOZ.config.retryMs=500;window.__nfala=0;window.__fala=()=>'parte '+(++window.__nfala)});
  await pg.fill('#why','');await fetch(B+'/__iareset');
  await mic.click();await sleep(1500);await mic.click();
- await pg.waitForFunction(()=>document.getElementById('why').value.split(' ').length>=3,null,{timeout:15000}).catch(()=>{});
+ await pg.waitForFunction(()=>document.getElementById('why').value.split(' ').length>=6,null,{timeout:15000}).catch(()=>{});
  const vseg=await val();
  ok(/^Parte 1 parte 2 parte 3/.test(vseg),'áudio longo é dividido em segmentos e o texto volta na ordem: "'+vseg+'"');
  ok((await ia()).transcricoes.length>=3,'cada segmento foi uma chamada de transcrição (cada uma abaixo do limite de tamanho)');
@@ -251,7 +251,7 @@ const FALSOS=`(function(){
  // ---------- 9. Navegador sem ditado ----------
  console.log('== sem ditado');
  await pg.evaluate(()=>{window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;VOZ.config.soGravar=false});
- await pg.evaluate(()=>{location.hash='#sessao'});await pg.waitForSelector('[data-v]');
+ await pg.evaluate(()=>{location.hash='#sessao'});await pg.waitForSelector('[data-o]');
  if(!(await pg.$('#why')))await pg.click('summary[data-opc="why"]');
  await pg.waitForSelector('#why');
  ok(/não tem ditado/.test(await pg.innerText('.mic-aviso')),'sem ditado: aviso discreto no campo');
@@ -267,7 +267,7 @@ const FALSOS=`(function(){
  // ---------- 10. Celular ----------
  console.log('== celular');
  await pg.setViewportSize({width:390,height:844});
- await pg.evaluate(()=>{location.hash='#sessao'});await pg.waitForSelector('[data-v]');
+ await pg.evaluate(()=>{location.hash='#sessao'});await pg.waitForSelector('[data-o]');
  if(!(await pg.$('#why')))await pg.click('summary[data-opc="why"]');
  await pg.waitForSelector('#why');
  const larg=await pg.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1);
