@@ -17,7 +17,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   await pg.goto(B+'/#disciplinas');await pg.waitForSelector('.region');await sleep(2000);
   ok((await pg.$$('.region')).length===4,'4 disciplinas de exemplo semeadas');
   let f=await fake();
-  ok(Object.keys(f.disc).length===4&&Object.keys(f.top).length===16,'catálogo de exemplo chegou ao servidor (4 disciplinas, 16 tópicos)');
+  ok(Object.keys(f.disc).length===4&&Object.keys(f.top).length===32,'catálogo chegou ao servidor (4 disciplinas, 32 tópicos: 16 da semente e 16 da atualização ementa_v2)');
   // Nova disciplina
   await pg.click('#add');await pg.waitForSelector('#dlg[open]');
   await pg.fill('#d-nome','Direito Administrativo');await pg.fill('#d-q','10');
@@ -80,7 +80,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok(mine.every(a=>a.caminho&&a.enviado_em),'servidor registrou caminho e data de envio');
   ok(await pg.evaluate(()=>DB.col('blobs').todos().then(l=>l.length))===0,'cópia local do original apagada após o envio');
   ok(await pg.evaluate(()=>DB.contar())===0,'fila vazia');
-  ok(Object.keys(f.top).length===17&&Object.keys(f.disc).length===5,'disciplina e tópico novos no servidor');
+  ok(Object.keys(f.top).length===33&&Object.keys(f.disc).length===5,'disciplina e tópico novos no servidor');
   // recarregar
   await pg.reload();await pg.waitForSelector('.region');await sleep(500);
   ok((await pg.$$('.region')).length===5,'após recarregar: 5 disciplinas (semente não repete)');

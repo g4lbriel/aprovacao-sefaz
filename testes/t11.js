@@ -6,8 +6,9 @@ const RAIZ=process.env.REPO||path.resolve(__dirname,'..');
 const PRIO=require(path.join(RAIZ,'prioridade.js'));
 const J=JSON.parse(fs.readFileSync(path.join(RAIZ,'prioridade.json'),'utf8'));
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
-const ES='c64b438b-0cb9-4b7a-ae76-463e2414ef5c',GP='a6e6b33f-9439-4b5f-b49b-4635b2190919',CONTAGEM='cb0c933a-de5a-425e-abaa-3bc4a57f9f76',REDES='598b400e-212d-469f-b44d-73bc090722c0';
+const ES='2e7ab762-4231-4709-a0fb-60094beff5ee',GP='51d78806-61c6-44a1-9710-292568b53077',CONTAGEM='cb0c933a-de5a-425e-abaa-3bc4a57f9f76',REDES='598b400e-212d-469f-b44d-73bc090722c0';
 // Variante dos pesos reais em que Contagem e probabilidade fica na cauda (os dados reais de hoje não deixam nenhum tópico fora do foco).
+const NTOP=Object.keys(J.topicos).length;
 const J2=JSON.parse(JSON.stringify(J));J2.topicos[CONTAGEM].peso=1;delete J2.topicos[CONTAGEM].forcar;
 const pesosDe=(j)=>{const m={};Object.keys(j.topicos).forEach(i=>{m[i]={peso:j.topicos[i].peso,forcar:j.topicos[i].forcar}});return m};
 const SEM_PESO='00000000-0000-4000-8000-000000000001';
@@ -18,7 +19,7 @@ const SEM_PESO='00000000-0000-4000-8000-000000000001';
  const ids=Object.keys(J.topicos),pesos={};
  ids.forEach(i=>{pesos[i]={peso:J.topicos[i].peso}});
  const cReal=PRIO.classificar(pesosDe(J),J.parametros);
- ok(J.provisorio===true&&ids.length===16&&J.total_pontos===175,'arquivo provisório, 16 tópicos do catálogo, 175 pontos');
+ ok(J.provisorio===true&&ids.length===NTOP&&J.total_pontos===175,'arquivo provisório, '+NTOP+' tópicos do catálogo, 175 pontos');
  ok(J.disciplinas.reduce((a,d)=>a+d.pontos,0)===175&&J.disciplinas.find(d=>d.id==='informatica').pontos===60,'pontos por disciplina somam 175 (Informática 60)');
  const cat=JSON.parse(fs.readFileSync(path.join(RAIZ,'conteudo/manifest.json'),'utf8')).arquivos.map(a=>a.topico_id);
  ok([...new Set(cat)].every(t=>J.topicos[t]),'todo tópico do conteúdo preparado tem peso');
@@ -30,9 +31,9 @@ const SEM_PESO='00000000-0000-4000-8000-000000000001';
  ok(minN>maxR,'todo tópico do núcleo pesa mais que todo tópico fora dele');
  ok(ids.every(i=>J.topicos[i].prioridade===cReal.mapa[i].classe),'a classe gravada no arquivo bate com o cálculo (se falhar, rode node tools/gerar-prioridade.js)');
  ok(Object.values(J.topicos).every(t=>['baixa','media'].includes(t.confianca))&&/uma prova do cargo-alvo/.test(J.referencia.confianca||''),'confiança só baixa ou média e nota de que há uma única prova do cargo-alvo');
- ok(Array.isArray(J.sem_topico_no_catalogo)&&J.sem_topico_no_catalogo.some(e=>/Sistemas operacionais/.test(e.nome)&&e.questoes===42),'assuntos sem tópico no catálogo ficam registrados (ex.: Sistemas operacionais, 42 questões)');
+ ok(Array.isArray(J.sem_topico_no_catalogo)&&J.sem_topico_no_catalogo.some(e=>/Problemas de lógica/.test(e.nome)&&e.questoes===6),'assuntos sem tópico no catálogo ficam registrados (ex.: Problemas de lógica, 6 questões; os assuntos que ganharam tópico saem da lista)');
  ok(J.topicos['66b9e1b5-f8b8-47ad-808b-78545f065be4'].forcar==='complementar'&&J.topicos['51d78806-61c6-44a1-9710-292568b53077'].forcar==='complementar','Processos e BPMN e Governança de TI, que caíram na prova do cargo-alvo, nunca ficam fora do foco');
- ok(cReal.mapa[REDES].classe==='nucleo'&&cReal.mapa[REDES].pos===1&&cReal.mapa[ES].classe==='nucleo','Redes e segurança é o 1º do núcleo e Engenharia de software está nele');
+ ok(cReal.mapa[REDES].classe==='nucleo'&&cReal.mapa[REDES].pos===1&&cReal.mapa[ES].classe==='nucleo','Redes e segurança é o 1º do núcleo e Banco de dados está nele');
  const c2=PRIO.classificar(pesosDe(J2),J2.parametros);
  const pesos2={};ids.forEach(i=>{pesos2[i]={peso:J2.topicos[i].peso}});
  const nuc2=ids.filter(i=>c2.mapa[i].classe==='nucleo');
@@ -47,7 +48,7 @@ const SEM_PESO='00000000-0000-4000-8000-000000000001';
  const iu=PRIO.info(SEM_PESO);
  ok(iu&&!iu.conhecido&&iu.classe==='complementar'&&iu.peso>0&&iu.peso<=100,'tópico sem peso é tratado como médio e complementar');
  const rs=PRIO.resumo(ids.concat([SEM_PESO]));
- ok(rs.n===17&&rs.nucleo===nuc2.length&&rs.semPeso===1&&rs.nucleo+rs.complementar+rs.fora===17,'resumo conta os tópicos por classe');
+ ok(rs.n===NTOP+1&&rs.nucleo===nuc2.length&&rs.semPeso===1&&rs.nucleo+rs.complementar+rs.fora===NTOP+1,'resumo conta os tópicos por classe');
 
  // Simulação do planejador: um dia por parte, 2 partes por tópico, domínio 1 depois de lido.
  const nome=i=>J.topicos[i].nome,l=ids.map(i=>({tid:i,nome:nome(i),disc:J.topicos[i].disciplina}));
@@ -58,7 +59,7 @@ const SEM_PESO='00000000-0000-4000-8000-000000000001';
   x.j++;x.ult=String(Object.keys(cob).length)+':'+x.j+':'+(x.rodada);if(x.j>=2){x.fim=true;dom[a.tid]=Math.max(dom[a.tid]||0,1)}
  };
  const seq=[];
- for(let d=0;d<80;d++){const a=PRIO.escolher(l,cob,t=>dom[t]||0);if(!a)break;seq.push(a);passo(a)}
+ for(let d=0;d<200;d++){const a=PRIO.escolher(l,cob,t=>dom[t]||0);if(!a)break;seq.push(a);passo(a)}
  const fases=seq.map(a=>a.fase);
  const iNuc=fases.lastIndexOf('nucleo'),iCons=fases.indexOf('consolidacao'),iComp=fases.indexOf('complementar');
  ok(seq.slice(0,2*ordemPeso.length).filter((_,i)=>i%2===0).map(a=>a.tid).join()===ordemPeso.map(String).join(),'núcleo coberto em ordem decrescente de peso, duas partes por tópico');
@@ -70,7 +71,7 @@ const SEM_PESO='00000000-0000-4000-8000-000000000001';
  const comp=seq.filter(a=>a.fase==='complementar').filter((_,i)=>i%2===0).map(a=>a.tid);
  const compEsp=ids.filter(i=>c2.mapa[i].classe==='complementar').sort((a,b)=>pesos2[b].peso-pesos2[a].peso||ids.indexOf(a)-ids.indexOf(b));
  ok(comp.join()===compEsp.join(),'complementares em ordem decrescente de peso');
- ok(seq.length===80&&seq.slice(-10).some(a=>a.fase==='consolidacao'&&a.rodada>=2),'no fim, consolidação geral em rodízio com rodadas crescentes');
+ ok(seq.length===200&&seq.slice(-10).some(a=>a.fase==='consolidacao'&&a.rodada>=2),'no fim, consolidação geral em rodízio com rodadas crescentes');
  const soF=PRIO.escolher([{tid:CONTAGEM,nome:'Contagem',disc:'x'}],{},()=>0);
  ok(soF===null,'só com tópico fora do foco, não há alvo');
  const cobParcial={[GP]:{j:1,fim:false,rodada:0}};
@@ -82,7 +83,7 @@ const SEM_PESO='00000000-0000-4000-8000-000000000001';
  PRIO.limpar();
 
  // ---------- 2. Navegador (com a variante J2 servida no lugar de prioridade.json) ----------
- const N2=nuc2.length,F2=ids.filter(i=>c2.mapa[i].classe==='fora_do_foco').length,C2=16-N2-F2,posES=c2.mapa[ES].pos;
+ const N2=nuc2.length,F2=ids.filter(i=>c2.mapa[i].classe==='fora_do_foco').length,C2=NTOP-N2-F2,posES=c2.mapa[ES].pos;
  const servir=(pg)=>pg.route(/prioridade\.json/,r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(J2)}));
  const br=await chromium.launch();
  for(const [nomeV,vp] of [['tablet',{width:1024,height:768}],['celular',{width:390,height:844}]]){
@@ -99,20 +100,20 @@ const SEM_PESO='00000000-0000-4000-8000-000000000001';
   // Edital: resumo e selos
   await pg.goto(B+'/#disciplinas');await pg.waitForSelector('.node');
   let t=await txt();
-  ok(new RegExp('O núcleo tem '+N2+' de 16 tópicos').test(t)&&/Estimativa provisória/.test(t)&&/edital de 2022 como referência/.test(t),'Edital: resumo "o núcleo tem '+N2+' de 16" marcado como estimativa provisória');
-  ok(/Sistemas operacionais, virtualização e nuvem \(42\)/.test(t)&&/não têm tópico no catálogo/.test(t),'Edital: informa os assuntos das provas que não têm tópico no catálogo, sem criar tópico');
+  ok(new RegExp('O núcleo tem '+N2+' de '+NTOP+' tópicos').test(t)&&/Estimativa provisória/.test(t)&&/edital de 2022 como referência/.test(t),'Edital: resumo "o núcleo tem '+N2+' de '+NTOP+'" marcado como estimativa provisória');
+  ok(/Problemas de lógica \(associação e verdade\/mentira\) \(6\)/.test(t)&&/não têm tópico no catálogo/.test(t),'Edital: informa os assuntos das provas que não têm tópico no catálogo, sem criar tópico');
   ok(/Informática 60/.test(t)&&/175 no total/.test(t),'Edital: pontos por disciplina são os do edital (Informática 60 de 175)');
   ok(!/\d+\s*%\s*(de chance|de probabilidade)/i.test(t)&&!/chance de cair/i.test(t.replace(/Não é chance de cair/,'')),'nenhuma chance de cair inventada');
   const selos=await pg.$$eval('.node .selo',e=>e.map(x=>x.textContent));
-  ok(selos.length===16&&selos.filter(s=>s==='Núcleo').length===N2&&selos.filter(s=>s==='Fora do foco').length===F2&&selos.filter(s=>s==='Complementar').length===C2,'16 selos: '+N2+' Núcleo, '+C2+' Complementar, '+F2+' Fora do foco');
+  ok(selos.length===NTOP&&selos.filter(s=>s==='Núcleo').length===N2&&selos.filter(s=>s==='Fora do foco').length===F2&&selos.filter(s=>s==='Complementar').length===C2,NTOP+' selos: '+N2+' Núcleo, '+C2+' Complementar, '+F2+' Fora do foco');
   ok(!(await pg.$('[data-prio]'))&&!(await pg.$('select#prio'))&&!/Ajustar prioridade/i.test(t),'sem seletor nem botão de ajuste');
   await pg.screenshot({path:'prioridade-edital-'+nomeV+'.png',fullPage:true});
-  // Conteúdo: Gestão de projetos (complementar, 1º no catálogo), Engenharia de software (núcleo) e Contagem (fora do foco)
+  // Conteúdo: Governança de TI (complementar, antes de Banco de dados no catálogo), Banco de dados (núcleo) e Contagem (fora do foco)
   await preparar(pg,{topico:GP});
   await preparar(pg,{topico:ES,semToken:true});
   await preparar(pg,{topico:CONTAGEM,semToken:true});
   t=await txt();
-  ok(/Engenharia de software/.test(await txt('.brief-t'))&&/fase de núcleo/i.test(t),'Início escolhe o núcleo (Engenharia de software) mesmo com Gestão de projetos primeiro no catálogo: fase de núcleo');
+  ok(/Banco de dados/.test(await txt('.brief-t'))&&/fase de núcleo/i.test(t),'Início escolhe o núcleo (Banco de dados) mesmo com Governança de TI primeiro no catálogo: fase de núcleo');
   ok(new RegExp('Núcleo: este é o '+posES+'º entre os '+N2+' tópicos').test(t)&&/Estimativa provisória \(edital de 2022 como referência\)/.test(t),'cartão da missão explica por que este tópico, marcado como provisório');
   ok(!/[—–]/.test(t),'sem travessão no Início');
   await pg.screenshot({path:'prioridade-inicio-'+nomeV+'.png',fullPage:true});
@@ -121,13 +122,13 @@ const SEM_PESO='00000000-0000-4000-8000-000000000001';
   await pg.route(/prioridade\.json/,r=>r.abort());
   await pg.reload();await pg.waitForSelector('.brief');
   ok(await pg.evaluate(()=>PRIO.pronto()),'sem rede para o arquivo, o plano carrega da cópia local');
-  ok(/Engenharia de software/.test(await txt()),'e continua escolhendo o núcleo');
+  ok(/Banco de dados/.test(await txt()),'e continua escolhendo o núcleo');
   // tópico novo, sem peso: tratado como médio e nunca quebra
   await pg.evaluate(async()=>{const d=CONT.discs()[0];await CONT.addTopico(d.id,'Tópico novo do usuário')});
   const inf=await pg.evaluate(()=>{const d=CONT.discs()[0],t=d.t.find(x=>x[0]==='Tópico novo do usuário');const i=PRIO.info(t[3]);return {c:i.classe,k:i.conhecido}});
   ok(inf.c==='complementar'&&inf.k===false,'tópico criado depois entra como complementar, peso médio');
   await pg.goto(B+'/#disciplinas');await pg.waitForSelector('.node');
-  ok(new RegExp('O núcleo tem '+N2+' de 17 tópicos').test(await txt())&&/sem peso é tratado como médio/.test(await txt()),'resumo conta o tópico novo e avisa que é tratado como médio');
+  ok(new RegExp('O núcleo tem '+N2+' de '+(NTOP+1)+' tópicos').test(await txt())&&/sem peso é tratado como médio/.test(await txt()),'resumo conta o tópico novo e avisa que é tratado como médio');
   ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'sem rolagem horizontal');
   ok(erros.length===0,'sem erros no navegador '+erros.join(' | '));
   await ctx.close();

@@ -79,7 +79,7 @@ http.createServer((req,res)=>{
     const sem=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     if(nm.includes('inexistente'))return rsp({topico_id:'ffffffff-ffff-4fff-8fff-ffffffffffff',confianca:0.95,motivo:'teste'});
     if(nm.includes('duvida'))return rsp({topico_id:tops[0].id,confianca:0.3,motivo:'teste'});
-    const base=sem(txt.toLowerCase()),nmS=sem(nm),pt=t=>sem(t.rot).split(/[^a-z]+/).filter(w=>w.length>=6).reduce((x,w)=>x+(nmS.includes(w)?5:0)+Math.min(10,base.split(w).length-1),0);const alvo=tops.map(t=>({t,p:pt(t)})).filter(x=>x.p>0).sort((x,y)=>y.p-x.p)[0];if(alvo)alvo.id=alvo.t.id;
+    const base=sem(txt.toLowerCase()),nmS=sem(nm),pt=t=>sem(t.rot).split(/[^a-z]+/).filter(w=>w.length>=6).reduce((x,w)=>x+(nmS.includes(w)?5:0)+Math.min(10,base.split(w).length-1),0);const alvo=tops.map(t=>({t,p:pt(t)+(pt(t)>0&&base.includes(sem(t.rot))?50:0)})).filter(x=>x.p>0).sort((x,y)=>y.p-x.p)[0];if(alvo)alvo.id=alvo.t.id;
     return rsp(alvo?{topico_id:alvo.id,confianca:0.9,motivo:'teste'}:{topico_id:null,confianca:0.2,motivo:'teste'});
    }
    if(/montar um mapa visual/.test(sis)){

@@ -21,7 +21,7 @@ O arquivo é gerado por `node tools/gerar-prioridade.js [pasta com os frequencia
 }
 ```
 
-- `disciplinas`: FATO do edital de referência (Sefaz-BA 2022, item 10.1). `pontos` = itens x peso do item. Só é mostrado na tela o que está aqui. Disciplinas com `no_catalogo: false` não têm tópico no site (Direito Constitucional, Direito Administrativo, Estatística, Igualdade Racial); entram só para o total de 175 pontos.
+- `disciplinas`: FATO do edital de referência (Sefaz-BA 2022, item 10.1). `pontos` = itens x peso do item. Só é mostrado na tela o que está aqui. Disciplina com `no_catalogo: false` não tem tópico no site; entra só para o total de 175 pontos. Hoje todas têm (a atualização `ementa_v2` do catálogo criou os tópicos de Direito Constitucional, Direito Administrativo, Estatística e Igualdade Racial e de Gênero).
 - `topicos`, por chave `topico_id` (UUID do catálogo, o mesmo de `conteudo.js` e de `conteudo/manifest.json`):
   - `peso` (0 a 100): relevância estimada. É o único número que o app lê para decidir. O maior peso vale 100.
   - `prioridade`: `nucleo`, `complementar` ou `fora_do_foco`. É o resultado do cálculo, gravado para leitura humana. O app recalcula a partir de `peso`, então este campo não manda.
@@ -40,9 +40,11 @@ O arquivo é gerado por `node tools/gerar-prioridade.js [pasta com os frequencia
 4. `pontos_do_topico = pontos_da_disciplina x share`.
 5. `peso = 100 x pontos_do_topico / maior_pontos_entre_todos_os_tópicos`, com uma casa decimal.
 6. `confianca`: `baixa` com menos de 30 questões na disciplina; `media` a partir de 30. Nunca `alta`: só existe uma prova do cargo-alvo (Sefaz-BA TI 2022, FGV) e o resto é de outros cargos da Cesgranrio.
-7. Regra da prova do cargo-alvo: tópico que teve questão nela (tabela `NA_PROVA_ALVO` em `tools/gerar-prioridade.js`) nunca fica fora do foco; se a cauda o pegar, o gerador grava `forcar: "complementar"` e diz isso no `motivo`.
+7. Regras que nunca deixam um tópico fora do foco (se a cauda o pegar, o gerador grava `forcar: "complementar"` e diz o motivo no `motivo`): (a) o tópico teve questão na prova do cargo-alvo (tabela `NA_PROVA_ALVO`); (b) o assunto consta no Anexo I de 2022 (`itens_anexo_i` maior que 0); (c) teve 10 questões ou mais nas provas analisadas (`MIN_FREQ_FORA`).
+8. Tópico com `itens_anexo_i` 0 não está no Anexo I de 2022 (veio de provas de outras bancas, por exemplo Planejamento e estratégia): o `prior` é 0 e o peso sai só da frequência observada.
+9. Os arquivos `docs/frequencia-*.json` foram levantados antes dos tópicos novos, então muitos assuntos vêm com `topico_id` nulo. O gerador liga cada assunto ao tópico certo pelas tabelas `ASSUNTO_TOPICO` (nome do assunto para tópico; vários assuntos no mesmo tópico somam), `DISC_INTEIRA` (disciplina tratada como um tópico só: toda questão dela conta) e `REDIRECIONAR` (assunto contado na disciplina errada). `DESMEMBRAR` tira de um tópico um subtema que ganhou tópico próprio (testes de software saiu de Engenharia de software). Assunto sem ligação continua em `sem_topico_no_catalogo`.
 
-`sem_topico_no_catalogo` no JSON lista os assuntos com questões que não têm tópico (nome, disciplina, questões, provas, `no_edital_2022`). O app só mostra os maiores no Edital; nenhum tópico é criado sozinho. Quem decidir criar um tópico novo precisa dar-lhe UUID fixo, acrescentá-lo em `TOP` no gerador e criar o conteúdo.
+`sem_topico_no_catalogo` no JSON lista os assuntos com questões que não têm tópico (nome, disciplina, questões, provas, `no_edital_2022`). O app só mostra os maiores no Edital; nenhum tópico é criado sozinho. Para criar um tópico novo: UUID v4 fixo em `ATUALIZACOES` de `conteudo.js` (atualização versionada do catálogo, com flag nova, para os aparelhos que já têm catálogo; ver a seção 4 de `docs/ementa-completa.md`), linha em `TOP` e, se houver frequência, em `ASSUNTO_TOPICO` no gerador, e depois o conteúdo.
 
 O edital de 2022 (PMBOK 5, ITIL v4, COBIT 5) não pode ser assumido para 2026-2027: versões e blocos podem mudar.
 
@@ -59,4 +61,4 @@ Calculado em `PRIO.classificar` a partir de `peso`:
 2. Rode `node tools/gerar-prioridade.js` na raiz do repositório e revise o `git diff` de `prioridade.json` (confira quais tópicos mudaram de classe).
 3. Rode `PORT=4400 ./testes/rodar.sh t5 t11` e, se mudou a lista de tópicos ou o catálogo, a suíte inteira.
 4. Quando sair o edital de 2026: troque a tabela `DISC` e a contagem de itens `TOP` em `tools/gerar-prioridade.js` e ponha `provisorio: false` somente se os pontos vierem do edital novo.
-5. Se o catálogo ganhar um tópico com UUID fixo, acrescente-o em `TOP` no gerador.
+5. Se o catálogo ganhar um tópico com UUID fixo, acrescente-o em `TOP` no gerador e em `ATUALIZACOES` de `conteudo.js` (com flag nova, `ementa_v3` e assim por diante). Testes: `t14` (atualização do catálogo) e `t11` (contagens).

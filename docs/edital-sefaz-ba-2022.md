@@ -136,6 +136,8 @@ Lógica: proposições, conectivos, equivalências lógicas, quantificadores e p
 
 ## 7. Como o programa de TI se cruza com o catálogo do app (INTERPRETAÇÃO)
 
+Atualização: a lacuna descrita abaixo foi fechada pela atualização `ementa_v2` do catálogo (16 tópicos novos, 32 no total). A lista item por item, com o tópico, o conteúdo preparado e o peso de cada item, está em `docs/ementa-completa.md`. O texto desta seção fica como registro do que faltava.
+
 O catálogo de exemplo do app tem 7 tópicos em Informática (Gestão de projetos, Processos e BPMN, Governança de TI, Engenharia de software, Banco de dados, Redes e segurança, Business Intelligence), 3 em Gestão Organizacional (Estrutura organizacional, Comportamento organizacional, Licitações) e 3 em Raciocínio Lógico-Matemático. O programa de 2022 tem 12 blocos em Informática. Ficam fora do catálogo atual, mas dentro do edital de 2022:
 
 - Testes e qualidade de software (hoje pode ser tratado dentro de Engenharia de software).
