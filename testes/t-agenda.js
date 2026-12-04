@@ -183,6 +183,12 @@ Eo.escolher=cob=>{const ts=Eo.topicos.slice().sort((x,y)=>y.peso-x.peso);for(con
 const seq=A.sequenciaNovo(Eo);
 ok(seq.map(s=>s.tid+s.j).join()==='B0,B1,B2,A0,A1,A2','a ordem de leitura segue o plano: o núcleo por peso primeiro, depois o resto, e para na consolidação ('+seq.map(s=>s.tid+s.j).join()+')');
 
+// consolidação já começada de um tópico não esconde os tópicos ainda por ler: a leitura segue a ordem do plano
+const Ec=E0({topicos:[topico('A','Lido',3,3,{peso:10,classe:'complementar'}),topico('B','Novo',2,2,{peso:90})],cob:{A:{j:1,fim:false,rodada:1}}});
+Ec.escolher=cob=>{const c=cob.A;if(c&&!c.fim&&c.rodada>0)return {tid:'A',nome:'Lido',disc:'x',fase:'consolidacao',rodada:1};const b=cob.B;if(!b||!b.fim)return {tid:'B',nome:'Novo',disc:'x',fase:'nucleo',rodada:0};return {tid:'A',nome:'Lido',disc:'x',fase:'consolidacao',rodada:2,reinicia:true}};
+const seqc=A.sequenciaNovo(Ec);
+ok(seqc.map(s=>s.tid+s.j).join()==='B0,B1','consolidação em andamento: a leitura pula o que já foi lido e segue para os tópicos novos ('+seqc.map(s=>s.tid+s.j).join()+')');
+
 // ---------- 8. Prioridade por nome ----------
 console.log('== prioridade por nome');
 const J=JSON.parse(fs.readFileSync(R+'/prioridade.json','utf8')),AL=JSON.parse(fs.readFileSync(R+'/prioridade-aliases.json','utf8'));

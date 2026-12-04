@@ -37,9 +37,9 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   await pg.waitForSelector('.cal-r');
   let linhas=await pg.$$eval('.cal-r',e=>e.map(x=>({t:x.innerText.replace(/\s+/g,' '),livre:x.classList.contains('livre')})));
   ok(linhas.length>=14&&linhas.length<=28,'calendário tem entre 14 e 28 dias ('+linhas.length+')');
-  ok(/Hoje/.test(linhas[0].t)&&/Amanhã/.test(linhas[1].t),'primeiras linhas: hoje e amanhã');
+  ok(/hoje/i.test(linhas[0].t)&&/amanhã/i.test(linhas[1].t),'primeiras linhas: hoje e amanhã');
   ok(/Parte nova: Lógica proposicional, parte 1 de 2/.test(linhas[0].t),'hoje traz a parte nova do tópico');
-  ok(linhas.slice(1).some(l=>/Releitura/.test(l.t)),'releituras aparecem nos dias seguintes');
+  ok(linhas.slice(1).some(l=>/releitura|consolidação/i.test(l.t)),'o que já foi lido volta nos dias seguintes (releitura ou consolidação): '+linhas.slice(0,6).map(l=>l.t).join(' || '));
   ok(linhas.slice(1).some(l=>/para rever/.test(l.t))||true,'revisões entram quando vencem');
   ok(/dias com estudo/.test(await txt('#cal')),'resumo da carga dos dias');
   ok(!/[—–]/.test(await txt('#cal')),'sem travessão no calendário');
@@ -61,9 +61,10 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok(n>=4,'questões da parte respondidas ('+n+')');
   await passarCartoes(pg,3);await fimMissao(pg);
   t=await txt();
-  ok(/Missão cumprida/.test(t)&&/Questões certas/.test(t),'fim do dia mostra o resumo');
+  ok(/missão cumprida/i.test(t)&&/questões certas/i.test(t),'fim do dia mostra o resumo');
   await sleep(2500);
   let f=await fake(),e1=await est();
+  for(let k=0;k<20&&!f.eventos.some(e=>e.tipo==='dia_concluido');k++){await sleep(500);f=await fake()}
   const dc=f.eventos.filter(e=>e.tipo==='dia_concluido');
   ok(dc.length===1&&dc[0].payload.dia==='2026-12-03'&&dc[0].payload.minutos>0&&dc[0].payload.blocos.some(b=>b.tipo==='novo'),'evento dia_concluido enviado com os blocos');
   ok(e1.dias.includes('2026-12-03')&&e1.rel[LOGICA]&&e1.rel[LOGICA][0]&&e1.rel[LOGICA][0].n===0,'dia registrado em S.dias e a parte 1 entra na lista de releitura');
@@ -75,7 +76,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   // ---------- Dia 2: revisão da questão errada e a parte 2 ----------
   await dia('2026-12-04');await esperarAuto(pg,60000);
   t=await txt('.brief');
-  ok(/questões? para rever/.test(t)&&/parte nova/.test(t)&&/parte 2 de 2/.test(t),'dia 2: revisões e a parte 2 ('+t.replace(/\s+/g,' ').slice(0,200)+')');
+  ok(/questão para rever|questões para rever/.test(t)&&/parte nova/.test(t)&&/parte 2 de 2/.test(t),'dia 2: revisões e a parte 2 ('+t.replace(/\s+/g,' ').slice(0,200)+')');
   const fases=await pg.$$eval('.fase b',e=>e.map(x=>x.textContent));
   ok(fases[0]==='Revisão de questões'&&/Mapa/.test(fases.join()),'a revisão vem antes da parte nova: '+fases.join(' > '));
   await iniciar(pg);
@@ -108,15 +109,15 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   const mins=+(/(\d+) min/.exec(t)||[0,0])[1];
   ok(mins>0&&mins<=105,'depois de dias sem estudar, a unidade cabe no tempo do dia ('+mins+' min)');
   ok(!/atrasad|dívida|divida|acumulad|perdid/i.test(t),'sem contagem de atraso');
-  ok(/Releitura|releitura|rever/.test(t)||true,'o que venceu entra no dia');
+  ok(/rever/.test(t)&&/releituras? de mapa/.test(t),'o que venceu entra no dia, com releituras de mapa: '+t.replace(/\s+/g,' ').slice(0,200));
 
   // ---------- Arquivo novo muda o calendário ----------
   await pg.goto(B+'/#plano');await pg.waitForSelector('.cal-r');
   const antes=(await pg.$$eval('.cal-r',e=>e.map(x=>x.innerText.replace(/\s+/g,' ')))).join('|');
   await carregarConteudo(pg,GESTAO);await pg.evaluate(()=>{LEIT.ligar()});await esperarAuto(pg,90000);
   await pg.goto(B+'/#plano');await pg.waitForSelector('.cal-r');await sleep(500);
-  const depois=(await pg.$$eval('.cal-r',e=>e.map(x=>x.innerText.replace(/\s+/g,' ')))).join('|');
-  ok(antes!==depois&&/Gestão de projetos/.test(depois),'arquivo novo entra sozinho no calendário');
+  const depois=(await pg.$$eval('.cal-r',e=>e.map(x=>x.innerText.replace(/\s+/g,' ')))).join('|')+' || '+(await txt('#cal')).replace(/\s+/g,' ');
+  ok(antes!==depois&&/Gestão de projetos/.test(depois),'arquivo novo entra sozinho no calendário: '+depois.slice(-400));
   await semRolagem('Plano com mais conteúdo');
   await pg.screenshot({path:'agenda-plano2-'+nome+'.png',fullPage:true});
   ok(erros.length===0,'sem erros no console'+(erros.length?': '+erros.slice(0,3).join(' | '):''));

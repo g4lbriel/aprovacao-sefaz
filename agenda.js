@@ -269,15 +269,17 @@
 
   /* ---------- ordem em que a leitura pela IA deve gerar o material ---------- */
   // Sequência das próximas partes novas segundo o planejador, ignorando o que já está pronto: hoje, amanhã, o núcleo por peso, o resto.
-  // Para na consolidação (a essa altura todo o conteúdo já foi lido uma vez).
+  // Consolidação não entra na lista (o material daquela parte já existe), mas é simulada: uma rodada já começada termina antes do próximo
+  // tópico novo. Para quando não resta tópico por ler.
   function sequenciaNovo(E, max) {
     var S = clone(E), out = [], lim = max || 2000;
     S.novo = undefined; S.novoBloqueado = false; S.carregando = false;
     S.topicos.forEach(function (t) { t.prontas = t.prontas || []; for (var i = 0; i < t.n; i++) t.prontas[i] = true; });
+    var porLer = function () { return S.topicos.some(function (t) { var c = (S.cob || {})[t.tid]; return !c || !c.fim; }); };
     for (var i = 0; i < lim; i++) {
       var a = alvoNovo(S);
-      if (!a || a.fase === 'consolidacao') break;
-      out.push({ tid: a.tid, j: a.j, n: a.n, fase: a.fase, rodada: a.rodada });
+      if (!a || (a.fase === 'consolidacao' && !porLer())) break;
+      if (a.fase !== 'consolidacao') out.push({ tid: a.tid, j: a.j, n: a.n, fase: a.fase, rodada: a.rodada });
       var c = S.cob[a.tid];
       if (a.reinicia || !c) c = S.cob[a.tid] = { j: 0, fim: false, rodada: a.rodada };
       c.j = a.j + 1; c.rodada = a.rodada; if (c.j >= a.n) c.fim = true;
