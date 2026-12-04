@@ -57,9 +57,10 @@ async function esperarAuto(pg,ms=40000){
  await pg.waitForFunction(()=>window.AUTO&&AUTO.ocioso(),null,{timeout:ms});
 }
 // Um toque em Iniciar: entra sozinho no mapa (a missão já pode estar pronta ou ser preparada agora). Espera o segundo plano acabar.
-async function iniciar(pg){
+async function iniciar(pg,{aula=true}={}){
  await pg.click('#start');await pg.waitForSelector('#next',{timeout:40000});
  await esperarAuto(pg);
+ if(aula)await passarAula(pg);   // quando o dia tem aula guiada, atravessa até o mapa (os testes que olham a aula usam {aula:false})
 }
 // Abre o item opcional (por que errou) para poder classificar.
 async function abrirClassificador(pg){

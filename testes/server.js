@@ -72,7 +72,7 @@ http.createServer((req,res)=>{
   res.statusCode=404;res.end();
  });
 }).listen(P+1);
-const fakeIA={chamadas:[],tipos:[],ultimo:null,falhar:false,transFalhar:'',transcricoes:[],aulaModo:'off'};
+const fakeIA={chamadas:[],tipos:[],ultimo:null,falhar:false,transFalhar:'',transcricoes:[],aulaModo:process.env.AULA_PADRAO||'off'};
 http.createServer((req,res)=>{
  res.setHeader('content-type','application/json');
  if(req.headers.authorization!=='Bearer sk-teste-valido-1234567890'){res.statusCode=401;return res.end('{}')}
@@ -215,7 +215,7 @@ http.createServer((req,res)=>{
  if(req.url.startsWith('/__iatransfalhar')){fakeIA.transFalhar=decodeURIComponent(req.url.split('v=')[1]||'');return res.end('ok')}
  if(req.url==='/__iareset'){fakeIA.transFalhar='';fakeIA.transcricoes.length=0}
  if(req.url.startsWith('/__iafalhar')){fakeIA.falhar=req.url.endsWith('v=1');return res.end('ok')}
- if(req.url==='/__iareset'){fakeIA.chamadas.length=0;fakeIA.tipos.length=0;fakeIA.ultimo=null;fakeIA.falhar=false;fakeIA.atraso=0;fakeIA.aulaModo='off';return res.end('ok')}
+ if(req.url==='/__iareset'){fakeIA.chamadas.length=0;fakeIA.tipos.length=0;fakeIA.ultimo=null;fakeIA.falhar=false;fakeIA.atraso=0;fakeIA.aulaModo=process.env.AULA_PADRAO||'off';return res.end('ok')}
  if(req.url==='/__ia'){return res.end(JSON.stringify(fakeIA))}
  res.end(JSON.stringify({data:[{id:'gpt-5',created:5},{id:'gpt-5-mini',created:4},{id:'gpt-4o',created:3},{id:'text-embedding-3-large',created:9},{id:'whisper-1',created:2},{id:'o3',created:1},{id:'gpt-quebrado',created:0}]}));
 }).listen(P+2);
