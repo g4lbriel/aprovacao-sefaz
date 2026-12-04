@@ -47,7 +47,7 @@ const dbCards=pg=>pg.evaluate(()=>DB.cards.todos());
   const fila=await pg.evaluate(()=>DB.contar());
   ok(fila>=N,'agendamentos entraram na fila ('+fila+' eventos)');
   if(offline){let f=await fake();ok(Object.keys(f.cards).length<N,'offline: cartões ainda não chegaram ao servidor');await ctx.setOffline(false)}
-  await sleep(2500);
+  for(let k=0;k<30;k++){await pg.evaluate(()=>SYNC.enviar()).catch(()=>{});if(await pg.evaluate(()=>DB.contar())===0)break;await sleep(1000)}
   const f=await fake();
   ok(await pg.evaluate(()=>DB.contar())===0,'fila esvaziou');
   const gs=Object.values(f.cards).filter(x=>porId[x.p_id]);

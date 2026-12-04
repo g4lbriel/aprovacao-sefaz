@@ -153,7 +153,7 @@ async function esperarSync(pg,min=1){
 
  console.log('===== PARTE B: Ler com a IA =====');
  await fetch(B+'/__reset');await get('/__limpeza?on=0');
- const qbInit=async ctx=>{await ctx.addInitScript(()=>{window.QB={chamadas:[],async gerarJanela(a){this.chamadas.push(a);return {ok:true,n:2}},enunciados(tid){return ['Enunciado de teste do banco '+tid.slice(0,4)]}};window.__wl=0;})};
+ const qbInit=async ctx=>{await ctx.addInitScript(()=>{window.__wl=0;})};
  ({ctx,pg,erros}=await novoCtx(br,vp,qbInit));
  const caps=[];
  await pg.route('**/api/gerar',async r=>{try{caps.push(JSON.parse(r.request().postData()||'{}'))}catch(e){}r.continue()});
@@ -189,9 +189,9 @@ async function esperarSync(pg,min=1){
  ok(tp.filter(t=>t==='cartoes').length>=est.total,'cartões gerados por janela');
  const mats=await pg.evaluate(()=>DB.col('materiais').todos());
  ok(mats.length===est.total&&mats.every(m=>m.mapa&&m.mapa.caixas&&m.cartoes===true&&m.questoes===true),'store "materiais": uma entrada por janela com mapa, cartões e questões ('+mats.length+')');
- const qb=await pg.evaluate(()=>window.QB.chamadas.map(c=>({tid:c.tid,j:c.j,t:c.trechos.length,ev:Array.isArray(c.evitar),d:c.disciplina,tp:c.topico})));
- ok(qb.length===est.total&&qb.every(c=>c.t>0&&c.ev&&c.d&&c.tp),'QB.gerarJanela chamado uma vez por janela com {tid,j,trechos,disciplina,topico,evitar}');
- ok(caps.some(c=>(c.existentes||[]).some(x=>/Enunciado de teste do banco/.test(x))),'enunciados do QB entram na lista "existentes" dos cartões (sem repetir pergunta)');
+ const nq=tp.filter(t=>t==='questoes').length,tq=await pg.evaluate(()=>QB.total());
+ ok(nq>=est.total&&tq>=est.total,'a leitura pede questões ao banco em cada janela: '+nq+' chamadas, '+tq+' questões no banco');
+ ok(caps.some(c=>(c.existentes||[]).some(x=>/Segundo o material de estudo/.test(x))),'enunciados do banco entram na lista "existentes" dos cartões (sem repetir pergunta)');
  const fz=await fake();
  ok(Object.keys(fz.t.materiais||{}).length===est.total,'servidor recebeu os materiais (evento mapa_gerado): '+Object.keys(fz.t.materiais||{}).length);
  ok(fz.eventos.filter(e=>e.tipo==='mapa_gerado').length===est.total,'um evento mapa_gerado por janela');
@@ -258,7 +258,7 @@ async function esperarSync(pg,min=1){
  console.log('-- sem QB: a leitura funciona só com mapa e cartões');
  await fetch(B+'/__reset');await get('/__limpeza?on=0');
  {
-  const o=await novoCtx(br,vp);
+  const o=await novoCtx(br,vp,async c=>{await c.addInitScript(()=>{Object.defineProperty(window,'QB',{get:function(){return undefined},set:function(){},configurable:false})})});
   await entrar(o.pg);await preparar(o.pg,{semConteudo:true,semLer:true,semSemear:true});
   await o.pg.goto(B+'/#disciplinas');await o.pg.waitForSelector('#envio');
   await o.pg.setInputFiles('#imp-arquivos',{name:'q.zip',mimeType:'application/zip',buffer:zip({'D/T/q.md':strToU8(T(11))})});

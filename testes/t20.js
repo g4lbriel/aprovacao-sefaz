@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {B,sleep,TOK,preparar,iniciar,passarVf,esperarAuto}=require('./lib');
+const {B,sleep,TOK,preparar,iniciar,passarQuestoes,esperarAuto}=require('./lib');
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 const fake=async()=>(await fetch(B+'/__fake')).json();
 const ia=async()=>(await fetch(B+'/__ia')).json();
@@ -71,7 +71,7 @@ const falar=(pg,t,final=true)=>pg.evaluate(([x,f])=>window.__sr[window.__sr.leng
  // ---------- 1. Cartão: Falar minha resposta (ditado) ----------
  console.log('== cartão: falar a resposta');
  await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');
- await iniciar(pg);await passarVf(pg);
+ await iniciar(pg);await passarQuestoes(pg);
  await pg.waitForSelector('#flip',{timeout:20000});
  ok(!(await pg.$('.via')),'antes de virar o cartão não há microfone nem dúvida');
  await pg.click('#flip');await pg.waitForSelector('[data-r]');
