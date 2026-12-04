@@ -18,7 +18,10 @@ async function preparar(pg,{topico=LOGICA,semConteudo=false,semToken=false,semLe
  // O sistema agora só lê quando o botão "Ler com a IA" é tocado: os testes antigos ligam a leitura aqui (o comportamento automático de antes).
  if(!semLer)await pg.evaluate(()=>{LEIT.ligar()});
  await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');
+ await planoPronto(pg);
 }
+// O plano do dia (unidade) é montado depois de carregar as janelas de texto: espera a lista de fases aparecer (ou o motivo do dia livre).
+async function planoPronto(pg){await pg.waitForFunction(()=>!!document.querySelector('.fase,.brief #start,.brief-t')&&!!document.querySelector('.fase'),null,{timeout:8000}).catch(()=>{})}
 // ---- Catálogo e conteúdo de teste (o app agora nasce vazio) ----
 const CATALOGO=require('./fx/catalogo.json');
 // Cria disciplinas e tópicos com os mesmos UUIDs do catálogo antigo, pela API do app (CONT). topicos: lista de ids (padrão: os 32).
@@ -137,4 +140,19 @@ async function passarMissao(pg,{resp=[],nota=3,antes}={}){
  await passarCartoes(pg,nota);await fimMissao(pg);
  return n;
 }
-module.exports={semear,carregarConteudo,CATALOGO,B,sleep,esperarAuto,abrirClassificador,tipos,LOGICA,GESTAO,TOK,VF_OK,SIM_OK,txt,preparar,iniciar,passarVf,passarCartoes,passarSim,certa,passarQuestoes,fimMissao,passarMissao};
+// Os blocos de revisão que a unidade do dia põe antes da parte nova (cartões, questões e releituras): passa por todos até chegar no mapa da parte nova.
+// Devolve quantos blocos de revisão havia.
+async function passarRevisoes(pg,{nota=3}={}){
+ let n=0;
+ for(let k=0;k<8;k++){
+  const t=await txt(pg,'.study-t');
+  if(/Revisão de questões/.test(t)){n++;await passarQuestoes(pg,[],undefined,{semMapa:true})}
+  else if(/Revisão de cartões/.test(t)){n++;
+   while(/Revisão de cartões/.test(await txt(pg,'.study-t'))){
+    if(await pg.$('#flip')){await pg.click('#flip');await pg.waitForSelector('[data-r]');await pg.click('[data-r="'+nota+'"]');await sleep(250)}else await sleep(150)}}
+  else if(/Releitura/.test(t)){n++;await pg.click('#next');await sleep(250)}
+  else break;
+ }
+ return n;
+}
+module.exports={passarRevisoes,planoPronto,semear,carregarConteudo,CATALOGO,B,sleep,esperarAuto,abrirClassificador,tipos,LOGICA,GESTAO,TOK,VF_OK,SIM_OK,txt,preparar,iniciar,passarVf,passarCartoes,passarSim,certa,passarQuestoes,fimMissao,passarMissao};

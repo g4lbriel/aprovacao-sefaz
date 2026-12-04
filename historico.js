@@ -73,7 +73,7 @@ function modelo(){
    case 'cartao_avaliado':M.cartoes.push({e:e,p:p});break;
    case 'erro_registrado':if(p.id)M.erros[p.id]=Object.assign({},p,{ts:e.ts});break;
    case 'erro_classificado':if(p.id&&M.erros[p.id]){var x=M.erros[p.id];x.caixa=p.caixa||null;x.truque=p.truque||null;if(typeof p.resolvido==='boolean')x.resolvido=p.resolvido}break;
-   case 'dia_descanso':if(p.dia)M.descansos[p.dia]=1;break;
+   case 'dia_descanso':if(p.dia){if(p.desfeito)delete M.descansos[p.dia];else M.descansos[p.dia]=1}break;
    case 'dia_concluido':if(p.dia)M.unid[p.dia]=p;break;
    case 'releitura_concluida':if(p.dia)(M.rels[p.dia]=M.rels[p.dia]||[]).push(p);break;
    case 'cartao_criado':if(p.id)M.criados[p.id]=Object.assign({},p,{ts:e.ts});break;

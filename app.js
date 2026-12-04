@@ -196,7 +196,7 @@ function calendarioHtml(){
   (lim?'<p class="src" id="cal-lim">'+esc(lim)+'</p>':'')+
   '<ol class="cal">'+linhas+'</ol><p class="src">O calendário é uma projeção: ele se refaz sozinho quando chega arquivo novo, quando a leitura termina uma parte, quando o FSRS marca revisões ou quando você perde um dia. Dia perdido não zera nada, o que venceu entra nos dias seguintes, os mais atrasados primeiro, até o limite do dia.</p></section>';
 }
-function descansoHoje(){var h=hoje();if(S.dias.indexOf(h)>=0)return '';if(S.descansos.indexOf(h)>=0)return '<p style="margin-top:12px"><span class="chip ok">Descanso de hoje registrado</span></p>';return '<div style="margin-top:12px"><button class="btn" type="button" id="descanso">Registrar descanso de hoje</button><p class="src" style="margin-top:8px">Só marca o dia. Nada zera e as revisões continuam esperando.</p></div>'}
+function descansoHoje(){var h=hoje();if(S.dias.indexOf(h)>=0)return '';if(S.descansos.indexOf(h)>=0)return '<p style="margin-top:12px"><span class="chip ok">Descanso de hoje registrado</span> <button class="btn ghost" type="button" id="desfazer-descanso">Desfazer</button></p>';return '<div style="margin-top:12px"><button class="btn" type="button" id="descanso">Registrar descanso de hoje</button><p class="src" style="margin-top:8px">Só marca o dia. Nada zera e as revisões continuam esperando.</p></div>'}
 
 function ajustes(){
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Conta</p><h1 class="h1">Ajustes</h1></div></header>'+
@@ -752,7 +752,7 @@ function briefing(){
  if(UI.mbusy&&!missPronta()&&!UI.entrar)prep+='<p class="src" id="m-bg" role="status">Preparando a missão de hoje em segundo plano.</p>';
  if(espera&&UI.mst&&!missPronta())prep+='<p class="src">A missão abre sozinha quando ficar pronta.</p><ul class="clean mst-l"><li>Mapa: '+esc(stt.mapa||'-')+'</li><li>Questões: '+esc(stt.q||'-')+'</li></ul>';
  prep+='<p class="src" id="auto-st" role="status">'+esc(AUTO.texto())+'</p>';
- var miolo='<div>'+(P.length?'<ol class="fases">'+fases+'</ol>':'')+(podeIniciar?'<button class="btn primary big brief-b" id="start" type="button"'+(espera?' disabled':'')+'>'+ic(S.done?'check':'play')+(espera?'Preparando...':btn)+'</button>':'')+prep+'</div>';
+ var miolo='<div>'+(P.length?'<ol class="fases">'+fases+'</ol>':'')+(descHoje?'<button class="btn big brief-b" id="desfazer-descanso" type="button">Estudar hoje mesmo assim</button>':'')+(podeIniciar?'<button class="btn primary big brief-b" id="start" type="button"'+(espera?' disabled':'')+'>'+ic(S.done?'check':'play')+(espera?'Preparando...':btn)+'</button>':'')+prep+'</div>';
  var semMaterial=!m&&!al&&!P.length&&!topicosComTexto().length;
  var cab;
  if(semMaterial)cab='<div class="brief-l"><p class="eyebrow" style="color:var(--accent)">Sem conteúdo</p><h2 class="brief-t">Nada para estudar ainda</h2><p class="brief-o">Importe seu zip no Edital. Uma pasta por disciplina, dentro dela uma pasta por tópico, com os arquivos dentro. Depois é só tocar em Ler com a IA: o sistema lê aos poucos e prepara o dia de estudo sozinho, com as revisões, a parte nova e a redação nos dias certos.</p><div class="reg-a" style="margin-top:14px"><a class="btn primary" href="#disciplinas">Importar no Edital</a></div></div>';
@@ -1243,6 +1243,7 @@ document.addEventListener('click',function(ev){
    if(S.cd.i<S.cd.fila.length)render(false);else nextStep()});return}
  if(t.dataset.rx){S.rx=t.dataset.rx;render(true);return}
  if(t.dataset.fx){S.fx=t.dataset.fx;render(true);return}
+ if(t.id==='desfazer-descanso'){var di=S.descansos.indexOf(hoje());if(di>=0){S.descansos.splice(di,1);S.redDia=null;if(!S.started)S.dia=null;emit('dia_descanso',{dia:hoje(),desfeito:true})}toast('Descanso desfeito. O dia volta a ter a missão.');render(true);return}
  if(t.id==='descanso'){if(S.descansos.indexOf(hoje())<0){S.descansos.push(hoje());if(!S.started)S.redDia=null;emit('dia_descanso',{dia:hoje()})}toast('Descanso registrado. Nada foi zerado.');render(true);return}
  if(t.id==='next'){
   var s=S.step,k=passoK();

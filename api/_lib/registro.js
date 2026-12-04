@@ -224,7 +224,7 @@ function registros(linhas) {
         break;
       }
       case 'dia_descanso': {
-        if (typeof p.dia === 'string' && DIA.test(p.dia)) juntar(R.dias, p.dia + ':d', { dia: p.dia, descanso: true, atualizado_em: ts });
+        if (typeof p.dia === 'string' && DIA.test(p.dia)) juntar(R.dias, p.dia + ':d', { dia: p.dia, descanso: p.desfeito !== true, atualizado_em: ts });
         break;
       }
       case 'dia_concluido': {

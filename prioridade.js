@@ -69,7 +69,7 @@ function configurar(j){
  var pn=Object.keys(d.topicos).filter(function(k){return CLS.mapa[k].classe==='nucleo'}).map(function(k){return d.topicos[k].peso});
  CLS.minNuc=pn.length?Math.min.apply(null,pn):Infinity;
  MED=mediana(Object.keys(d.topicos).map(function(k){return d.topicos[k].peso}));
- BIND={};montarAlias(ALIAS_BRUTO);
+ DIVIDIR_DISC=!!(ALIAS_BRUTO&&ALIAS_BRUTO.dividir_disciplina);BIND={};montarAlias(ALIAS_BRUTO);
  return true;
 }
 function limpar(){D=null;CLS=null;MED=50;BIND={}}
@@ -78,10 +78,10 @@ function dados(){return D}
 
 
 /* ---- Aliases (prioridade-aliases.json): { aliases: { "Nome canônico do peso": ["sinônimo", ...] }, disciplinas_inteiras: ["Nome canônico", ...] } ---- */
-var ALIAS_BRUTO=null;
+var ALIAS_BRUTO=null,DIVIDIR_DISC=false;
 function configurarAliases(j){
  ALIAS_BRUTO=(j&&typeof j==='object'&&j.aliases&&typeof j.aliases==='object')?j:null;
- BIND={};montarAlias(ALIAS_BRUTO);
+ DIVIDIR_DISC=!!(ALIAS_BRUTO&&ALIAS_BRUTO.dividir_disciplina);BIND={};montarAlias(ALIAS_BRUTO);
  return !!ALIAS_BRUTO;
 }
 function montarAlias(j){
@@ -128,7 +128,7 @@ function vincular(lista){
   var kd=acharChave(x.disc);
   if(kd&&INTEIRAS[kd]){nb[x.tid]={k:kd,via:'disciplina',div:1};cd[kd]=(cd[kd]||0)+1;cont[kd]=(cont[kd]||0)+1}
  });
- Object.keys(nb).forEach(function(t){var b=nb[t];b.div=Math.max(1,cont[b.k]||1)});
+ Object.keys(nb).forEach(function(t){var b=nb[t];b.div=(INTEIRAS[b.k]&&!DIVIDIR_DISC)?1:Math.max(1,cont[b.k]||1)});   // disciplina inteira: cada tópico leva o peso da disciplina
  BIND=nb;return nb;
 }
 // Liga só o que ainda não está ligado (sem mudar a divisão dos já ligados).
@@ -136,7 +136,8 @@ function vincularNovos(lista){
  if(!D)return;
  lista.forEach(function(x){
   if(BIND[x.tid]||D.topicos[x.tid])return;
-  var k=acharChave(x.nome);if(k)BIND[x.tid]={k:k,via:'nome',div:1};
+  var k=acharChave(x.nome);if(k){BIND[x.tid]={k:k,via:'nome',div:1};return}
+  var kd=x.disc&&acharChave(x.disc);if(kd&&INTEIRAS[kd])BIND[x.tid]={k:kd,via:'disciplina',div:1};
  });
 }
 

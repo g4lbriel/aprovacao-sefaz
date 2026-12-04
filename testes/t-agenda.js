@@ -221,4 +221,42 @@ PRIO.limpar();
 const nomesJ={};Object.values(J.topicos).forEach(t=>{nomesJ[PRIO.norm(t.nome)]=1});
 ok(Object.keys(AL.aliases).every(n=>nomesJ[PRIO.norm(n)])&&Object.keys(J.topicos).every(k=>AL.aliases[J.topicos[k].nome]),'prioridade-aliases.json tem uma linha para cada tópico de prioridade.json e nenhuma sobrando');
 
+
+// ---- Nomes reais do zip do Gabriel (docs/roteiro-temas.md, seção 3), com e sem acento ----
+{
+ PRIO.limpar();PRIO.configurar(J);PRIO.configurarAliases(AL);
+ const semAc=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'');
+ const info=[
+  ['Informática',['Redes e segurança','Banco de dados','Sistemas operacionais, virtualização e nuvem','Programação, lógica e orientação a objetos','Linguagens e web','Arquitetura de software','Engenharia de software','Testes e qualidade de software','Gestão de projetos','Governança de TI','Business Intelligence','Processos e BPMN','Arquitetura de computadores']],
+  ['Gestão Organizacional',['Comportamento organizacional','Estrutura organizacional','Licitações','Gestão da qualidade','Planejamento e estratégia','Governança corporativa e riscos','Tomada de decisão','Gestão de pessoas','Gestão de processos de trabalho']],
+  ['Raciocínio Lógico-Matemático',['Lógica proposicional e raciocínio','Matemática e conjuntos','Contagem e probabilidade']]];
+ const todos=[];
+ info.forEach(([d,ts])=>ts.forEach(t=>{todos.push({tid:'r-'+todos.length,nome:t,disc:d});todos.push({tid:'s-'+todos.length,nome:semAc(t),disc:semAc(d)})}));
+ PRIO.vincular(todos);
+ const falt=todos.filter(x=>!PRIO.info(x.tid).conhecido).map(x=>x.nome);
+ ok(falt.length===0,'os 25 nomes do roteiro (com e sem acento) casam com o peso certo'+(falt.length?': faltou '+falt.join(' | '):''));
+ PRIO.vincular(todos.filter(x=>x.tid[0]==='r'));   // cada nome uma vez só (com e sem acento juntos dividiriam o mesmo peso)
+ const peso=n=>PRIO.info(todos.find(x=>x.nome===n).tid);
+ ok(peso('Redes e segurança').peso===100&&peso('Redes e segurança').classe==='nucleo','Redes e segurança: peso 100, núcleo');
+ ok(peso('Lógica proposicional e raciocínio').chave===Object.keys(J.topicos).find(k=>J.topicos[k].nome==='Lógica proposicional'),'"Lógica proposicional e raciocínio" casa com Lógica proposicional');
+ ok(peso('Matemática e conjuntos').chave===Object.keys(J.topicos).find(k=>J.topicos[k].nome==='Conjuntos e porcentagem'),'"Matemática e conjuntos" casa com Conjuntos e porcentagem');
+ const L2=[
+  ['Língua Portuguesa',['Interpretação e organização de textos','Semântica e vocabulário','Morfologia','Sintaxe','Concordância e regência','Crase, pontuação, ortografia e acentuação','Coesão, coerência e reescrita de frases'],80.1],
+  ['Direito Constitucional',['Princípios e direitos fundamentais','Remédios constitucionais e controle','Organização do Estado'],57.2],
+  ['Direito Administrativo',['Conceitos, fontes e princípios','Agentes públicos','Improbidade administrativa'],57.2],
+  ['Direito Tributário',['Sistema Tributário Nacional e princípios','CTN: normas gerais, legislação tributária e interpretação','Obrigação tributária','Crédito tributário','Competências tributárias','ICMS','Reforma tributária'],57.2],
+  ['Contabilidade Geral',['Fundamentos e patrimônio','Atos, fatos, contas e plano de contas','Demonstrações contábeis','NBC TSP Estrutura Conceitual'],57.2],
+  ['Estatística',['Estatística descritiva','Correlação e regressão','Inferência estatística'],57.2],
+  ['Noções de Igualdade Racial e de Gênero',['Igualdade racial','Igualdade de gênero'],34.3]];
+ const l2=[];L2.forEach(([d,ts])=>ts.forEach((t,i)=>{l2.push({tid:'d-'+l2.length,nome:t,disc:d});l2.push({tid:'e-'+l2.length,nome:semAc(t),disc:semAc(d)})}));
+ PRIO.vincular(l2);
+ const erradas=[];
+ L2.forEach(([d,ts,p])=>l2.filter(x=>x.disc===d||x.disc===semAc(d)).forEach(x=>{const i=PRIO.info(x.tid);if(!(i.conhecido&&i.peso===p&&i.classe==='nucleo'))erradas.push(x.nome+' ('+i.peso+')')}));
+ ok(erradas.length===0,'todo tópico de disciplina inteira leva o peso da disciplina (80,1 Português; 57,2 Direito, Contabilidade, Estatística; 34,3 Igualdade Racial)'+(erradas.length?': '+erradas.slice(0,4).join(' | '):''));
+ ok(L2.every(([d,ts])=>PRIO.info(l2.find(x=>x.disc===d).tid).via!=='id'),'os tópicos novos ligam por nome ou disciplina, não pelo id antigo');
+ const opc=[{tid:'o1',nome:'Legislação de TI e proteção de dados',disc:'Informática'},{tid:'o2',nome:'Inteligência artificial e ciência de dados',disc:'Informática'},{tid:'o3',nome:'ERP e sistemas de informação',disc:'Informática'},{tid:'o4',nome:'Interação humano-computador',disc:'Informática'}];
+ PRIO.vincular(opc);
+ ok(opc.every(o=>{const i=PRIO.info(o.tid);return !i.conhecido&&i.classe==='complementar'&&i.rotulo!=='Núcleo'}),'os 4 tópicos opcionais, sem peso próprio, ficam no peso médio e sem selo de núcleo');
+ PRIO.limpar();
+}
 console.log(falhas?('\n'+falhas+' FALHA(S)'):'\nTODOS OK');process.exit(falhas?1:0);

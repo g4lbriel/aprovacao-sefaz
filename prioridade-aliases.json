@@ -1,6 +1,6 @@
 {
  "versao": 1,
- "nota": "Sinônimos para casar os tópicos que o Gabriel importa (nome da pasta) com os pesos de prioridade.json. A chave é o nome do tópico em prioridade.json. A comparação ignora acento, caixa e pontuação. Sinônimo de uma palavra só vale quando o nome do tópico é exatamente ele; sinônimo de duas ou mais palavras também vale quando está contido no nome. Tópico sem correspondência recebe peso médio.",
+ "nota": "Sinônimos para casar os tópicos que o Gabriel importa (nome da pasta) com os pesos de prioridade.json. A chave é o nome do tópico em prioridade.json. A comparação ignora acento, caixa e pontuação. Sinônimo de uma palavra só vale quando o nome do tópico é exatamente ele; sinônimo de duas ou mais palavras também vale quando está contido no nome. Tópico sem correspondência recebe peso médio. Em disciplina inteira (disciplinas_inteiras), cada tópico leva o peso da disciplina; com dividir_disciplina true o peso seria repartido entre os tópicos.",
  "aliases": {
   "Gestão de projetos": ["gerenciamento de projetos", "gerencia de projetos", "gestao de projetos de ti", "pmbok", "projetos de ti", "projetos", "guia pmbok"],
   "Processos e BPMN": ["bpmn", "modelagem de processos", "processos de negocio", "gestao por processos de negocio"],
@@ -24,8 +24,8 @@
   "Governança corporativa e riscos": ["governanca corporativa", "gestao de riscos", "riscos e controles", "compliance", "controles internos", "governanca e riscos"],
   "Tomada de decisão": ["processo decisorio", "decisao", "tomada de decisoes"],
   "Gestão de pessoas": ["recursos humanos", "rh", "administracao de recursos humanos", "gestao de recursos humanos", "administracao de pessoal"],
-  "Lógica proposicional": ["raciocinio logico", "logica", "logica matematica", "raciocinio logico matematico", "logica e raciocinio", "raciocinio logico quantitativo"],
-  "Conjuntos e porcentagem": ["conjuntos", "porcentagem", "matematica", "matematica basica", "regra de tres", "proporcionalidade", "raciocinio quantitativo"],
+  "Lógica proposicional": ["lógica proposicional e raciocínio", "raciocinio logico", "logica", "logica matematica", "raciocinio logico matematico", "logica e raciocinio", "raciocinio logico quantitativo"],
+  "Conjuntos e porcentagem": ["matemática e conjuntos", "conjuntos", "porcentagem", "matematica", "matematica basica", "regra de tres", "proporcionalidade", "raciocinio quantitativo"],
   "Contagem e probabilidade": ["probabilidade", "analise combinatoria", "combinatoria", "contagem", "principios de contagem"],
   "Língua Portuguesa": ["portugues", "gramatica", "interpretacao de texto", "redacao oficial", "lingua portuguesa e redacao", "compreensao e interpretacao de textos"],
   "Direito Constitucional": ["constitucional", "constituicao federal", "direitos fundamentais", "direito constitucional brasileiro"],
@@ -35,5 +35,6 @@
   "Estatística": ["estatistica basica", "probabilidade e estatistica", "estatistica descritiva"],
   "Noções de Igualdade Racial e de Gênero": ["igualdade racial", "nocoes de igualdade racial", "igualdade racial e de genero", "direitos humanos", "igualdade de genero", "genero e raca", "politicas de igualdade racial"]
  },
+ "dividir_disciplina": false,
  "disciplinas_inteiras": ["Língua Portuguesa", "Direito Constitucional", "Direito Administrativo", "Direito Tributário", "Contabilidade Geral", "Estatística", "Noções de Igualdade Racial e de Gênero"]
 }
