@@ -206,6 +206,16 @@ const fases=pg=>pg.$$eval('.fase b',e=>e.map(x=>x.textContent));
   ok(mats.every(m=>m.n<=2),'a geração da aula tenta no máximo duas vezes por parte ('+mats.map(m=>m.n).join(',')+')');
   const lido=await pg.evaluate(()=>CONT.todosArquivos().filter(a=>a.lido).length);
   ok(lido>=1,'os arquivos continuam sendo marcados como lidos sem aula');
+  // chamada direta à ação aula do servidor: erro claro quando as telas válidas não bastam
+  const chamar=()=>pg.evaluate(async()=>{const r=await fetch('/api/missao',{method:'POST',headers:{'content-type':'application/json','x-token':localStorage.getItem('aprovacao-sefaz-token')},body:JSON.stringify({acao:'aula',disciplina:'Redes',topico:'Protocolos',parte:{n:1,total:1},evitar:[],trechos:[{id:'a:1',arquivo:'r.md',pagina:null,texto:'O protocolo TCP abre a conexão com um handshake de três vias antes dos dados. O protocolo UDP não abre conexão e por isso é mais leve, mas não garante a entrega dos dados.'}]})});return {st:r.status,j:await r.json()}});
+  if(modo==='fraca'){
+   const rr=await chamar();
+   ok(rr.j.ok===false&&rr.j.erro==='aula_insuficiente'&&/poucas telas|sem prática/.test(rr.j.mensagem||''),'o servidor devolve erro claro "aula_insuficiente" (mensagem: '+String(rr.j.mensagem).slice(0,90)+')');
+  }
+  if(modo==='falha'){
+   const rr=await chamar();
+   ok(rr.j.ok===false&&!!rr.j.mensagem,'IA fora do ar: o servidor devolve falha com mensagem, sem quebrar ('+rr.st+')');
+  }
   const fsx=await fases(pg);
   ok(fsx[0]==='Mapa do assunto'&&!fsx.includes('Aula guiada')&&fsx.length===3,'o dia segue só com o mapa: '+fsx.join(' > '));
   ok(!/Aula guiada/.test(await txt('.brief')),'o Início não promete aula');
@@ -253,6 +263,16 @@ const fases=pg=>pg.$$eval('.fase b',e=>e.map(x=>x.textContent));
   await ctx.close();
  }
 
+ // ---------- D) principal devolve aula fraca, a reserva devolve aula boa ----------
+ {
+  console.log('== D) reserva');await fetch(B+'/__reset');await aulaModo('reserva');
+  const {ctx,pg}=await abrir(br,{width:390,height:844});
+  await pg.goto(B);await pg.fill('#gc','1234');await pg.click('#gf button');await pg.waitForSelector('.brief');
+  await preparar(pg,{semLer:true,semConteudo:true});
+  const rr=await pg.evaluate(async()=>{const r=await fetch('/api/missao',{method:'POST',headers:{'content-type':'application/json','x-token':localStorage.getItem('aprovacao-sefaz-token')},body:JSON.stringify({acao:'aula',disciplina:'Redes',topico:'Protocolos',parte:{n:1,total:1},evitar:[],trechos:[{id:'a:1',arquivo:'r.md',pagina:null,texto:'O protocolo TCP abre a conexão com um handshake de três vias antes dos dados. O protocolo UDP não abre conexão e por isso é mais leve, mas não garante a entrega dos dados. Esta é uma frase longa o bastante para a citação literal do teste de reserva.'}]})});return {st:r.status,j:await r.json()}});
+  ok(rr.j.ok===true&&rr.j.reserva===true&&rr.j.modelo==='gpt-5-mini'&&rr.j.aula&&rr.j.aula.telas.length>=8,'principal com aula fraca: a reserva responde ('+(rr.j.modelo||rr.j.mensagem)+')');
+  await ctx.close();
+ }
  await br.close();
  console.log(falhas?falhas+' falhas':'tudo certo');process.exit(falhas?1:0);
 })().catch(e=>{console.log('ERRO',e);process.exit(1)});

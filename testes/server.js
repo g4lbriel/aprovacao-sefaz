@@ -117,7 +117,7 @@ http.createServer((req,res)=>{
      Object.assign({tipo:'modelo',titulo:'Resumo em uma tabela',guia:'Leia linha por linha.',diagrama:{forma:'tabela',colunas:['Caso','Resultado'],linhas:[{celulas:['Com condição','Aplica'],detalhe:'Com condição, aplica.'},{celulas:['Sem condição','Recusa'],detalhe:'Sem condição, recusa.'}]}},cit(10)),
      Object.assign({tipo:'exemplo',titulo:'Esta tela vai ser descartada',guia:'Citação que não existe no texto.',cenario:'Caso inventado.',passos:['Um passo.','Outro passo.'],resultado:'Nada.'},{trecho:t[0].id,citacao:'frase que não está em nenhum trecho enviado ao modelo para esta aula'}),
      {tipo:'fechamento',titulo:'O que você leva desta aula',guia:'Releia e passe ao mapa.',resumo:['A regra tem uma condição.','Conferir a condição vem antes de aplicar.','O processo se repete a cada pedido.'],volta:'Agora você sabe decidir sem errar a regra.'}];
-    if(fakeIA.aulaModo==='fraca')return rsp({titulo:'Aula fraca',objetivo:'x',telas:telas.slice(0,3).concat(telas.slice(11,12).map(x=>Object.assign({},x,{citacao:'nada que exista no texto enviado'})))});
+    if(fakeIA.aulaModo==='fraca'||(fakeIA.aulaModo==='reserva'&&b.model==='gpt-5'))return rsp({titulo:'Aula fraca',objetivo:'x',telas:telas.slice(0,3).concat(telas.slice(11,12).map(x=>Object.assign({},x,{citacao:'nada que exista no texto enviado'})))});
     return rsp({titulo:'Aula de teste',objetivo:'Aplicar a regra conferindo a condição.',telas});
    }
    if(/compara a resposta falada/.test(sis)){
