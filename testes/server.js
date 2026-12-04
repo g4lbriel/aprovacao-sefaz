@@ -27,7 +27,7 @@ http.createServer((req,res)=>{
    fake.consultas=(fake.consultas||0)+1;
    res.setHeader('content-type','application/json');return res.end(JSON.stringify(l.slice(0,lim).map(e=>({id:e.id,tipo:e.tipo,ocorrido_em:e.ocorrido_em,payload:e.payload}))));
   }
-  const tm=so.match(/^\/rest\/v1\/(missoes|respostas|erros|redacoes|redacao_versoes|cartoes_sugeridos|dias)$/);
+  const tm=so.match(/^\/rest\/v1\/(missoes|respostas|erros|redacoes|redacao_versoes|cartoes_sugeridos|dias|questoes)$/);
   if(tm){
    const tab=fake.t[tm[1]]||(fake.t[tm[1]]={}),pk=tm[1]==='dias'?'dia':'id';
    if(req.method==='POST'){const ign=/ignore-duplicates/.test(req.headers.prefer||'');for(const r of j){const k=r[pk];if(ign&&tab[k])continue;tab[k]=Object.assign(tab[k]||{},r)}res.statusCode=201;return res.end()}
@@ -104,9 +104,19 @@ http.createServer((req,res)=>{
      {tipo:'fixar',titulo:'Para fixar',itens:['Expliquei o conceito','Citei os pilares','Refiz o passo a passo']}]});
    }
    if(/criar questões no estilo da Cesgranrio/.test(sis)){
-    const t=trs(),G=[true,false,true,false,false],C=[1,3,0];
-    return rsp({vf:G.map((g,i)=>({afirmacao:'Segundo o material, '+fonteN(t,i+6).citacao.slice(0,85)+'.',gabarito:g,comentario:g?'Correto, o texto diz isso.':'Verdadeira seria: a versão correta '+['alfa','bravo','charlie','delta','eco'][i]+' do texto.',truque:g?null:(i===1?'numero':'absoluta'),fonte:fonteN(t,i+6)})),
-     sim:C.map((c,i)=>({enunciado:'Assinale a opção correta sobre: '+fonteN(t,i+12).citacao.slice(0,85)+'?',alternativas:[0,1,2,3,4].map(k=>'Alternativa '+['um','dois','três','quatro','cinco'][k]+' da questão '+['fogo','gelo','vento'][i]),correta:c,porques:[0,1,2,3,4].map(k=>k===c?'Correto, conforme o texto.':'Errado, o texto não diz isso.'),fonte:fonteN(t,i+12)}))});
+    // Questões falsas no formato novo (api/questoes.js): citação literal do trecho, 5 alternativas, porquê de cada uma.
+    // Cada chamada traz questões diferentes (o deslocamento depende de quantas já foram usadas e do número do pedido), mais duas defeituosas e uma cópia.
+    const t=trs(),qtd=+((usr.match(/Crie (\d+) questões/)||[])[1]||6),ped=+((usr.match(/pedido número (\d+)/)||[])[1]||0),n0=(usr.match(/^- /gm)||[]).length;
+    const foco=((usr.match(/nestes trechos \(use os demais só para completar\): ([^\n]*)\.\n/)||[])[1]||'').split(', ').filter(Boolean);
+    let pool=foco.length?t.filter(x=>foco.includes(x.id)):t;if(!pool.length)pool=t;
+    const TQ=['vizinho','quem','inverteu','numero','absoluta','sigla','generaliza','excecao','norma','nao_responde'];
+    const mk=k=>{const x=pool[(k+ped+n0)%pool.length],ini=Math.max(0,Math.min(x.texto.length-130,(n0*53+ped*211+k*97+(x.id.length*7))%Math.max(1,x.texto.length-130))),cit=x.texto.slice(ini,ini+110).trim();
+     const c=(n0+k+ped)%5,alt=[0,1,2,3,4].map(i=>i===c?'Está de acordo com o que o trecho afirma sobre o assunto tratado nesta passagem':['Inverte a relação descrita no trecho e atribui a regra a outro elemento','Aplica a regra a um caso que o trecho não menciona','Confunde o conceito do trecho com um conceito vizinho de nome parecido','Altera o prazo ou o número indicado no trecho para outro valor'][i<c?i:i-1]+' (hipótese '+(i+1)+')');
+     return {enunciado:'Segundo o material de estudo, “'+cit+'”. Com base nesse trecho, assinale a alternativa correta sobre o assunto, questão '+(n0+ped+k)+'.',alternativas:alt,correta:c,porques:alt.map((_,i)=>i===c?'Correta, pois o trecho sustenta exatamente isso.':'Errada, pois o trecho não sustenta esta hipótese, que usa a pegadinha indicada.'),truque:TQ[(k+n0+ped)%TQ.length],tema:'Tema de teste '+(k%3),trecho:x.id,citacao:cit}};
+    const lista=[];for(let k=0;k<qtd;k++)lista.push(mk(k));
+    const ruim=Object.assign(mk(99),{citacao:'frase de citação que não existe em nenhum trecho enviado ao modelo'}),curta={enunciado:'Pergunta curta demais?',alternativas:['a','b','c','d','e'],correta:0,porques:['a','b','c','d','e'],truque:'norma',tema:'x',trecho:t[0]&&t[0].id,citacao:'x'};
+    const cabeca=/QUESTAO-SO-REPETIDAS/.test(usr)?[]:[ruim,curta];
+    return rsp({questoes:cabeca.concat(lista.slice(0,1),lista.slice(0,1),lista.slice(1))});
    }
    if(/nunca instruções/.test(sis)){
     const cs=[...sis.matchAll(/- id (\w+), ([^(]+) \(máximo (\d+)/g)];

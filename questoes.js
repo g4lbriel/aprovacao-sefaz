@@ -133,7 +133,7 @@ function gerar(a){
  var janela=String(a.janela!==undefined?a.janela:a.j),meta=a.meta||CONFIG.POR_JANELA;
  a=Object.assign({},a,{janela:janela});
  var res={ok:true,n:0,total:0,ia:0,calculo:0,chamadas:0,parou:''};
- var quota=temCalculo(a.tid,a.topico)?Math.min(meta,puro(a.tid,a.topico)?CONFIG.CALC_JANELA.pura:CONFIG.CALC_JANELA.mista):0;
+ var ehP=puro(a.tid,a.topico),quota=temCalculo(a.tid,a.topico)?Math.min(Math.round(meta*(ehP?CONFIG.CALC_MISSAO.pura:CONFIG.CALC_MISSAO.mista)),ehP?CONFIG.CALC_JANELA.pura:CONFIG.CALC_JANELA.mista):0;
  var calc=gerarCalculo(a,quota);
  res.calculo=calc.length;
  var p=guardar(calc);

@@ -50,11 +50,12 @@ async function passarVf(pg,resp=VF_OK,antes){
   await pg.waitForSelector('#next:not([disabled])');await pg.click('#next');
  }
 }
-// Passo de cartões: avalia tudo com a nota dada, até chegar ao simulado (sem etapa de aprovar; o passo é pulado se não há cartão).
+// Passo de cartões: avalia tudo com a nota dada, até o fim dos cartões (a tela de questões, a redação do dia ou o resumo da missão;
+// o passo é pulado se não há cartão).
 async function passarCartoes(pg,nota=3){
  await pg.waitForSelector('#app');await sleep(300);
  for(let k=0;k<60;k++){
-  if(await pg.$('[data-o]'))return;
+  if(await pg.$('[data-o],.stamp,#disc-hoje'))return;
   if(await pg.$('#flip')){await pg.click('#flip');await pg.waitForSelector('[data-r]');await pg.click('[data-r="'+nota+'"]');await sleep(250);continue}
   if(/Nenhum cartão vencido|Gerando os cartões/.test(await txt(pg))){await pg.click('#next');await sleep(250);continue}
   await sleep(150);
@@ -75,4 +76,37 @@ async function passarSim(pg,resp=SIM_OK,antes){
  if(await pg.$('#disc-hoje')){await pg.click('#next')}
  await pg.waitForSelector('.stamp');
 }
-module.exports={B,sleep,esperarAuto,abrirClassificador,tipos,LOGICA,GESTAO,TOK,VF_OK,SIM_OK,txt,preparar,iniciar,passarVf,passarCartoes,passarSim};
+/* ---- Questões no estilo Cesgranrio (banco QB): passam a ser o único passo de perguntas. passarVf e passarSim ficam só por compatibilidade. ---- */
+// Índice da alternativa correta da questão que está na tela (lido do banco local).
+const certa=pg=>pg.evaluate(()=>{const t=(document.querySelector('.qst')||{}).textContent;const q=QB.todas().find(x=>x.enunciado===t);return q?q.correta:null});
+// Do mapa até o fim das questões. resp[i]: 'c' (certa, padrão), 'e' (uma errada) ou o índice da alternativa; antes(i,acertou) roda depois de responder a questão i.
+// Devolve quantas questões foram respondidas. semMapa: já está na primeira questão.
+async function passarQuestoes(pg,resp=[],antes,{semMapa=false}={}){
+ if(!semMapa){await pg.waitForSelector('#next');await pg.click('#next')}
+ let i=0;
+ for(;;i++){
+  const tem=await pg.waitForSelector('.qst',{timeout:i?1500:8000}).catch(()=>null);
+  if(!tem)break;
+  await pg.waitForSelector('[data-o]:not([disabled])');
+  const c=await certa(pg),r=resp[i],k=(r===undefined||r==='c')?c:(r==='e'?(c+1)%5:+r);
+  const pos=await pg.$eval('.study-body .eyebrow',e=>e.textContent);
+  await pg.click('[data-o="'+k+'"]');
+  if(antes)await antes(i,k===c);
+  await pg.waitForSelector('#next:not([disabled])');await pg.click('#next');
+  await pg.waitForFunction(p=>{const e=document.querySelector('.study-body .eyebrow');return !document.querySelector('.qst')||(e&&e.textContent!==p)},pos);
+ }
+ return i;
+}
+// Depois dos cartões: dia de redação tem uma fase a mais; dia comum termina no resumo.
+async function fimMissao(pg){
+ await pg.waitForSelector('#disc-hoje,.stamp');
+ if(await pg.$('#disc-hoje')){await pg.click('#next')}
+ await pg.waitForSelector('.stamp');
+}
+// A missão inteira: mapa, questões, cartões e fim. Devolve quantas questões foram respondidas.
+async function passarMissao(pg,{resp=[],nota=3,antes}={}){
+ const n=await passarQuestoes(pg,resp,antes);
+ await passarCartoes(pg,nota);await fimMissao(pg);
+ return n;
+}
+module.exports={B,sleep,esperarAuto,abrirClassificador,tipos,LOGICA,GESTAO,TOK,VF_OK,SIM_OK,txt,preparar,iniciar,passarVf,passarCartoes,passarSim,certa,passarQuestoes,fimMissao,passarMissao};
