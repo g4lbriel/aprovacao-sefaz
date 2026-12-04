@@ -100,6 +100,10 @@ function col(nome){
    if(!db)return Promise.resolve(Object.keys(m()).map(function(k){return m()[k]}).filter(function(x){return x[idx]===valor}));
    return new Promise(function(ok,err){var r=db.transaction(nome).objectStore(nome).index(idx).getAll(valor);r.onsuccess=function(){ok(r.result)};r.onerror=function(){err(r.error)}});
   },
+  contarPorIndice:function(idx,valor){
+   if(!db)return Promise.resolve(Object.keys(m()).map(function(k){return m()[k]}).filter(function(x){return x[idx]===valor}).length);
+   return new Promise(function(ok,err){var r=db.transaction(nome).objectStore(nome).index(idx).count(valor);r.onsuccess=function(){ok(r.result)};r.onerror=function(){err(r.error)}});
+  },
   put:function(v){return this.putVarios([v])},
   putVarios:function(vs){
    if(!db){vs.forEach(function(v){m()[v.id]=v});return Promise.resolve()}

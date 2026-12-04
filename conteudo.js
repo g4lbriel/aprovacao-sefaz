@@ -158,6 +158,54 @@ function moverArquivo(id,tid,como){
  return col('arquivos').put(a).then(function(){return enviarEventos([['arquivo_salvo',pArq(a)]])}).then(function(){return true});
 }
 
+/* ---- Sincronização entre aparelhos (sincronia.js) ----
+   O que desce do servidor entra aqui sem emitir evento (não sobe de volta como novo). Regras de fusão em sincronia.js. */
+function mapaDe(tipo){return tipo==='disciplinas'?D:(tipo==='topicos'?T:A)}
+// decidir(tipo,local,linha) e registroDe(tipo,linha) vêm de sincronia.js (lógica pura, testada em Node).
+function aplicarRemoto(tipo,itens,decidir,registroDe){
+ var m=mapaDe(tipo),regs=[],novos=0,atual=0,apagar=[];
+ itens.forEach(function(r){
+  var loc=m[r.id],d=decidir(tipo,loc,r);
+  if(d.acao==='criar'){var x=registroDe(tipo,r);m[x.id]=x;regs.push(x);novos++}
+  else if(d.acao==='atualizar'){
+   Object.keys(d.campos).forEach(function(k){loc[k]=d.campos[k]});regs.push(loc);atual++;
+   if(tipo==='arquivos'&&d.campos.removido)apagar.push(loc.id);
+  }
+ });
+ return Promise.resolve(regs.length?col(tipo).putVarios(regs):0).then(function(){
+  // arquivo removido em outro aparelho: o texto e o original saem daqui também (como na remoção local)
+  return apagar.reduce(function(p,id){return p.then(function(){return trechosDe(id)}).then(function(l){return Promise.all(l.map(function(t){return col('trechos').del(t.id)}))}).then(function(){return col('blobs').del(id)})},Promise.resolve());
+ }).then(function(){return {novos:novos,atualizados:atual}});
+}
+function contaTrechos(aid){return col('trechos').contarPorIndice('arquivo_id',aid)}
+// Arquivos trazidos do servidor cujos trechos ainda não chegaram todos: [{id,total,desde}] (desde = próximo trecho a pedir).
+function arquivosIncompletos(){
+ var ls=ativos(A).filter(function(a){return a.baixando});
+ return ls.reduce(function(p,a){
+  return p.then(function(out){
+   return contaTrechos(a.id).then(function(n){
+    if(n>=a.total_trechos)return completar(a.id).then(function(){return out});
+    out.push({id:a.id,total:a.total_trechos,desde:n});return out;
+   });
+  });
+ },Promise.resolve([]));
+}
+function completar(aid){
+ var a=A[aid];if(!a)return Promise.resolve();
+ return trechosDe(aid).then(function(l){return hashTexto(l)}).then(function(h){
+  a.hash=h;a.status='ok';a.baixando=false;return col('arquivos').put(a);
+ });
+}
+// Página de trechos (já em ordem, sem buracos). Quando o arquivo fica completo, ele passa a valer (status ok) e ganha o hash do texto.
+function aplicarTrechos(aid,linhas){
+ var a=A[aid];if(!a||a.removido)return Promise.resolve(false);
+ var regs=linhas.map(function(l){return {id:aid+':'+l.n,arquivo_id:aid,n:l.n,pagina:l.pagina===undefined?null:l.pagina,texto:l.texto}});
+ return col('trechos').putVarios(regs).then(function(){return contaTrechos(aid)}).then(function(n){
+  if(n<a.total_trechos)return false;
+  return completar(aid).then(function(){return true});
+ });
+}
+
 /* ---- Extração de texto ---- */
 function dividir(texto,max){
  var out=[],cur='';
@@ -290,5 +338,5 @@ function pendentesEnvio(){return ativos(A).filter(function(a){return !a.enviado&
 
 window.CONT={iniciar:iniciar,discs:discs,disciplina:disciplina,topico:topico,topicosDe:topicosDe,arquivosDe:arquivosDe,resumoDisc:resumoDisc,trechosDe:trechosDe,
  addDisciplina:addDisciplina,addTopico:addTopico,acharDisciplina:acharDisciplina,acharTopico:acharTopico,garantirDisciplina:garantirDisciplina,garantirTopico:garantirTopico,renomearDisciplina:renomearDisciplina,renomearTopico:renomearTopico,marcarLido:marcarLido,todosArquivos:todosArquivos,norm:norm,removerArquivo:removerArquivo,removerTopico:removerTopico,removerDisciplina:removerDisciplina,
- importar:importar,semTopico:semTopico,moverArquivo:moverArquivo,atualizarArquivo:atualizarArquivo,arquivo:arquivo,jaEnviado:jaEnviado,atualizarCatalogo:atualizarCatalogo,SEM_TOPICO:SEM_T,SEM_DISC:SEM_D,enviarPendentes:enviarPendentes,pendentesEnvio:pendentesEnvio,dividir:dividir,ext:ext};
+ aplicarRemoto:aplicarRemoto,arquivosIncompletos:arquivosIncompletos,aplicarTrechos:aplicarTrechos,importar:importar,semTopico:semTopico,moverArquivo:moverArquivo,atualizarArquivo:atualizarArquivo,arquivo:arquivo,jaEnviado:jaEnviado,atualizarCatalogo:atualizarCatalogo,SEM_TOPICO:SEM_T,SEM_DISC:SEM_D,enviarPendentes:enviarPendentes,pendentesEnvio:pendentesEnvio,dividir:dividir,ext:ext};
 })();

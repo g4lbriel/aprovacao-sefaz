@@ -76,7 +76,8 @@ async function resumo(b) {
     ok: true, agora: new Date(agora).toISOString(), totais,
     estado_ts: Array.isArray(est) && est[0] ? new Date(Date.parse(est[0].atualizado_em)).toISOString() : null,
     // Há quantos segundos outro aparelho gerou material (mapa, cartões, questões). null se nunca.
-    outro_gerou_ha_s: Number.isFinite(t) ? Math.max(0, Math.round((agora - t) / 1000)) : null
+    outro_gerou_ha_s: Number.isFinite(t) ? Math.max(0, Math.round((agora - t) / 1000)) : null,
+    outro_dispositivo: a ? a.dispositivo : null
   };
 }
 

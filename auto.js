@@ -16,7 +16,7 @@ var CONFIG={
  TICK_MS:60000,
  REMOVIDOS_MAX:500
 };
-var timerEm=0,X=null,busyLeit=false,busyMissao=false,clsAtivo=false,timer=null,falha={n:0,ate:0},haTrabalho=false;
+var motivoSinc='',timerEm=0,X=null,busyLeit=false,busyMissao=false,clsAtivo=false,timer=null,falha={n:0,ate:0},haTrabalho=false;
 var STOP=/^(para|com|sobre|resumo|aula|aulas|parte|apostila|material|arquivo|capitulo|livro|prova|questoes|exercicios|nota|notas|texto|final|novo|versao)$/;
 
 function pode(){return !!(navigator.onLine&&X&&X.tokenApp()&&X.iaPronta())}
@@ -29,6 +29,8 @@ function avisar(){
 }
 function ocupado(){return busyLeit||busyMissao||clsAtivo||!!(window.QB&&QB.ocupado())}
 function texto(){
+ var st=window.SINC&&SINC.texto();if(st)return st;
+ if(ativoLer()&&motivoSinc)return motivoSinc;
  if(clsAtivo)return 'Organizando os arquivos nos tópicos.';
  if(busyLeit)return 'Lendo com a IA em segundo plano.';
  if(!ativoLer())return '';
@@ -57,6 +59,9 @@ function leitura(){
  if(busyLeit||!X)return Promise.resolve();
  if(!ativoLer()){haTrabalho=false;if(window.LEIT)LEIT.wake(false);avisar();return Promise.resolve()}
  if(X.UI.importando)return Promise.resolve();
+ // Sincronização entre aparelhos (sincronia.js): espera trazer o que já existe e não disputa a leitura com outro aparelho que está gerando.
+ motivoSinc=window.SINC?SINC.leituraBloqueada():'';
+ if(motivoSinc){haTrabalho=true;LEIT.wake(false);avisar();agendar(CONFIG.TICK_MS);return Promise.resolve()}
  if(X.UI.mprom){agendar(1500);return Promise.resolve()}   // a missão está preparando o mesmo texto: espera, para não gerar duas vezes
  return LEIT.proximo().then(function(w){
   haTrabalho=!!w;
@@ -75,7 +80,7 @@ function leitura(){
 /* ---------- Missão em segundo plano ---------- */
 function missao(){
  var S=X.S;
- if(!ativoLer()||busyMissao||X.UI.mprom)return Promise.resolve();
+ if(!ativoLer()||busyMissao||X.UI.mprom||(window.SINC&&SINC.ocupado()))return Promise.resolve();
  if(S.done){
   if(S.prox&&X.prontaDe(S.prox))return Promise.resolve();
   var mf=X.UI.pfalha;if(mf&&Date.now()<mf.ate)return Promise.resolve();
@@ -170,7 +175,7 @@ function classificarPendentes(){
 
 function rotuloClassif(a){
  var t=CONT.topico(a.topico_id),n=t?t.nome:'';
- if(a.status==='extraindo')return 'Lendo o arquivo';
+ if(a.status==='extraindo')return a.baixando?'Trazendo do outro aparelho':'Lendo o arquivo';
  if(a.topico_id===CONT.SEM_TOPICO)return a.classif==='pendente'?'Aguardando para organizar':'Sem tópico';
  return n+({ia:' (escolhido pela IA)',nome:' (pelo nome do arquivo)',manual:''}[a.classif]||'');
 }
@@ -213,7 +218,7 @@ function montarFila(tidHoje,opts){
 }
 function gerando(){return busyLeit}
 
-window.AUTO={CONFIG:CONFIG,iniciar:iniciar,tick:function(ms){agendar(ms==null?300:ms)},arquivoPronto:arquivoPronto,texto:texto,
+window.AUTO={avisar:avisar,CONFIG:CONFIG,iniciar:iniciar,tick:function(ms){agendar(ms==null?300:ms)},arquivoPronto:arquivoPronto,texto:texto,
  ocioso:ocioso,gerando:gerando,montarFila:montarFila,rotuloClassif:rotuloClassif,porNome:porNome,catalogo:catalogo,pendentesClassif:pendentes,
  classificarPendentes:classificarPendentes};
 })();
