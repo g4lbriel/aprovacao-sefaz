@@ -91,7 +91,7 @@ function respHtml(e){
  }
  var tem=!!e.texto.trim();
  return micBtn(e.k,'Falar minha resposta')+campo(e,e.aberto||tem,'O que você disse aparece aqui. Corrija se precisar.')+
-  '<div class="via-comp" data-via-comp2="'+esc(e.k)+'"'+((e.aberto||tem)?'':' hidden')+'><div class="reg-a"><button type="button" class="btn primary" data-via="comparar" data-k="'+esc(e.k)+'"'+(tem?'':' disabled')+'>Comparar com a resposta</button></div>'+
+  '<div class="via-comp" data-via-comp2="'+esc(e.k)+'"'+((e.aberto||tem)?'':' hidden')+'><div class="reg-a"><button type="button" class="btn primary" data-via="comparar" data-k="'+esc(e.k)+'"'+(tem?'':' disabled')+'>'+(e.estado==='falhou'?'Tentar de novo':'Comparar com a resposta')+'</button></div>'+
   (e.erro?'<p class="via-erro" role="alert">'+esc(e.erro)+'</p>':'')+'<p class="src">Confira o texto antes de comparar. Você pode corrigir o que a transcrição errou.</p></div>';
 }
 function trocaHtml(e,t,i){

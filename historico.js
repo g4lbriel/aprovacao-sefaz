@@ -3,7 +3,7 @@
    (store "historico") assim que nasce; com rede, o que falta vem do servidor (api/historico.js). */
 (function(){
 'use strict';
-var TIPOS=['missao_salva','missao_concluida','vf_resposta','sim_resposta','cartao_avaliado','cartao_criado','cartao_sugerido','cartao_descartado','erro_registrado','erro_classificado','dia_descanso','redacao_proposta','redacao_avaliada','redacao_melhorada'];
+var TIPOS=['missao_salva','missao_concluida','vf_resposta','sim_resposta','cartao_avaliado','cartao_criado','cartao_sugerido','cartao_descartado','erro_registrado','erro_classificado','dia_descanso','redacao_proposta','redacao_avaliada','redacao_melhorada','resposta_falada','duvida_tirada'];
 var MIS_TIPOS={vf_resposta:1,sim_resposta:1,cartao_avaliado:1,etapa_concluida:1,missao_concluida:1,erro_registrado:1};
 var TRUQUES={quem:'Trocou quem faz',numero:'Trocou prazo ou número',absoluta:'Palavra absoluta',inverteu:'Inverteu requisito ou termo',norma:'Contrariou a norma ou o padrão'};
 var CAIXAS={nao_sabia:'Não sabia',li_errado:'Li errado',banca:'A banca enganou'};
@@ -59,7 +59,7 @@ if(window.DB){
 function modelo(){
  if(H.modelo)return H.modelo;
  var evs=Object.keys(H.ev).map(function(k){return H.ev[k]}).sort(function(a,b){return a.ts<b.ts?-1:(a.ts>b.ts?1:(a.id<b.id?-1:1))});
- var M={missoes:{},resp:[],erros:{},red:{},cartoes:[],descansos:{},criados:{}},ult={};
+ var M={missoes:{},resp:[],erros:{},red:{},cartoes:[],descansos:{},criados:{},faladas:{},duvidas:{}},ult={};
  function R(id){return M.red[id]||(M.red[id]={id:id,prop:null,aval:null,vers:{},ts:null})}
  evs.forEach(function(e){
   var p=e.payload||{};
@@ -73,6 +73,8 @@ function modelo(){
    case 'erro_classificado':if(p.id&&M.erros[p.id]){var x=M.erros[p.id];x.caixa=p.caixa||null;x.truque=p.truque||null;if(typeof p.resolvido==='boolean')x.resolvido=p.resolvido}break;
    case 'dia_descanso':if(p.dia)M.descansos[p.dia]=1;break;
    case 'cartao_criado':if(p.id)M.criados[p.id]=Object.assign({},p,{ts:e.ts});break;
+   case 'resposta_falada':if(p.id){var f0=M.faladas[p.id];M.faladas[p.id]=Object.assign({},f0||{},p,{ts:f0?f0.ts:e.ts,nota_final:p.nota_final||(f0&&f0.nota_final)||null})}break;
+   case 'duvida_tirada':if(p.id){var d0=M.duvidas[p.id];M.duvidas[p.id]=Object.assign({},p,{ts:d0?d0.ts:e.ts})}break;
    case 'redacao_proposta':if(p.id){var r=R(p.id);r.prop=p;r.ts=r.ts||e.ts}break;
    case 'redacao_avaliada':if(p.id){var r2=R(p.id);r2.aval=p;r2.ts=r2.ts||e.ts}break;
    case 'redacao_melhorada':if(p.id&&p.redacao_id){R(p.redacao_id).vers[p.id]=Object.assign({},p,{ts:e.ts})}break;
@@ -281,10 +283,11 @@ function filtros(opcoes,tipos){
   (ds.length||ts.length?'<div class="form" style="margin-top:12px">'+sel('hx-disc','Disciplina',ds,V.fdisc)+sel('hx-top','Tópico',ts,V.ftop)+'</div>':'')+'</section>';
 }
 function cabecalho(M){
- var nm=Object.keys(M.missoes).length,nr=Object.keys(M.red).filter(function(k){return M.red[k].prop||M.red[k].aval}).length;
+ var nv=Object.keys(M.faladas).length+Object.keys(M.duvidas).length,nm=Object.keys(M.missoes).length,nr=Object.keys(M.red).filter(function(k){return M.red[k].prop||M.red[k].aval}).length;
  return '<div class="tabs hx-abas" role="group" aria-label="Seções">'+
   '<button type="button" class="sw" data-hx="aba" data-hv="dias" aria-pressed="'+(V.aba==='dias')+'">Por dia</button>'+
-  '<button type="button" class="sw" data-hx="aba" data-hv="redacoes" aria-pressed="'+(V.aba==='redacoes')+'">Redações'+(nr?' ('+nr+')':'')+'</button></div>';
+  '<button type="button" class="sw" data-hx="aba" data-hv="redacoes" aria-pressed="'+(V.aba==='redacoes')+'">Redações'+(nr?' ('+nr+')':'')+'</button>'+
+  '<button type="button" class="sw" data-hx="aba" data-hv="voz" aria-pressed="'+(V.aba==='voz')+'">Dúvidas e respostas faladas'+(nv?' ('+nv+')':'')+'</button></div>';
 }
 function listaDias(M){
  var dias=entradasPorDia(M),ks=Object.keys(dias).sort().reverse();
@@ -468,6 +471,50 @@ function versoesHtml(r,vs,original){
  return lst+parecer+m2+comp+ch+'<p class="src">As partes em destaque são as que mudaram. Versão gerada em '+dataCurta(sel.ts)+', fica salva no servidor e neste aparelho.</p>';
 }
 
+
+/* ---------- Dúvidas e respostas faladas ---------- */
+var VEREDITO={mesmo_nucleo:['Mesmo núcleo','ok'],parcial:['Parcial','warn'],incompleta:['Incompleta','warn'],errada:['Errada','bad']};
+var ORIGEM={web_speech:'Ditado do navegador',audio_transcrito:'Áudio transcrito',digitado:'Digitado'};
+var NOTA_ROT=['','Errei','Difícil','Bom','Fácil'];
+function ulh(t,l,cl){return l&&l.length?'<p class="src"><b>'+t+':</b></p><ul class="clean">'+l.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':''}
+function cardFalada(f){
+ var a=f.avaliacao||{},v=VEREDITO[a.veredito]||['Sem avaliação','mute'];
+ return '<article class="card hx-resp"><div class="card-h"><p class="eyebrow">Resposta falada · '+dataCurta(f.ts)+' '+hora(f.ts)+'</p><div class="hx-chips">'+chip(v[0],v[1])+(ehNum(a.proximidade)?chip('Proximidade '+a.proximidade+' de 100','mute'):'')+(a.outras_palavras?chip('Outras palavras, mesmo conteúdo','teal'):'')+'</div></div>'+
+  '<div class="stmt">'+esc(f.frente||'(sem texto)')+'</div>'+
+  '<div class="trio"><div><span class="lbl">Resposta correta</span><p>'+esc(f.verso||'')+'</p></div><div><span class="lbl">O que você disse</span><p>'+esc(f.transcricao||'')+'</p></div></div>'+
+  '<p class="src">'+esc([ORIGEM[f.origem]||f.origem||'',f.editada?'texto corrigido por você':'',f.auto?'comparada sozinha, sem conferir a transcrição':''].filter(Boolean).join(' · '))+'</p>'+
+  (a.comentario?'<p>'+esc(a.comentario)+'</p>':'')+ulh('Você acertou',a.acertos)+ulh('Faltou',a.faltou)+ulh('Contradiz o cartão',a.erros)+
+  '<p class="src">'+(f.nota_sugerida?'Sugestão da IA: <b>'+NOTA_ROT[f.nota_sugerida]+'</b>. ':'')+(f.nota_final?'Sua escolha: <b>'+NOTA_ROT[f.nota_final]+'</b>.':'Você ainda não avaliou este cartão.')+(f.modelo?' Avaliada por '+esc(f.modelo)+(f.reserva?' (modelo de reserva)':'')+'.':'')+'</p></article>';
+}
+function cardDuvida(d){
+ var c=d.contexto||{},tr=d.trocas||[];
+ return '<article class="card hx-resp"><div class="card-h"><p class="eyebrow">Dúvida sobre '+(d.tipo==='questao'?'questão':'cartão')+' · '+dataCurta(d.ts)+' '+hora(d.ts)+'</p>'+chip(plural(tr.length,'pergunta','perguntas'),'mute')+'</div>'+
+  '<div class="stmt">'+esc(String(c.frente||c.enunciado||'(sem texto)').slice(0,300))+'</div>'+(c.verso?'<p class="src"><b>Resposta do cartão:</b> '+esc(c.verso)+'</p>':'')+
+  tr.map(function(t){
+   var s=t.sugestao_de_cartao;
+   return '<div class="hx-alt-r"><p><span class="lbl">Você perguntou'+(t.origem&&t.origem!=='digitado'?' (por voz)':'')+'</span> '+esc(t.duvida)+'</p><div class="hx-prosa">'+paras(t.resposta)+'</div>'+
+    '<p>'+(t.base_no_material?chip('Com base no seu material','ok'):chip('Fora do seu material, conferir na fonte','warn'))+'</p>'+
+    (t.trecho_citado?'<blockquote class="cit">“'+esc(t.trecho_citado)+'”</blockquote>':'')+
+    (s?'<p class="src"><b>Cartão sugerido:</b> '+esc(s.frente)+' / '+esc(s.verso)+' ('+(s.decisao==='criado'?'você criou':s.decisao==='nao'?'você não criou':'sem decisão')+')</p>':'')+
+    (t.modelo?'<p class="src">Respondida por '+esc(t.modelo)+(t.reserva?' (modelo de reserva)':'')+'.</p>':'')+'</div>';
+  }).join('')+'</article>';
+}
+function listaVoz(M){
+ var itens=[];
+ Object.keys(M.faladas).forEach(function(k){itens.push({k:'f',x:M.faladas[k]})});
+ Object.keys(M.duvidas).forEach(function(k){itens.push({k:'d',x:M.duvidas[k]})});
+ var op={disc:{},top:{},topAll:{}};
+ itens.forEach(function(i){var t=infoTop(i.x.topico_id,null);if(t.disc){op.disc[t.disc]=1;(op.top[t.disc]=op.top[t.disc]||{});if(t.top)op.top[t.disc][t.top]=1}if(t.top)op.topAll[t.top]=1});
+ var f=filtros(op,[['todos','Tudo'],['faladas','Respostas faladas'],['duvidas','Dúvidas']]);
+ var l=itens.filter(function(i){
+  if(V.ftipo==='faladas'&&i.k!=='f')return false;
+  if(V.ftipo==='duvidas'&&i.k!=='d')return false;
+  if(V.fdisc||V.ftop){var t=infoTop(i.x.topico_id,null);if(V.fdisc&&t.disc!==V.fdisc)return false;if(V.ftop&&t.top!==V.ftop)return false}
+  return true;
+ }).sort(function(a,b){return a.x.ts<b.x.ts?1:-1});
+ return f+(l.length?l.map(function(i){return i.k==='f'?cardFalada(i.x):cardDuvida(i.x)}).join(''):vazio(itens.length?'Nada neste filtro.':'Nada ainda. Quando você falar a resposta de um cartão ou tirar uma dúvida, a transcrição, a avaliação e a resposta da IA ficam guardadas aqui.'));
+}
+
 /* ---------- Página ---------- */
 function pagina(){
  if(!H.kick){H.kick=true;setTimeout(function(){sincronizar(false)},30)}
@@ -480,7 +527,7 @@ function pagina(){
  }
  var rede='<p class="src hx-rede" id="hx-rede" role="status">'+esc(H.rede||'')+(H.rede&&!H.buscando?' ':'')+(!H.buscando&&H.rede?'<button type="button" class="btn ghost" data-hx="resync">Buscar tudo de novo</button>':'')+'</p>';
  if(corpo)return '<div class="page hx">'+corpo+'</div>';
- return '<div class="page hx"><header class="page-head"><div><p class="eyebrow">Registro</p><h1 class="h1">Histórico</h1></div></header><p class="muted">Tudo o que você respondeu e o que o sistema produziu, guardado neste aparelho e no servidor. Toque em um dia para reabrir o mapa, as respostas e os erros.</p>'+cabecalho(M)+(V.aba==='redacoes'?listaRed(M):listaDias(M))+rede+'</div>';
+ return '<div class="page hx"><header class="page-head"><div><p class="eyebrow">Registro</p><h1 class="h1">Histórico</h1></div></header><p class="muted">Tudo o que você respondeu e o que o sistema produziu, guardado neste aparelho e no servidor. Toque em um dia para reabrir o mapa, as respostas e os erros.</p>'+cabecalho(M)+(V.aba==='redacoes'?listaRed(M):V.aba==='voz'?listaVoz(M):listaDias(M))+rede+'</div>';
 }
 
 /* ---------- Eventos de interface ---------- */
