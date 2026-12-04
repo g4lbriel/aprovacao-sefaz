@@ -5,7 +5,7 @@
    Questões: delega a window.QB.gerarJanela({tid,j,trechos,disciplina,topico,evitar}), se existir (feature-detect). */
 (function(){
 'use strict';
-var X=null,hooks=null,CFG={},M={},carregou=null,R=vazio(),wl=null,querWake=false,pulos={},ultimaAt=0,sigCard='';
+var X=null,hooks=null,CFG={},M={},emAula={},carregou=null,R=vazio(),wl=null,querWake=false,pulos={},ultimaAt=0,sigCard='';
 function vazio(){return {ativo:false,total:0,feitas:0,cartoes:0,arqLidos:0,arqAguard:0,arqSemTopico:0,semTexto:0,pronto:false}}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function ativo(){var l=X&&X.S.ler;return !!(l&&l.ativo)}
@@ -20,11 +20,23 @@ function material(tid,chave){return M[mid(tid,chave)]||null}
 function guardar(m){M[m.id]=m;return DB.col('materiais').put(m)}
 // Uma janela está pronta quando tem mapa e cartões e, havendo gerador de questões, as questões.
 function completa(tid,J,k){var m=material(tid,chaveJanela(J,k));return !!(m&&m.mapa&&m.cartoes&&(!qb()||m.questoes))}
+// Aula guiada: melhor esforço. Não entra em completa(): sem aula a janela continua válida e o dia segue só com o mapa.
+// Só se gera para parte ainda não estudada (as já estudadas não ganham aula) e no máximo 2 tentativas com falha de conteúdo.
+function aulaAtiva(){return !!(window.AULA&&typeof window.AULA.valida==='function')}
+function estudada(tid,k){var mp=X&&X.S&&X.S.mapas&&X.S.mapas[tid];return !!(mp&&mp[k])}
+function querAula(tid,J,k){
+ if(!aulaAtiva())return false;
+ var m=material(tid,chaveJanela(J,k));
+ if(m&&m.aula)return false;
+ if(m&&(m.aula_n||0)>=2)return false;
+ return !estudada(tid,k);
+}
 function faltam(tid,J,k){
  var m=material(tid,chaveJanela(J,k)),p=[];
  if(!m||!m.mapa)p.push('mapa');
  if(!m||!m.cartoes)p.push('cartoes');
  if(qb()&&(!m||!m.questoes))p.push('questoes');
+ if(querAula(tid,J,k))p.push('aula');
  return p;
 }
 
@@ -46,6 +58,36 @@ function guardarMapaMissao(tid,J,k,mapa,modelo){
  });
 }
 function mapaDe(tid,J,k){var m=material(tid,chaveJanela(J,k));return m&&m.mapa?m:null}
+function aulaDe(tid,J,k){var m=material(tid,chaveJanela(J,k));return m&&m.aula&&aulaAtiva()&&AULA.valida(m.aula)?m.aula:null}
+
+/* ---------- Aula guiada ---------- */
+// Pede a aula da janela k ao servidor e guarda no MESMO registro de materiais (campo aula). Chamadas simultâneas da mesma janela
+// (leitura em segundo plano e missão do dia) compartilham a mesma promessa. Resolve {ok,aula} ou {ok:false,erro}.
+// Falha de rede ou de token nunca conta tentativa; falha de conteúdo (aula insuficiente, JSON ruim) conta, no máximo 2.
+function gerarAula(tid,J,k,opc){
+ opc=opc||{};
+ var t=CONT.topico(tid),d=t&&CONT.disciplina(t.disciplina_id);
+ if(!t||!d||!J||!J.js[k])return Promise.resolve({ok:false,erro:'sem_topico'});
+ var chave=chaveJanela(J,k),id=mid(tid,chave);
+ if(emAula[id])return emAula[id];
+ var j=J.js[k],lista=J.tudo.slice(j[0],j[1]),n=J.js.length;
+ emAula[id]=carregar().then(function(){
+  var m=material(tid,chave)||novoMaterial(tid,J,k);
+  if(m.aula&&aulaAtiva()&&AULA.valida(m.aula))return {ok:true,aula:m.aula};
+  return X.iaChamar({acao:'aula',disciplina:d.nome,topico:t.nome,trechos:lista,parte:{n:k+1,total:n},evitar:existentes(tid)},'/api/missao').then(function(r){
+   if(r&&r.ok&&r.aula&&aulaAtiva()&&AULA.valida(r.aula)){
+    m.aula=r.aula;m.aula_modelo=r.modelo||null;m.aula_em=new Date().toISOString();
+    return guardar(m).then(function(){
+     return X.emit('aula_gerada',{id:m.id,topico_id:tid,janela:k,chave:chave,total_janelas:n,disciplina:d.nome,topico:t.nome,aula:m.aula,modelo:m.aula_modelo,em:m.aula_em});
+    }).then(function(){return {ok:true,aula:m.aula}});
+   }
+   var transitorio=!!(r&&(r.erro==='rede'||r.erro==='nao_autorizado'||r.erro==='sem_token'||r.erro==='sem_modelos'));
+   if(!transitorio&&!opc.semContar){m.aula_n=(m.aula_n||0)+1;return guardar(m).then(function(){return {ok:false,erro:(r&&r.erro)||'falha'}})}
+   return {ok:false,erro:(r&&r.erro)||'falha'};
+  });
+ }).catch(function(){return {ok:false,erro:'falha'}}).then(function(r){delete emAula[id];return r});
+ return emAula[id];
+}
 
 /* ---------- Cartões ---------- */
 function existentes(tid){
@@ -133,6 +175,13 @@ function processar(w){
    m.questoes=true;fez=true;return guardar(m);
   },function(e){marca({ok:false,erro:'falha',mensagem:String((e&&e.message)||'falha')})});
  }
+ function pAula(){
+  return gerarAula(w.tid,w.J,w.idx).then(function(r){
+   fez=true;
+   // melhor esforço: falha de conteúdo nunca entra em falhou; só rede e token pedem espera (evita laço apertado)
+   if(r&&!r.ok&&(r.erro==='rede'||r.erro==='nao_autorizado'))marca(r);
+  });
+ }
  var p=w.passos,seq=Promise.resolve(),paralelo=(CFG.CONCORRENCIA||1)>=2&&p.indexOf('mapa')>=0&&p.indexOf('cartoes')>=0;
  if(paralelo)seq=Promise.all([pMapa(),pCartoes()]);
  else{
@@ -140,6 +189,7 @@ function processar(w){
   if(p.indexOf('cartoes')>=0)seq=seq.then(pCartoes);
  }
  if(p.indexOf('questoes')>=0)seq=seq.then(pQuestoes);
+ if(p.indexOf('aula')>=0)seq=seq.then(pAula);
  return seq.catch(function(e){marca({ok:false,erro:'falha',mensagem:String((e&&e.message)||'falha')})}).then(function(){
   var pl=pulos[w.chave]||(pulos[w.chave]={n:0});
   if(falhou){pl.n++;if(hooks)hooks.falha(falhou)}
@@ -273,6 +323,6 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 function iniciar(ponte,h,cfg){X=ponte;hooks=h;CFG=cfg||{};carregar().then(function(){return atualizar()}).then(function(){return conferirLidos()})}
 
 window.LEIT={iniciar:iniciar,ligar:ligar,pausar:pausar,ativo:ativo,proximo:proximo,haTrabalho:haTrabalho,processar:processar,atualizar:atualizar,tocar:tocar,estado:function(){return R},fase:function(){return fase(R)},
- cardHtml:cardHtml,textoProg:textoProg,motivoEspera:motivoEspera,wake:wake,carregar:carregar,material:material,mapaDe:mapaDe,guardarMapaMissao:guardarMapaMissao,chaveJanela:chaveJanela,adicionarCartoes:adicionarCartoes,conferirLidos:conferirLidos,completa:completa,
+ cardHtml:cardHtml,textoProg:textoProg,motivoEspera:motivoEspera,wake:wake,carregar:carregar,material:material,mapaDe:mapaDe,aulaDe:aulaDe,gerarAula:gerarAula,querAula:querAula,guardarMapaMissao:guardarMapaMissao,chaveJanela:chaveJanela,adicionarCartoes:adicionarCartoes,conferirLidos:conferirLidos,completa:completa,
  materiais:function(){return Object.keys(M).map(function(k){return M[k]})}};
 })();
