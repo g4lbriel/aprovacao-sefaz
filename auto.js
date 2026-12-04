@@ -25,7 +25,7 @@ function parecido(a,b){return a===b||(a.length>=5&&b.length>=5&&(a.indexOf(b.sli
 function avisar(){
  var e=document.getElementById('auto-st');if(e)e.textContent=texto();
 }
-function ocupado(){return busyCards||busyMissao||clsAtivo}
+function ocupado(){return busyCards||busyMissao||clsAtivo||!!(window.QB&&QB.ocupado())}
 function texto(){
  if(clsAtivo)return 'Organizando os arquivos nos tópicos.';
  if(busyCards)return 'Gerando cartões em segundo plano.';
@@ -59,7 +59,7 @@ function chaveJanela(J,i){var j=J.js[i];return J.tudo[j[0]].id+'..'+J.tudo[j[1]-
 function existentes(tid){
  var S=X.S,outros=[],doTopico=[];
  SRS.todos().forEach(function(c){(c.topico_id===tid?doTopico:outros).push(c.frente)});
- return outros.concat(S.cartRem||[],doTopico,S.vistos[tid]||[]).slice(-300);
+ return outros.concat(S.cartRem||[],doTopico,S.vistos[tid]||[],window.QB?QB.enunciados(tid):[]).slice(-300);   // as questões do banco também entram, para o cartão não repetir uma pergunta
 }
 // Janelas ainda não geradas: primeiro as da missão (de hoje e de amanhã), depois os tópicos na ordem do edital.
 function proximaJanela(){
@@ -116,7 +116,10 @@ function gerarJanela(w){
   if(!r.ok){registrarFalha(r);return false}
   return adicionarCartoes(w.tid,r.cartoes||[]).then(function(n){
    var g=gen();g.ok[chave]=1;g.n++;g.t[w.tid]=(g.t[w.tid]||0)+1;falha={n:0,ate:0};
-   X.save();return true;
+   X.save();
+   // junto com os cartões, completa o banco de questões desta janela (em lotes, sem repetir os cartões)
+   if(!window.QB)return true;
+   return QB.gerarJanela({tid:w.tid,j:w.idx,janela:chave,trechos:lista,disciplina:d.nome,topico:t.nome,evitar:existentes(w.tid),parte:{n:w.idx+1,total:w.J.js.length}}).then(function(){return true},function(){return true});
   });
  });
 }

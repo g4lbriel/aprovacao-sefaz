@@ -20,18 +20,18 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok((await pg.textContent('#net')).includes('Online'),'menu mostra Online: '+(await pg.textContent('#net')).trim());
   // prepara a missão com os arquivos de verdade e deixa a fila esvaziar antes de ficar offline
   await preparar(pg);await iniciar(pg);await pg.click('#next');
-  await pg.waitForSelector('[data-v]');await sleep(2500);
+  await pg.waitForSelector('[data-o]');await sleep(2500);
   const base0=(await fake()).eventos.length;await ctx.setOffline(true);await sleep(300);
   ok((await pg.textContent('#net')).includes('Sem rede'),'menu mostra Sem rede: '+(await pg.textContent('#net')).trim());
-  await pg.click('[data-v="1"]');await sleep(300);
-  await pg.click('#next');await pg.click('[data-v="0"]');await sleep(500);
+  await pg.click('[data-o="0"]');await sleep(300);
+  await pg.click('#next');await pg.click('[data-o="0"]');await sleep(500);
   const fila=await pg.evaluate(()=>DB.contar());
   ok(fila>=2,'eventos offline ficam na fila ('+fila+')');
   ok((await pg.textContent('#net')).includes(fila+' na fila'),'menu mostra fila: '+(await pg.textContent('#net')).trim());
   await pg.screenshot({path:`off-${nome}.png`});
   // recarrega offline: estado precisa voltar do IndexedDB
   await pg.reload();await pg.waitForSelector('#next',{timeout:8000});
-  ok(await pg.evaluate(()=>/Afirmação 2 de/.test(document.body.innerText)),'recarregou offline e manteve o progresso (afirmação 2)');
+  ok(await pg.evaluate(()=>/Questão 2 de/.test(document.body.innerText)),'recarregou offline e manteve o progresso (questão 2)');
   ok((await pg.evaluate(()=>DB.contar()))===fila,'fila sobreviveu ao reload');
   let f=await fake();ok(f.eventos.length===base0,'nada novo no servidor enquanto offline ('+(f.eventos.length-base0)+')');
   const antes=base0;
@@ -49,7 +49,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   const f2=await fake();ok(f2.eventos.length===f.eventos.length,'reenvio dos mesmos ids não duplica');
   // servidor falha: fila retém
   await fetch(B+'/__falhar?v=1');
-  await pg.click('[data-v]').catch(()=>{});
+  await pg.click('[data-o]').catch(()=>{});
   await pg.evaluate(()=>SYNC.registrar('teste_falha',{}));await sleep(1200);
   ok(await pg.evaluate(()=>DB.contar())>=1,'com servidor fora, evento fica na fila');
   ok((await pg.textContent('#net')).includes('Servidor sem resposta'),'menu mostra falha do servidor: '+(await pg.textContent('#net')).trim());

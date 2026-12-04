@@ -32,16 +32,16 @@ function logErro(err) {
 }
 
 // POST /api/missao
-//  { acao:'mapa'|'questoes', disciplina, topico, parte?:{n,total}, trechos:[{id,arquivo,pagina,texto}], evitar:[...] }
+//  { acao:'mapa', disciplina, topico, parte?:{n,total}, trechos:[{id,arquivo,pagina,texto}] }
+//  As questões (estilo Cesgranrio) ficam em /api/questoes.
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return responder(res, 405, { ok: false });
   if (!tokenValido(req)) return responder(res, 401, { ok: false, erro: 'nao_autorizado', mensagem: 'Acesso não autorizado. Abra o app e informe o código de acesso.' });
   const e = M.validarEntrada(lerJson(req) || {});
   if (e.erro) return responder(res, 400, { ok: false, erro: e.codigo || 'entrada_invalida', mensagem: e.erro });
-  const mapa = e.acao === 'mapa';
-  const sistema = mapa ? M.sistemaMapa() : M.sistemaQuestoes();
-  const usuario = mapa ? M.usuarioMapa(e) : M.usuarioQuestoes(e);
-  const montar = (dados) => (mapa ? M.montarMapa(dados, e) : M.montarQuestoes(dados, e));
+  const sistema = M.sistemaMapa();
+  const usuario = M.usuarioMapa(e);
+  const montar = (dados) => M.montarMapa(dados, e);
   try {
     const c = await lerConfig();
     const token = c && c.token_cifrado ? tokenSalvo(c) : '';
@@ -51,7 +51,7 @@ module.exports = async function handler(req, res) {
     if (!r.ok) return responder(res, 200, r);
     const v = r.resultado;
     const corpo = { ok: true, modelo: r.modelo, reserva: r.reserva, motivo_reserva: r.motivo_reserva };
-    if (mapa) corpo.mapa = v.mapa; else { corpo.vf = v.vf; corpo.sim = v.sim; }
+    corpo.mapa = v.mapa;
     corpo.descartados = v.descartados;
     return responder(res, 200, corpo);
   } catch (err) {

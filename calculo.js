@@ -166,7 +166,7 @@ function gerar(famId,sem,evitar){
 }
 var fonteDe=function(I){return {tipo:'calculo',familia:I.familia,nome:I.nome}};
 function paraSim(I){
- return {enunciado:I.enunciado,alternativas:I.alternativas.slice(),correta:I.correta,porques:I.porques.slice(),fonte:fonteDe(I),
+ return {enunciado:I.enunciado,alternativas:I.alternativas.slice(),correta:I.correta,porques:I.porques.slice(),fonte:fonteDe(I),truque:I.truque||null,
   origem:'calculo',familia:I.familia,semente:I.semente,assinatura:I.assinatura,resolucao:I.resolucao.slice(),verificacao:I.verifica};
 }
 function paraVf(I,gab,R){

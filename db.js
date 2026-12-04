@@ -1,7 +1,7 @@
 /* Banco local (IndexedDB) e fila de eventos. Tudo que o app grava passa por aqui. */
 (function(){
 'use strict';
-var NOME='aprovacao-sefaz',VERSAO=5,db=null,mem={},memCards={},memCol={};
+var NOME='aprovacao-sefaz',VERSAO=7,db=null,mem={},memCards={},memCol={};
 var ST={persistente:null,idb:true};
 
 function uuid(){
@@ -22,6 +22,7 @@ function abrir(){
    if(!d.objectStoreNames.contains('cards')){var c=d.createObjectStore('cards',{keyPath:'id'});c.createIndex('due','due')}
    ['disciplinas','topicos','arquivos','blobs','historico','audios'].forEach(function(n){if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});
    if(!d.objectStoreNames.contains('trechos')){var t=d.createObjectStore('trechos',{keyPath:'id'});t.createIndex('arquivo_id','arquivo_id')}
+   if(!d.objectStoreNames.contains('questoes')){var q=d.createObjectStore('questoes',{keyPath:'id'});q.createIndex('topico_id','topico_id');q.createIndex('due','due')}
   };
   rq.onsuccess=function(){db=rq.result;db.onversionchange=function(){db.close()};ok(db)};
   rq.onerror=function(){ST.idb=false;ok(null)};

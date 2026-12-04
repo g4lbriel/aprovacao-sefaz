@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {B,sleep,LOGICA,preparar,iniciar,passarVf,esperarAuto,tipos}=require('./lib');
+const {B,sleep,LOGICA,preparar,iniciar,certa,esperarAuto,tipos}=require('./lib');
 const fake=async()=>(await fetch(B+'/__fake')).json();
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 (async()=>{
@@ -36,7 +36,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   await pg.waitForSelector('#next',{timeout:40000});
   await esperarAuto(pg);
   const cham=(await (await fetch(B+'/__ia')).json()).chamadas,tp=await tipos();
-  ok(tp.filter(x=>x==='mapa').length===1&&tp.filter(x=>x==='questoes').length===1&&tp.includes('cartoes')&&cham.every(x=>x==='gpt-5'),'mapa e questões da missão, mais os cartões em segundo plano, no modelo principal: '+tp.join(','));
+  ok(tp.filter(x=>x==='mapa').length===1&&tp.filter(x=>x==='questoes').length>=1&&tp.includes('cartoes')&&cham.every(x=>x==='gpt-5'),'mapa e questões da missão, mais os cartões em segundo plano, no modelo principal: '+tp.join(','));
   // mapa gerado
   t=await txt();
   ok(/Mapa de teste/.test(t)&&/Lógica proposicional/.test(t),'mapa gerado: título e tópico');
@@ -47,18 +47,17 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok((await pg.$$eval('.sheet .pn-n',e=>e.filter(x=>/Fonte:/.test(x.textContent)).length))>=5,'cada caixa mostra a fonte');
   ok(!(await pg.$('.sheet.recall')),'primeira vez no tópico: mapa completo');
   await pg.screenshot({path:'m-mapa-'+nome+'.png',fullPage:true});
-  // V ou F
-  await pg.click('#next');await pg.waitForSelector('[data-v]');
-  ok(/Afirmação 1 de 5/.test(await txt()),'5 afirmações geradas');
-  const gab=[true,false,true,false,false];
-  let pensouErrado=false;
-  for(let i=0;i<5;i++){
-   const v=i===1?'1':(gab[i]?'1':'0');
-   await pg.click('[data-v="'+v+'"]');
-   t=await txt();
-   if(i===1){pensouErrado=true;ok(/Você errou/.test(t)&&/Verdadeira seria/.test(t)&&/Truque da banca: Trocou prazo ou número/.test(t)&&/Fonte:/.test(t),'afirmação falsa errada: comentário, truque da banca e fonte')}
-   if(i===0)ok(/Você acertou/.test(t)&&/Fonte:/.test(t),'acerto também traz a fonte');
-   await pg.click('#next');
+  // questões no estilo da banca (sem V ou F nem simulado)
+  await pg.click('#next');await pg.waitForSelector('.qst');
+  ok(/Questão 1 de \d+/.test(await txt())&&(await pg.$$('[data-o]')).length===5,'questões geradas, com 5 alternativas');
+  const nQ=+(((await txt()).match(/Questão 1 de (\d+)/))||[])[1];
+  for(let i=0;i<nQ;i++){
+   await pg.waitForSelector('.qst');
+   const c=await certa(pg),k=i===0?(c+1)%5:c;
+   await pg.click('[data-o="'+k+'"]');t=await txt();
+   if(i===0)ok(/Você errou/.test(t)&&/Pegadinha da banca nesta questão/.test(t)&&/Fonte:/.test(t)&&/Errada, pois o trecho/.test(t),'questão errada: porquê de cada alternativa, pegadinha da banca e fonte');
+   if(i===1)ok(/Você acertou/.test(t)&&/Fonte:/.test(t),'acerto também traz a fonte');
+   await pg.click('#next');await sleep(100);
   }
   // cartões: já entram sozinhos, sem aprovar
   await pg.waitForSelector('#flip');
@@ -78,19 +77,11 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok(await pg.evaluate(n=>+(document.body.innerText.match(/Cartão \d+ de (\d+)/)||[])[1]===n-1,nCart),'remover tira o cartão da fila ('+(nCart-1)+' restantes)');
   ok(await pg.evaluate(()=>DB.get('estado').then(e=>e.cartRem.length===1)),'o cartão removido não volta a ser gerado');
   for(let i=0;i<nCart-2;i++){await pg.waitForSelector('#flip');await pg.click('#flip');await pg.click('[data-r="3"]');await sleep(150)}
-  // simulado
-  await pg.waitForSelector('[data-o]');
-  ok(/Questão 1 de 3/.test(await txt())&&(await pg.$$('[data-o]')).length===5,'3 questões de 5 alternativas');
-  for(let i=0;i<3;i++){
-   await pg.click('[data-o="0"]');t=await txt();
-   if(i===0)ok(/Errado, o texto não diz isso/.test(t)&&/Fonte:/.test(t),'questão errada mostra o porquê de cada alternativa e a fonte');
-   await pg.click('#next');await sleep(100);
-  }
-  // primeiro dia: sem redação (ela é espaçada), a missão termina no simulado
+  // primeiro dia: sem redação (ela é espaçada), a missão termina nos cartões
   await pg.waitForSelector('.stamp');
   ok(!(await pg.$('#disc-hoje')),'primeiro dia de estudo: não há fase de redação');
   await sleep(500);let e1=await est();
-  ok(e1.cob[LOGICA].j===1&&e1.erros.length>=3&&e1.erros.every(x=>x.topico===LOGICA),'parte 1 concluída e erros ligados ao tópico real ('+e1.erros.length+' erros)');
+  ok(e1.cob[LOGICA].j===1&&e1.erros.length>=1&&e1.erros.every(x=>x.topico===LOGICA),'parte 1 concluída e erros ligados ao tópico real ('+e1.erros.length+' erros)');
   // Edital: mapa guardado no tópico
   await pg.goto(B+'/#disciplinas');await pg.waitForSelector('.node');
   const n=e1.miss.n;
@@ -103,7 +94,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   // recarregar: tudo persiste e não gera de novo
   await esperarAuto(pg,60000);
   const est1=await est();
-  ok(!!est1.prox&&!!est1.prox.mapa&&est1.prox.vf.length>0&&est1.prox.j===1,'ao concluir, a missão do dia seguinte (parte 2) já fica preparada em segundo plano');
+  ok(!!est1.prox&&!!est1.prox.mapa&&est1.prox.q.length>0&&est1.prox.j===1,'ao concluir, a missão do dia seguinte (parte 2) já fica preparada em segundo plano');
   const antes=(await (await fetch(B+'/__ia')).json()).chamadas.length;
   await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');await esperarAuto(pg,60000);
   ok(/Rever o resumo/.test(await txt())&&(await (await fetch(B+'/__ia')).json()).chamadas.length===antes,'depois de recarregar, resumo do dia e nenhuma chamada nova à IA');

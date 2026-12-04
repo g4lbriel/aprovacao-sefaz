@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {B,sleep,LOGICA,VF_OK,SIM_OK,txt:txt0,preparar,iniciar,passarVf,passarCartoes,passarSim,abrirClassificador}=require('./lib');
+const {B,sleep,LOGICA,txt:txt0,preparar,iniciar,passarQuestoes,passarCartoes,fimMissao,abrirClassificador}=require('./lib');
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 (async()=>{
  const br=await chromium.launch();
@@ -19,7 +19,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok(/quinta-feira, 3 de dezembro/i.test(t),'data real no cabeçalho');
   await preparar(pg);
   const fases=async()=>(await pg.$$('.fase')).length;
-  ok(await fases()===4,'4 fases num dia sem redação (a redação é espaçada, não é todo dia)');
+  ok(await fases()===3,'3 fases num dia sem redação (a redação é espaçada, não é todo dia)');
   ok(!(await pg.$('[data-modo]'))&&!(await pg.$('.modos')),'início sem escolha de modo ou de versão');
   ok(!/Mapas/.test(await pg.$eval('.tabbar','e=>e.innerText')),'menu sem a aba Mapas');
   await pg.screenshot({path:'inicio-'+nome+'.png',fullPage:true});
@@ -30,16 +30,17 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok(true,'o endereço antigo #mapas leva ao Edital');
   ok(await pg.$$eval('.node',e=>e.every(n=>/Sem registro/.test(n.textContent))),'edital: todos os tópicos sem registro');
   ok(!/%/.test(await pg.$eval('.region','e=>e.querySelector(".node").textContent')),'tópicos sem porcentagem inventada');
-  // dia 1: parte 1 do tópico, com um erro de V ou F e um de simulado
+  // dia 1: parte 1 do tópico, com dois erros nas questões
   await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');await iniciar(pg);
-  const resp=VF_OK.slice();resp[0]='0'; // a primeira de propósito errada (o certo é V)
-  await passarVf(pg,resp,async i=>{if(i===0){await abrirClassificador(pg);await pg.click('[data-cx$=":banca"]');await pg.waitForSelector('[data-tq]');await pg.click('[data-tq$=":absoluta"]')}});
-  await passarCartoes(pg);
-  const simR=SIM_OK.slice();simR[0]=0; // primeira errada
-  await passarSim(pg,simR,async i=>{if(i===0)ok(!!(await pg.$('[data-cx]')),'simulado: classificação do erro aparece')});
+  const resp=['e','e']; // as duas primeiras de propósito erradas
+  const nq=await passarQuestoes(pg,resp,async(i,acertou)=>{
+   if(i===0){ok(!acertou,'primeira questão errada de propósito');await abrirClassificador(pg);await pg.click('[data-cx$=":banca"]');await pg.waitForSelector('[data-tq]');await pg.click('[data-tq$=":absoluta"]')}
+   if(i===1)ok(!!(await pg.$('[data-cx]')),'questão: classificação do erro aparece')});
+  ok(nq>=4,'a missão traz '+nq+' questões (sem V ou F nem simulado)');
+  await passarCartoes(pg);await fimMissao(pg);
   t=await txt();
   ok(/missão cumprida/i.test(t)&&!/modo (integral|reduzida)/i.test(t),'resumo da missão, sem rótulo de modo');
-  ok((await pg.$$('.summary .kpi')).length===4,'resumo mostra V ou F, cartões, simulado e erros');
+  ok((await pg.$$('.summary .kpi')).length===3,'resumo mostra questões, cartões e erros');
   await pg.screenshot({path:'fim-'+nome+'.png',fullPage:true});
   await pg.goto(B+'/#disciplinas');await pg.waitForSelector('.node');
   ok(await pg.$$eval('.node',e=>e.filter(n=>/Em estudo, 1 parte lida/.test(n.textContent)).length)===1&&await pg.$$eval('.node',e=>e.filter(n=>/Estudado/.test(n.textContent)).length)===0,'tópico em estudo (1 parte lida), ainda não "Estudado"');
@@ -49,10 +50,10 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   t=await txt();
   ok(/Tópicos dominados/.test(t)&&/Ainda não sei o seu padrão/.test(t),'Raio-X diz "não sei" com poucos erros classificados');
   const nr=(await pg.$$eval('.kpi-n',e=>e.map(x=>x.textContent)));
-  ok(nr[1]==='75%','acerto calculado das 8 respostas: '+nr[1]);
+  ok(nr[1]===Math.round((nq-2)/nq*100)+'%','acerto calculado das '+nq+' respostas: '+nr[1]);
   await pg.click('[data-rx=erros]');await pg.waitForSelector('.erro');
-  ok((await pg.$$('.erro')).length===2,'caderno com 2 erros (V ou F e simulado)');
-  ok(/Trocou|Palavra absoluta/.test(await txt()),'erro do V ou F traz caixa e truque');
+  ok((await pg.$$('.erro')).length===2,'caderno com 2 erros das questões');
+  ok(/Trocou|Palavra absoluta/.test(await txt()),'erro da questão traz caixa e truque');
   ok(/Fonte|logica-proposicional/i.test(await txt()),'erro traz a fonte do arquivo');
   await pg.screenshot({path:'caderno-'+nome+'.png',fullPage:true});
   await pg.click('[data-fx=sem]');await sleep(100);
@@ -66,22 +67,25 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   // dia 2: última parte do tópico, tudo certo; o tópico passa a Estudado
   await pg.clock.setFixedTime(new Date('2026-12-04T10:00:00'));
   await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');
-  ok(await fases()===4&&/parte 2 de 2/.test(await txt()),'novo dia: missão volta ao início, agora na parte 2 de 2');
+  ok(await fases()===3&&/parte 2 de 2/.test(await txt()),'novo dia: missão volta ao início, agora na parte 2 de 2');
   await iniciar(pg);
   ok(!(await pg.$('.sheet.recall')),'tópico ainda não lido por inteiro: mapa completo');
-  await passarVf(pg);
-  await passarCartoes(pg);await passarSim(pg);
+  await passarQuestoes(pg);
+  await passarCartoes(pg);await fimMissao(pg);
   await sleep(800);
   await pg.goto(B+'/#disciplinas');await pg.waitForSelector('.node');
   ok(await pg.$$eval('.node',e=>e.filter(n=>/Estudado/.test(n.textContent)).length)===1,'leu todas as partes: tópico Estudado');
-  // dia 3: tudo coberto, consolidação; revisa o cartão e acerta questão => Dominado
+  // dia 3: tudo coberto, consolidação; revisa o cartão. As questões vêm antes dos cartões, então o dia 4 acerta questão depois de revisar => Dominado
   await pg.clock.setFixedTime(new Date('2026-12-16T10:00:00'));
   await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');
   t=await txt();
   ok(/fase de consolidação/i.test(t)&&/Lógica proposicional/.test(t)&&/parte 1 de 2/.test(t),'tudo lido: o planejador entra em consolidação e volta ao tópico mais fraco');
   await iniciar(pg);
   ok(!!(await pg.$('.sheet.recall'))&&!(await pg.$('#rc')),'tópico já lido: o mapa abre sozinho em recordação, sem botão para escolher');
-  await passarVf(pg);await passarCartoes(pg);await passarSim(pg);
+  await passarQuestoes(pg);await passarCartoes(pg);await fimMissao(pg);
+  await pg.clock.setFixedTime(new Date('2026-12-17T10:00:00'));
+  await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');
+  await iniciar(pg);await passarQuestoes(pg);await passarCartoes(pg);await fimMissao(pg);
   await pg.goto(B+'/#disciplinas');await pg.waitForSelector('.node');
   ok(await pg.$$eval('.node',e=>e.filter(n=>/Dominado/.test(n.textContent)).length)===1,'revisou e acertou questão: tópico Dominado');
   if(!(await pg.$('#mapa-top')))await pg.click('[data-top="'+LOGICA+'"]');await pg.waitForSelector('#mapa-top');

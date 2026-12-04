@@ -3,9 +3,10 @@
    (store "historico") assim que nasce; com rede, o que falta vem do servidor (api/historico.js). */
 (function(){
 'use strict';
-var TIPOS=['missao_salva','missao_concluida','vf_resposta','sim_resposta','cartao_avaliado','cartao_criado','cartao_sugerido','cartao_descartado','erro_registrado','erro_classificado','dia_descanso','redacao_proposta','redacao_avaliada','redacao_melhorada','resposta_falada','duvida_tirada'];
-var MIS_TIPOS={vf_resposta:1,sim_resposta:1,cartao_avaliado:1,etapa_concluida:1,missao_concluida:1,erro_registrado:1};
-var TRUQUES={quem:'Trocou quem faz',numero:'Trocou prazo ou número',absoluta:'Palavra absoluta',inverteu:'Inverteu requisito ou termo',norma:'Contrariou a norma ou o padrão'};
+var TIPOS=['missao_salva','missao_concluida','vf_resposta','sim_resposta','questao_respondida','cartao_avaliado','cartao_criado','cartao_sugerido','cartao_descartado','erro_registrado','erro_classificado','dia_descanso','redacao_proposta','redacao_avaliada','redacao_melhorada','resposta_falada','duvida_tirada'];
+var MIS_TIPOS={vf_resposta:1,sim_resposta:1,questao_respondida:1,cartao_avaliado:1,etapa_concluida:1,missao_concluida:1,erro_registrado:1};
+/* Pegadinhas do banco de questões (as mesmas de api/_lib/ia/estilo.js) mais as dos registros antigos de V ou F. */
+var TRUQUES={absoluta:'Palavra absoluta',vizinho:'Conceito vizinho',quem:'Trocou quem faz',inverteu:'Inverteu requisito ou relação',numero:'Trocou prazo ou número',nao_responde:'Verdadeira, mas não responde',sigla:'Sigla ou versão trocada',generaliza:'Generalização indevida',excecao:'Exceção esquecida',norma:'Contrariou a norma ou o padrão'};
 var CAIXAS={nao_sabia:'Não sabia',li_errado:'Li errado',banca:'A banca enganou'};
 var MODOS={redacao:'Redação',tecnica:'Discursiva técnica'};
 var UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -68,6 +69,7 @@ function modelo(){
    case 'vf_resposta':case 'sim_resposta':{
     var tipo=e.tipo==='vf_resposta'?'vf':'sim',k=(p.missao_id?p.missao_id+':'+tipo+':'+p.i:e.id);
     ult[k]={e:e,p:p,tipo:tipo};break}
+   case 'questao_respondida':ult[e.id]={e:e,p:p,tipo:'q'};break;
    case 'cartao_avaliado':M.cartoes.push({e:e,p:p});break;
    case 'erro_registrado':if(p.id)M.erros[p.id]=Object.assign({},p,{ts:e.ts});break;
    case 'erro_classificado':if(p.id&&M.erros[p.id]){var x=M.erros[p.id];x.caixa=p.caixa||null;x.truque=p.truque||null;if(typeof p.resolvido==='boolean')x.resolvido=p.resolvido}break;
@@ -94,7 +96,7 @@ function infoTop(tid,m){
 document.addEventListener('click',function(ev){
  var t=ev.target.closest&&ev.target.closest('button');if(!t)return;
  var agora=Date.now();
- if(t.dataset.v!==undefined||t.dataset.o!==undefined){var w=document.getElementById('why');T.pre={at:agora,tempo:agora-T.t0,porque:w?String(w.value||'').trim():'',voz:(w&&window.VOZ)?VOZ.origem('why'):null}}
+ if(t.dataset.o!==undefined){var w=document.getElementById('why');T.pre={at:agora,tempo:agora-T.t0,porque:w?String(w.value||'').trim():'',voz:(w&&window.VOZ)?VOZ.origem('why'):null}}
  else if(t.dataset.r){T.pre={at:agora,tempo:agora-T.t0,porque:''};T.t0=agora}
  else if(t.id==='next'){T.t0=agora}
 },true);
@@ -121,6 +123,8 @@ function enriquecer(tipo,p,S){
    o.marcada_texto=q.alternativas&&q.alternativas[i]!==undefined?'ABCDE'[i]+') '+q.alternativas[i]:null;
    o.correta_texto=q.alternativas&&ehNum(q.correta)?'ABCDE'[q.correta]+') '+q.alternativas[q.correta]:null;
    if(pre)o.tempo_ms=pre.tempo;
+  }else if(tipo==='questao_respondida'){
+   if(pre){o.tempo_ms=pre.tempo;if(pre.porque){o.porque=pre.porque;if(pre.voz){o.voz=true;o.voz_origem=pre.voz}}}
   }else if(tipo==='cartao_avaliado'){
    var c=window.SRS&&p.cartao&&SRS.get(p.cartao.id);
    if(c){if(c.topico_id)o.topico_id=c.topico_id;if(c.fonte)o.fonte=c.fonte}
@@ -134,7 +138,7 @@ function enriquecer(tipo,p,S){
   }else if(tipo==='missao_concluida'){
    o.dia=hojeIso();
   }
-  if(pre&&(tipo==='vf_resposta'||tipo==='sim_resposta'||tipo==='cartao_avaliado'))T.pre=null;
+  if(pre&&(tipo==='vf_resposta'||tipo==='sim_resposta'||tipo==='questao_respondida'||tipo==='cartao_avaliado'))T.pre=null;
   return o;
  }catch(e){return p}
 }
@@ -143,7 +147,7 @@ function enriquecer(tipo,p,S){
 function observar(S){
  if(!S||!S.diaMissao||!H.pronto)return;
  var agora=new Date().toISOString(),m=S.miss;
- if(m&&m.mapa&&m.vf&&m.vf.length&&m.sim&&m.sim.length){
+ if(m&&m.mapa&&m.q&&m.q.length){
   if(!m.id)m.id=DB.uuid();
   if(!m.preparada_em)m.preparada_em=agora;
   if(S.started&&!m.iniciada_em)m.iniciada_em=agora;
@@ -152,7 +156,7 @@ function observar(S){
   if(m.h_sig!==sig){
    m.h_sig=sig;
    SYNC.registrar('missao_salva',{id:m.id,topico_id:m.tid,disciplina:m.dn,topico:m.tn,parte:m.j+1,total:m.n,fase:m.fase||null,rodada:m.rodada||0,
-    modelo_mapa:m.modelo_mapa||null,modelo_questoes:m.modelo_q||null,mapa:m.mapa,vf:m.vf,sim:m.sim,resultado:resultado(S,m),
+    modelo_mapa:m.modelo_mapa||null,modelo_questoes:m.modelo_q||null,mapa:m.mapa,q:m.q,resultado:resultado(S,m),
     preparada_em:m.preparada_em,iniciada_em:m.iniciada_em||null,concluida:!!m.concluida,concluida_em:m.concluida_em||null});
   }
  }
@@ -172,10 +176,9 @@ function observar(S){
  if(!H.legado){H.legado=true;importarLegado(S)}
 }
 function resultado(S,m){
- var vf=m.vf||[],sim=m.sim||[],res=S.vf&&S.vf.res||[],pk=S.sim&&S.sim.pick||[];
- var hj=hojeStr();
- return {vf:{certas:res.filter(Boolean).length,respondidas:res.filter(function(x){return x!==undefined}).length,total:vf.length},
-  sim:{certas:sim.filter(function(q,i){return pk[i]===q.correta}).length,respondidas:pk.filter(function(x){return x!==undefined}).length,total:sim.length},
+ var fila=(S.q&&S.q.fila)||m.q||[],pk=(S.q&&S.q.pick)||[],hj=hojeStr(),certas=0;
+ fila.forEach(function(id,i){var q=window.QB&&QB.get(id);if(q&&pk[i]!==undefined&&pk[i]===q.correta)certas++});
+ return {q:{certas:certas,respondidas:pk.filter(function(x){return x!==undefined}).length,total:fila.length},
   cartoes_revistos:(S.cd&&S.cd.rated)||0,
   erros:(S.erros||[]).filter(function(e){return e.topico===m.tid&&String(e.t).slice(0,10)===hj}).length,xp:S.xp||0};
 }
@@ -248,13 +251,13 @@ function textoLinhas(t){return '<div class="hx-texto">'+esc(t)+'</div>'}
 function entradasPorDia(M){
  var dias={};
  function Dd(d){return dias[d]||(dias[d]={dia:d,ent:{},desc:false})}
- function ent(d,key,mid){var x=Dd(d).ent;return x[key]||(x[key]={dia:d,key:key,missao_id:mid,missao:null,vf:0,vfOk:0,sim:0,simOk:0,cart:0,err:0,tid:null})}
+ function ent(d,key,mid){var x=Dd(d).ent;return x[key]||(x[key]={dia:d,key:key,missao_id:mid,missao:null,q:0,qOk:0,vf:0,vfOk:0,sim:0,simOk:0,cart:0,err:0,tid:null})}
  Object.keys(M.missoes).forEach(function(id){
   var m=M.missoes[id],d=diaDe(m.concluida_em||m.iniciada_em||m.preparada_em||m.ts),x=ent(d,id,id);x.missao=m;x.tid=m.topico_id||null;
  });
  M.resp.forEach(function(r){
   var mid=r.p.missao_id||null,x=ent(diaDe(r.e.ts),mid||'av',mid);
-  x[r.tipo]++;if(r.p.ok)x[r.tipo+'Ok']++;if(!x.tid)x.tid=r.p.topico_id||null;
+  x[r.tipo]++;if(r.p.ok||r.p.correta===true)x[r.tipo+'Ok']++;if(!x.tid)x.tid=r.p.topico_id||null;
  });
  M.cartoes.forEach(function(c){var mid=c.p.missao_id||null,x=ent(diaDe(c.e.ts),mid||'av',mid);x.cart++;if(!x.tid)x.tid=c.p.topico_id||null});
  Object.keys(M.erros).forEach(function(id){var er=M.erros[id],mid=er.missao_id||null,x=ent(diaDe(er.t||er.ts),mid||'av',mid);x.err++;if(!x.tid)x.tid=er.topico_id||er.topico||null});
@@ -264,8 +267,7 @@ function entradasPorDia(M){
 function passa(x){
  var t=V.ftipo;
  if(t==='missoes'&&!x.missao)return false;
- if(t==='vf'&&!x.vf)return false;
- if(t==='simulado'&&!x.sim)return false;
+ if(t==='questoes'&&!(x.q||x.vf||x.sim))return false;
  if(t==='cartoes'&&!x.cart)return false;
  if(t==='erros'&&!x.err)return false;
  if(V.fdisc||V.ftop){
@@ -293,7 +295,7 @@ function listaDias(M){
  var dias=entradasPorDia(M),ks=Object.keys(dias).sort().reverse();
  var op={disc:{},top:{},topAll:{}};
  ks.forEach(function(k){Object.keys(dias[k].ent).forEach(function(e){var x=dias[k].ent[e],i=infoTop(x.tid,x.missao);if(i.disc){op.disc[i.disc]=1;(op.top[i.disc]=op.top[i.disc]||{});if(i.top)op.top[i.disc][i.top]=1}if(i.top)op.topAll[i.top]=1})});
- var tipos=[['todos','Tudo'],['missoes','Missões'],['vf','V ou F'],['simulado','Simulado'],['cartoes','Cartões'],['erros','Erros']];
+ var tipos=[['todos','Tudo'],['missoes','Missões'],['questoes','Questões'],['cartoes','Cartões'],['erros','Erros']];
  var f=filtros(op,tipos),h='',n=0;
  var semFiltro=V.ftipo==='todos'&&!V.fdisc&&!V.ftop;
  ks.forEach(function(k){
@@ -308,8 +310,8 @@ function listaDias(M){
 var MM=null;
 function itemDia(x){
  var m=x.missao||(x.missao_id&&MM&&MM.missoes[x.missao_id])||null,i=infoTop(x.tid,m),ch=[];
- if(x.vf)ch.push(chip('V ou F '+x.vfOk+'/'+x.vf,x.vfOk===x.vf?'ok':''));
- if(x.sim)ch.push(chip('Simulado '+x.simOk+'/'+x.sim,x.simOk===x.sim?'ok':''));
+ var nq=x.q+x.vf+x.sim,nqOk=x.qOk+x.vfOk+x.simOk;   // respostas antigas de V ou F e simulado entram na mesma conta
+ if(nq)ch.push(chip('Questões '+nqOk+'/'+nq,nqOk===nq?'ok':''));
  if(x.cart)ch.push(chip(plural(x.cart,'cartão revisto','cartões revistos'),'violet'));
  if(x.err)ch.push(chip(plural(x.err,'erro','erros'),'bad'));
  if(m){
@@ -350,37 +352,50 @@ function cardSim(r,q){
   (op?'<ol class="hx-alts">'+op+'</ol>':(r&&ehNum(p.k)?'<p class="src">Você marcou a alternativa '+'ABCDE'[p.k]+'. O texto das alternativas não foi guardado.</p>':''))+
   (p.tempo_ms!==undefined&&p.tempo_ms!==null?'<p class="src">Tempo: '+esc(tempoTxt(p.tempo_ms))+'</p>':'')+(fo?'<p class="src">Fonte: '+esc(fonteTxt(fo))+'</p>':'')+calcBloco(p,q)+'</article>';
 }
+/* Questão do banco (estilo Cesgranrio): enunciado, as cinco alternativas com o porquê de cada uma, a pegadinha e a fonte. */
+function cardQuestao(r){
+ var p=r.p,alts=p.alternativas||[],cor=ehNum(p.correta_idx)?p.correta_idx:null,k=ehNum(p.marcada)?p.marcada:null,pq=p.porques||[],ok=p.correta===true;
+ var op=alts.map(function(t,j){var cl=j===cor?' right':(j===k?' wrong':'');return '<li class="hx-alt'+cl+'"><b>'+'ABCDE'[j]+'</b><span>'+esc(t)+(j===k?' <em>(sua resposta)</em>':'')+(j===cor?' <em>(correta)</em>':'')+(pq[j]?'<small>'+esc(pq[j])+'</small>':'')+'</span></li>'}).join('');
+ return '<article class="card hx-resp'+(ok?'':' errou')+'"><div class="card-h"><p class="eyebrow">Questão'+(p.revisao?' · revisão':'')+' · '+hora(r.e.ts)+'</p>'+(ok?chip('Acertou','ok'):chip('Errou','bad'))+'</div>'+
+  '<div class="stmt">'+esc(p.enunciado||'')+'</div>'+(op?'<ol class="hx-alts">'+op+'</ol>':'')+
+  (p.truque&&TRUQUES[p.truque]?'<p class="src">Pegadinha: '+esc(TRUQUES[p.truque])+'.</p>':'')+
+  (p.porque?'<p class="src"><b>Sua explicação'+(p.voz?' (por voz)':'')+':</b> '+esc(p.porque)+'</p>':'')+
+  (p.tempo_ms!==undefined&&p.tempo_ms!==null?'<p class="src">Tempo: '+esc(tempoTxt(p.tempo_ms))+'</p>':'')+(p.fonte?'<p class="src">Fonte: '+esc(fonteTxt(p.fonte))+'</p>':'')+calcBloco(p,null)+'</article>';
+}
 function cardCartao(c){
  var p=c.p,k=p.cartao||{},nota=['','Errei','Difícil','Bom','Fácil'][p.nota]||'';
  return '<article class="card hx-resp"><div class="card-h"><p class="eyebrow">Cartão · '+hora(c.e.ts)+'</p>'+(nota?chip(nota,p.nota>=3?'ok':(p.nota===1?'bad':'warn')):'')+'</div><div class="stmt">'+esc(k.frente||'(sem texto)')+'</div><p>'+esc(k.verso||'')+'</p>'+(p.fonte?'<p class="src">Fonte: '+esc(fonteTxt(p.fonte))+'</p>':'')+(p.tempo_ms!==undefined&&p.tempo_ms!==null?'<p class="src">Tempo: '+esc(tempoTxt(p.tempo_ms))+'</p>':'')+'</article>';
 }
 function cardErro(e){
- return '<article class="card hx-resp errou"><div class="card-h"><p class="eyebrow">'+(e.tipo==='vf'?'V ou F':'Simulado')+' · '+dataCurta(e.t||e.ts)+'</p>'+(e.caixa?chip(CAIXAS[e.caixa]||e.caixa,'rose')+(e.truque?chip(TRUQUES[e.truque]||e.truque,'mute'):''):chip('Sem classificar','mute'))+'</div><div class="stmt">'+esc(e.enunciado||'')+'</div><div class="trio"><div><span class="lbl">O que eu pensei</span><p>'+esc(e.pensou||'')+'</p></div><div><span class="lbl">O certo</span><p>'+esc(e.certo||'')+'</p></div><div><span class="lbl">Fonte</span><p>'+esc(e.fonte||'')+'</p></div></div>'+(e.resolvido?'<p class="src">Marcado como resolvido.</p>':'')+'</article>';
+ return '<article class="card hx-resp errou"><div class="card-h"><p class="eyebrow">'+(e.tipo==='vf'?'V ou F':(e.tipo==='sim'?'Simulado':'Questão'))+' · '+dataCurta(e.t||e.ts)+'</p>'+(e.caixa?chip(CAIXAS[e.caixa]||e.caixa,'rose')+(e.truque?chip(TRUQUES[e.truque]||e.truque,'mute'):''):chip('Sem classificar','mute'))+'</div><div class="stmt">'+esc(e.enunciado||'')+'</div><div class="trio"><div><span class="lbl">O que eu pensei</span><p>'+esc(e.pensou||'')+'</p></div><div><span class="lbl">O certo</span><p>'+esc(e.certo||'')+'</p></div><div><span class="lbl">Fonte</span><p>'+esc(e.fonte||'')+'</p></div></div>'+(e.resolvido?'<p class="src">Marcado como resolvido.</p>':'')+'</article>';
 }
 function topo(eyebrow,titulo,extra){
  return '<header class="page-head"><div><p class="eyebrow">'+esc(eyebrow)+'</p><h1 class="h1">'+esc(titulo)+'</h1></div>'+bt('voltar',null,'Voltar ao histórico')+'</header>'+(extra||'');
 }
 function detMissao(M,id){
- var m=M.missoes[id],rs=M.resp.filter(function(r){return r.p.missao_id===id}),vfs={},sims={};
+ var m=M.missoes[id],rs=M.resp.filter(function(r){return r.p.missao_id===id}),vfs={},sims={},qs=[];
  var cs=M.cartoes.filter(function(c){return c.p.missao_id===id}),es=Object.keys(M.erros).map(function(k){return M.erros[k]}).filter(function(e){return e.missao_id===id});
  if(!m&&!rs.length&&!cs.length&&!es.length)return null;
- rs.forEach(function(r){(r.tipo==='vf'?vfs:sims)[r.p.i]=r});
+ rs.forEach(function(r){if(r.tipo==='q')qs.push(r);else (r.tipo==='vf'?vfs:sims)[r.p.i]=r});
  var i=infoTop(m&&m.topico_id,m);
  if(!m){var r0=rs[0];if(r0)i=infoTop(r0.p.topico_id,null)}
  var nVf=Math.max(m&&m.vf?m.vf.length:0,Object.keys(vfs).length?Math.max.apply(null,Object.keys(vfs).map(Number))+1:0);
  var nSim=Math.max(m&&m.sim?m.sim.length:0,Object.keys(sims).length?Math.max.apply(null,Object.keys(sims).map(Number))+1:0);
- var subs=[['mapa','Mapa',m&&m.mapa?1:0],['vf','V ou F',nVf],['sim','Simulado',nSim],['cart','Cartões',cs.length],['erros','Erros',es.length]];
+ var subs=[['mapa','Mapa',m&&m.mapa?1:0],['q','Questões',qs.length],['vf','V ou F',nVf],['sim','Simulado',nSim],['cart','Cartões',cs.length],['erros','Erros',es.length]];
+ // V ou F e simulado só aparecem em missões antigas, que ainda têm essas respostas
+ subs=subs.filter(function(s){return (s[0]!=='vf'&&s[0]!=='sim')||s[2]>0});
  if(!m||!m.mapa)subs=subs.filter(function(s){return s[0]!=='mapa'});
- if(!subs.some(function(s){return s[0]===V.msub}))V.msub=subs.length?subs[0][0]:'vf';
+ if(!subs.some(function(s){return s[0]===V.msub}))V.msub=subs.length?subs[0][0]:'q';
  var tabs='<div class="tabs hx-abas" role="group" aria-label="Partes da missão">'+subs.map(function(s){return '<button type="button" class="sw sm" data-hx="msub" data-hv="'+s[0]+'" aria-pressed="'+(V.msub===s[0])+'">'+s[1]+(s[0]==='mapa'?'':' ('+s[2]+')')+'</button>'}).join('')+'</div>';
  var corpo='';
  if(V.msub==='mapa'&&m&&m.mapa&&app().mapaHtml){corpo=app().mapaHtml(m.mapa,{dn:m.disciplina||i.disc,tn:m.topico||i.top,j:(m.parte||1)-1,n:m.total||1})}
+ else if(V.msub==='q'){corpo=qs.map(cardQuestao).join('')||vazio('Nenhuma questão respondida nesta missão.')}
  else if(V.msub==='vf'){for(var a=0;a<nVf;a++)corpo+=cardVf(vfs[a],m&&m.vf&&m.vf[a]);if(!nVf)corpo=vazio('Nenhuma resposta de V ou F nesta missão.')}
  else if(V.msub==='sim'){for(var b=0;b<nSim;b++)corpo+=cardSim(sims[b],m&&m.sim&&m.sim[b]);if(!nSim)corpo=vazio('Nenhuma resposta de simulado nesta missão.')}
  else if(V.msub==='cart'){corpo=cs.map(cardCartao).join('')||vazio('Nenhum cartão revisto nesta missão.')}
  else if(V.msub==='erros'){corpo=es.map(cardErro).join('')||vazio('Nenhum erro registrado nesta missão.')}
  var res=m&&m.resultado,kp='';
- if(res){kp='<div class="summary hx-kp">'+(res.vf?'<div class="card kpi"><span class="kpi-n">'+res.vf.certas+'/'+res.vf.total+'</span><span class="kpi-l">V ou F certas</span></div>':'')+(res.sim?'<div class="card kpi"><span class="kpi-n">'+res.sim.certas+'/'+res.sim.total+'</span><span class="kpi-l">Simulado</span></div>':'')+'<div class="card kpi"><span class="kpi-n">'+(res.cartoes_revistos||0)+'</span><span class="kpi-l">Cartões revistos</span></div><div class="card kpi"><span class="kpi-n">'+(res.erros||0)+'</span><span class="kpi-l">Erros</span></div></div>'}
+ if(res){kp='<div class="summary hx-kp">'+(res.q?'<div class="card kpi"><span class="kpi-n">'+res.q.certas+'/'+res.q.total+'</span><span class="kpi-l">Questões certas</span></div>':'')+(res.vf?'<div class="card kpi"><span class="kpi-n">'+res.vf.certas+'/'+res.vf.total+'</span><span class="kpi-l">V ou F certas</span></div>':'')+(res.sim?'<div class="card kpi"><span class="kpi-n">'+res.sim.certas+'/'+res.sim.total+'</span><span class="kpi-l">Simulado</span></div>':'')+'<div class="card kpi"><span class="kpi-n">'+(res.cartoes_revistos||0)+'</span><span class="kpi-l">Cartões revistos</span></div><div class="card kpi"><span class="kpi-n">'+(res.erros||0)+'</span><span class="kpi-l">Erros</span></div></div>'}
  var sub=m?[m.parte?'Parte '+m.parte+(m.total?' de '+m.total:''):'',m.fase==='consolidacao'?'consolidação':(m.fase?'cobertura':''),dataCurta(m.concluida_em||m.iniciada_em||m.preparada_em||m.ts)].filter(Boolean).join(' · '):'Missão sem registro do conteúdo';
  var mod=m&&(m.modelo_mapa||m.modelo_questoes)?'<p class="src">Gerada por '+esc([m.modelo_mapa,m.modelo_questoes].filter(function(x,j,l){return x&&l.indexOf(x)===j}).join(' e '))+'.</p>':'';
  return topo(i.disc||'Missão',i.top||'Missão',null)+'<section class="card"><p>'+esc(sub)+(m?' '+(m.concluida?'Concluída.':(m.iniciada_em?'Em andamento.':'Preparada, ainda não iniciada.')):'')+'</p>'+mod+kp+'</section>'+tabs+corpo;
@@ -389,7 +404,7 @@ function detAvulso(M,dia){
  var rs=M.resp.filter(function(r){return !r.p.missao_id&&diaDe(r.e.ts)===dia}),cs=M.cartoes.filter(function(c){return !c.p.missao_id&&diaDe(c.e.ts)===dia}),
   es=Object.keys(M.erros).map(function(k){return M.erros[k]}).filter(function(e){return !e.missao_id&&diaDe(e.t||e.ts)===dia});
  if(!rs.length&&!cs.length&&!es.length)return null;
- return topo('Sem missão',tituloDia(dia),null)+rs.map(function(r){return r.tipo==='vf'?cardVf(r,null):cardSim(r,null)}).join('')+cs.map(cardCartao).join('')+es.map(cardErro).join('');
+ return topo('Sem missão',tituloDia(dia),null)+rs.map(function(r){return r.tipo==='q'?cardQuestao(r):(r.tipo==='vf'?cardVf(r,null):cardSim(r,null))}).join('')+cs.map(cardCartao).join('')+es.map(cardErro).join('');
 }
 
 /* ---------- Redações ---------- */

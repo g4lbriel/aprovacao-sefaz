@@ -8,12 +8,12 @@ const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
 // Eventos que a aba Histórico lê de volta (api/historico.js) e o aparelho espelha no IndexedDB.
 const TIPOS_HISTORICO = [
-  'missao_salva', 'missao_concluida', 'vf_resposta', 'sim_resposta', 'cartao_avaliado', 'cartao_criado',
+  'missao_salva', 'missao_concluida', 'vf_resposta', 'sim_resposta', 'questao_respondida', 'cartao_avaliado', 'cartao_criado',
   'cartao_sugerido', 'cartao_descartado', 'erro_registrado', 'erro_classificado', 'dia_descanso',
   'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada', 'resposta_falada', 'duvida_tirada'
 ];
 // Eventos com conteúdo grande (mapa, questões, correção completa) têm limite maior que o padrão.
-const TIPOS_GRANDES = new Set(['missao_salva', 'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada', 'resposta_falada', 'duvida_tirada']);
+const TIPOS_GRANDES = new Set(['missao_salva', 'questao_criada', 'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada', 'resposta_falada', 'duvida_tirada']);
 const MAX_PAYLOAD = 16000;
 const MAX_PAYLOAD_GRANDE = 300000;
 function limitePayload(tipo) { return TIPOS_GRANDES.has(tipo) ? MAX_PAYLOAD_GRANDE : MAX_PAYLOAD; }
@@ -44,11 +44,24 @@ function juntar(mapa, id, campos) {
   mapa.set(id, Object.assign(mapa.get(id) || {}, campos));
 }
 
+// Linha da tabela questoes a partir de uma questão do aparelho (ou do evento de resposta, que traz a mesma forma).
+function linhaQuestao(q, id, disp, ts) {
+  const c = {
+    id, topico_id: ID(q.topico_id), janela: T(q.janela, 200), enunciado: T(q.enunciado), alternativas: J(q.alternativas),
+    correta: I(q.correta_idx !== undefined ? q.correta_idx : q.correta, 0, 4), porques: J(q.porques), truque: T(q.truque, 40), tema: T(q.tema, 200),
+    fonte: J(q.fonte), origem: T(q.origem, 20) || 'ia', familia: T(q.familia, 80), semente: I(q.semente, 0, 4294967295),
+    assinatura: T(q.assinatura, 200), modelo: T(q.modelo, 100), criada_em: D(q.criada_em), dispositivo: disp, atualizado_em: ts
+  };
+  // Campos ausentes não entram: o upsert não pode apagar o que o evento de criação já gravou.
+  for (const k of Object.keys(c)) if (c[k] === null) delete c[k];
+  return c;
+}
+
 function registros(linhas) {
   const R = {
     missoes: new Map(), respostas: new Map(), erros: new Map(), errosPatch: new Map(), redacoes: new Map(),
     versoes: new Map(), sugeridos: new Map(), sugeridosPatch: new Map(), dias: new Map(),
-    cartoesNovos: new Map(), cartoesExtras: new Map(), cartoesRemovidos: new Map(), faladas: new Map(), duvidas: new Map()
+    cartoesNovos: new Map(), cartoesExtras: new Map(), cartoesRemovidos: new Map(), faladas: new Map(), duvidas: new Map(), questoes: new Map()
   };
   for (const l of linhas) {
     const p = l.payload || {}, ts = l.ocorrido_em, disp = l.dispositivo || null;
@@ -60,7 +73,7 @@ function registros(linhas) {
           id, topico_id: ID(p.topico_id), disciplina: T(p.disciplina, 200), topico: T(p.topico, 200),
           parte: I(p.parte, 0, 100000), total_partes: I(p.total, 0, 100000), fase: T(p.fase, 40), rodada: I(p.rodada, 0, 100000),
           modelo_mapa: T(p.modelo_mapa, 100), modelo_questoes: T(p.modelo_questoes, 100),
-          mapa: J(p.mapa), vf: J(p.vf), sim: J(p.sim), resultado: J(p.resultado),
+          mapa: J(p.mapa), vf: J(p.vf), sim: J(p.sim), q: J(p.q), resultado: J(p.resultado),
           preparada_em: D(p.preparada_em), iniciada_em: D(p.iniciada_em), concluida: p.concluida === true,
           concluida_em: D(p.concluida_em), dispositivo: disp, atualizado_em: ts
         });
@@ -80,6 +93,30 @@ function registros(linhas) {
           correta: B(p.ok), enunciado: T(p.enunciado), marcada: T(p.marcada_texto), gabarito: T(p.correta_texto),
           explicacao: T(p.porque), tempo_ms: I(p.tempo_ms, 0, 2147483647), dados: p, dispositivo: disp
         });
+        break;
+      }
+      case 'questao_criada': {
+        // Lote de questões novas do banco. Idempotente: upsert por id.
+        for (const q of (Array.isArray(p.questoes) ? p.questoes : [])) {
+          const id = q && ID(q.id); if (!id) continue;
+          juntar(R.questoes, id, linhaQuestao(q, id, disp, ts));
+        }
+        break;
+      }
+      case 'questao_respondida': {
+        const qid = ID(p.id);
+        R.respostas.set(l.id, {
+          id: l.id, tipo: 'questao', topico_id: ID(p.topico_id), missao_id: ID(p.missao_id), ocorrido_em: ts,
+          correta: B(p.correta), enunciado: T(p.enunciado), marcada: T(p.marcada_texto), gabarito: T(p.correta_texto),
+          explicacao: T(p.porque), tempo_ms: I(p.tempo_ms, 0, 2147483647), dados: p, dispositivo: disp
+        });
+        // A resposta carrega a questão inteira: se o lote de criação não chegou, a linha nasce aqui. O estado vai junto.
+        if (qid) {
+          const c = linhaQuestao(Object.assign({}, p, { id: qid }), qid, disp, ts);
+          c.estado = J(p.estado); c.vista = I(p.vista, 0, 1000000) || 0;
+          c.ultima = { marcada: I(p.marcada, 0, 4), correta: B(p.correta), em: ts };
+          juntar(R.questoes, qid, c);
+        }
         break;
       }
       case 'cartao_avaliado': {
@@ -236,6 +273,7 @@ async function gravar(R) {
   if (R.dias.size) await up('dias', todos(R.dias), 'dia');
   if (R.faladas.size) await up('respostas_faladas', todos(R.faladas), 'id');
   if (R.duvidas.size) await up('duvidas', todos(R.duvidas), 'id');
+  if (R.questoes.size) await up('questoes', todos(R.questoes), 'id');
 }
 
 // Depois que o cartão existe na tabela cards (gravar_card), completa tópico, fonte e origem; e remoções.

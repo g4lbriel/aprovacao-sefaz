@@ -28,10 +28,10 @@ function ic(n){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fi
 var DEMO_TOP='a6e6b33f-9439-4b5f-b49b-4635b2190919';
 var DEMO_CARDS=['7302c460-689e-45c9-8e8b-de4713c9c76f','f61dafed-a1aa-4781-9424-2ba714a9597e','c98530ec-69e3-4c60-9d6a-01a6249c68d5','0e476da3-d0a0-4ef4-8703-65ebdb7506d1','5f008f75-dfb9-4233-bd8a-253721b4ed3b'];
 
-var STEPS_ALL={mapa:{k:'mapa',t:'Mapa do assunto',m:6},vf:{k:'vf',t:'Pré-teste V ou F',m:5},cards:{k:'cards',t:'Cartões',m:5},sim:{k:'sim',t:'Simulado mini',m:6},disc:{k:'disc',t:'Redação',m:60}};
+var STEPS_ALL={mapa:{k:'mapa',t:'Mapa do assunto',m:6},q:{k:'q',t:'Questões da parte',m:15},cards:{k:'cards',t:'Cartões',m:5},disc:{k:'disc',t:'Redação',m:60}};
 /* Sequência do dia. Não há escolha de modo nem de versão: quem decide o que entra é o plano. A redação só entra nos dias
    em que o sistema decide (REDPLANO.redacaoHoje, espaçada); a decisão é tomada uma vez por dia e guardada em S.redDia. */
-var SEQ_BASE=['mapa','vf','cards','sim'];
+var SEQ_BASE=['mapa','q','cards'];
 function redHoje(){
  if(!S.redDia||S.redDia.dia!==hoje()){
   var r=REDPLANO.redacaoHoje({hoje:hoje(),dias:S.dias,descansos:S.descansos,redacoes:S.redacoes.map(function(x){return {em:x.em}}),rascunho:!!(S.red&&S.red.proposta)});
@@ -44,14 +44,14 @@ function passos(){return seqHoje().map(function(k){return STEPS_ALL[k]})}
 function passoK(){var p=passos()[S.step];return p?p.k:null}
 function temPasso(k){return seqHoje().indexOf(k)>=0}
 function minutos(){return passos().reduce(function(a,x){return a+x.m},0)}
-/* Truques usuais da banca. Servem para etiquetar os seus erros e, na geração por IA, para montar afirmações falsas realistas. */
-var TRUQUES=[['quem','Trocou quem faz'],['numero','Trocou prazo ou número'],['absoluta','Palavra absoluta'],['inverteu','Inverteu requisito ou termo'],['norma','Contrariou a norma ou o padrão']];
+/* Pegadinhas usuais da banca (mesma lista fechada do servidor, questoes.js). Etiquetam as questões e os seus erros. */
+var TRUQUES=(window.QB&&QB.TRUQUES)||[['absoluta','Palavra absoluta'],['vizinho','Conceito vizinho'],['quem','Trocou quem faz'],['inverteu','Inverteu requisito ou relação'],['numero','Trocou prazo ou número'],['nao_responde','Verdadeira, mas não responde'],['sigla','Sigla ou versão trocada'],['generaliza','Generalização indevida'],['excecao','Exceção esquecida'],['norma','Contrariou a norma ou o padrão']];
 var CAIXAS=[['nao_sabia','Não sabia'],['li_errado','Li errado'],['banca','A banca enganou']];
 function rotuloDe(l,k){for(var i=0;i<l.length;i++){if(l[i][0]===k)return l[i][1]}return ''}
 
 /* ---------- Estado ---------- */
 var KEY='aprovacao-proto-'+(document.body.dataset.tema||'x');
-var S={limpo:1,miss:null,cob:{},mapas:{},vistos:{},step:0,vf:{i:0,res:[]},cd:{i:0,flip:false,rated:0,fila:null},sim:{i:0,pick:[],calc:false},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],cartRem:[],prox:null,gen:{},ger:{},red:null,redacoes:[],gerD:{},redDia:null};
+var S={limpo:1,miss:null,cob:{},mapas:{},vistos:{},step:0,q:{i:0,fila:null,pick:[],err:{},rev:{}},cd:{i:0,flip:false,rated:0,fila:null},xp:0,xpv:2,done:false,collapsed:null,recall:false,opened:{},area:-1,hrs:120,day:1.5,openD:'inf',started:false,why:'',plan:'',modo:'integral',diaMissao:'',dom:{},resp:[],erros:[],dias:[],descansos:[],pend:[],cartRem:[],prox:null,gen:{},ger:{},red:null,redacoes:[],gerD:{},redDia:null};
 var lastSaved='',saveT=null;
 function snapshot(){return JSON.parse(JSON.stringify(S))}
 function flushSave(){
@@ -129,8 +129,8 @@ function domTop(tid){var x=S.dom[tid];if(!x||!x.e)return 0;if(x.r&&x.q&&x.q>=x.r
 function domReg(tid,campo){var x=S.dom[tid]||(S.dom[tid]={});if(campo==='e'&&x.e)return;if(campo==='q'&&!(x.r&&x.e))return;if(campo!=='e'&&!x.e)return;x[campo]=new Date().toISOString()}
 function resumoDom(ts){var r=[0,0,0,0];ts.forEach(function(t){r[domTop(t[3])]++});return {sem:r[0],est:r[1],rev:r[2],dom:r[3],n:ts.length,visto:r[1]+r[2]+r[3]}}
 function pctDisc(d){var r=resumoDom(d.t);return r.visto?Math.round(r.dom/r.n*100):null}
-function registrarResp(tipo,i,ok,q){var rr={t:new Date().toISOString(),tipo:tipo,i:i,ok:!!ok,topico:missTid()};if(ehCalc(q)){rr.o='calculo';rr.f=q.familia}S.resp.push(rr);if(S.resp.length>2000)S.resp=S.resp.slice(-2000);if(ok&&missTid())domReg(missTid(),'q')}
-function registrarErro(tipo,i,pensou,certo,fonte,enunciado){var e={id:uuid(),t:new Date().toISOString(),tipo:tipo,topico:missTid(),enunciado:enunciado,pensou:pensou,certo:certo,fonte:fonte,caixa:null,truque:null,resolvido:false};S.erros.push(e);emit('erro_registrado',e);return e.id}
+function registrarResp(tipo,i,ok,q){var tp=(q&&q.topico_id)||missTid(),rr={t:new Date().toISOString(),tipo:tipo,i:i,ok:!!ok,topico:tp};if(ehCalc(q)){rr.o='calculo';rr.f=q.familia}if(q&&q.truque)rr.tq=q.truque;S.resp.push(rr);if(S.resp.length>2000)S.resp=S.resp.slice(-2000);if(ok&&tp)domReg(tp,'q')}
+function registrarErro(tipo,i,pensou,certo,fonte,enunciado,tp){var e={id:uuid(),t:new Date().toISOString(),tipo:tipo,topico:tp||missTid(),enunciado:enunciado,pensou:pensou,certo:certo,fonte:fonte,caixa:null,truque:null,resolvido:false};S.erros.push(e);emit('erro_registrado',e);return e.id}
 function erroPorId(id){for(var i=0;i<S.erros.length;i++){if(S.erros[i].id===id)return S.erros[i]}return null}
 function addXp(n){S.xp+=n;toast('+'+n+' XP')}
 function nivel(){return Math.floor(S.xp/250)+1}
@@ -254,9 +254,21 @@ function fonteCurta(f){return f?(f.tipo==='calculo'?fonteTxt(f)+', conferida por
 function calcResHtml(q){
  if(!ehCalc(q))return '';
  return '<div class="calc-res"><p class="eyebrow" style="margin-top:12px">Resolução</p><ol class="clean">'+(q.resolucao||[]).map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol><p class="src"><b>Conferido por código.</b> O resultado saiu de dois caminhos de cálculo independentes, que chegaram ao mesmo valor. '+esc(q.verificacao||'')+'</p></div>'}
-function missPronta(){var m=S.miss;return !!(m&&m.mapa&&m.vf&&m.vf.length&&m.sim&&m.sim.length)}
-function nVf(){return S.miss&&S.miss.vf?S.miss.vf.length:0}
-function nSim(){return S.miss&&S.miss.sim?S.miss.sim.length:0}
+/* Questões da parte: o banco (questoes.js, window.QB) guarda as questões; a missão só guarda os ids em m.q. */
+var NQ_MIN=4,NQ_N=6;
+function questoesOk(m){return !!(m&&m.q&&m.q.filter(function(id){var q=window.QB&&QB.get(id);return q&&!q.removida}).length>=NQ_MIN)}
+function missPronta(){var m=S.miss;return !!(m&&m.mapa&&questoesOk(m))}
+function filaQ(){if(!S.q.fila||!S.q.fila.length)S.q.fila=montarFilaQ();return S.q.fila}
+function nQ(){return filaQ().length}
+function qAtual(){var f=filaQ();return S.q.i<f.length?QB.get(f[S.q.i]):null}
+/* Fila do passo de questões: as da parte de hoje e, depois, as revisões vencidas pelo FSRS (as erradas primeiro). */
+function montarFilaQ(){
+ var m=S.miss,ids=((m&&m.q)||[]).filter(function(id){var q=QB.get(id);return q&&!q.removida}),rev={};
+ var v=QB.sync.vencidas({n:QB.CONFIG.REVISAO_MAX}).filter(function(q){return ids.indexOf(q.id)<0});
+ v.forEach(function(q){rev[q.id]=1});
+ S.q.rev=rev;
+ return ids.concat(v.map(function(q){return q.id}));
+}
 function missTid(){return S.miss?S.miss.tid:null}
 
 /* Janelas de leitura: o texto do tópico é cortado em partes de uns 10 mil caracteres, sempre na mesma ordem. */
@@ -310,24 +322,41 @@ function planejar(){
   var c=S.cob[a.tid];
   if(a.reinicia||!c)c=S.cob[a.tid]={j:0,fim:false,rodada:a.rodada};
   var j=Math.min(c.j||0,J.js.length-1);
-  return {tid:a.tid,tn:a.nome,dn:a.disc,fase:a.fase,motivo:a.motivo||'',rodada:c.rodada||0,j:j,n:J.js.length,mapa:null,vf:null,sim:null,cart:null,concluida:false};
+  return {tid:a.tid,tn:a.nome,dn:a.disc,fase:a.fase,motivo:a.motivo||'',rodada:c.rodada||0,j:j,n:J.js.length,mapa:null,q:null,cart:null,concluida:false};
  });
 }
 function evitarLista(tid){
  var l=SRS.todos().map(function(c){return c.frente}).concat(S.pend.map(function(p){return p.frente})).concat((S.vistos[tid]||[]).filter(function(s){return String(s).indexOf('calc:')!==0}));   // as assinaturas de cálculo ficam fora do que vai para a IA
  return l.slice(-300);
 }
-/* Questões de cálculo (calculo.js): geradas e conferidas por código, funcionam sem rede. Entram na missão dos tópicos que têm família de cálculo. */
-function calcMisturar(m,vfIA,simIA){
- try{
-  if(!window.CALC||!CALC.temFamilia(m.tid,m.tn))return null;
-  var base=CALC.hash32(m.tid+'#'+m.j+'#'+(m.rodada||0)+'#'+(S.vistos[m.tid]||[]).length);
-  var r=CALC.misturar({tid:m.tid,nome:m.tn,vf:vfIA||[],sim:simIA||[],base:base,evitar:S.vistos[m.tid]||[]});
-  return r&&r.vf.length&&r.sim.length?r:null;
- }catch(e){return null}
-}
+/* Chave estável da janela de leitura (a mesma de auto.js): as questões do banco são guardadas por janela. */
+function chaveJan(J,i){var j=J.js[i];return J.tudo[j[0]].id+'..'+J.tudo[j[1]-1].id+'#'+(j[1]-j[0])}
 function missRender(){if(route()==='inicio')render(true)}
-function prontaDe(m){return !!(m&&m.mapa&&m.vf&&m.vf.length&&m.sim&&m.sim.length)}
+function prontaDe(m){return !!(m&&m.mapa&&questoesOk(m))}
+/* Escolhe as questões da parte no banco. Gera as que faltam (IA, mais as de cálculo verificadas por código, que não precisam de rede).
+   Sem IA e sem rede, usa o que já está no banco; para tópicos com cálculo, as questões saem de código. */
+function questoesDaParte(m,J,k,lista,semIA){
+ var chave=chaveJan(J,k);
+ function pegar(){
+  var l=QB.sync.novas(m.tid,{janela:chave,n:NQ_N,topico:m.tn});
+  if(l.length<NQ_N){var ja={};l.forEach(function(q){ja[q.id]=1});l=l.concat(QB.sync.naoVistas([m.tid],NQ_N-l.length).filter(function(q){return !ja[q.id]}))}
+  return l;
+ }
+ var corpo={tid:m.tid,j:m.j,janela:chave,trechos:semIA?[]:lista,disciplina:m.dn,topico:m.tn,evitar:evitarLista(m.tid),parte:{n:m.j+1,total:m.n},semIA:!!semIA};
+ return QB.iniciar().then(function(){
+  if(pegar().length>=NQ_N)return null;
+  return QB.gerarJanela(Object.assign({meta:semIA?QB.CONFIG.POR_JANELA:NQ_N},corpo));   // só o necessário para a missão; o resto sai em segundo plano
+ }).then(function(r){
+  if(!semIA&&navigator.onLine)setTimeout(function(){QB.gerarJanela(corpo).catch(function(){})},50);   // completa o banco desta janela sem bloquear a missão
+  var l=pegar();
+  if(l.length<NQ_MIN){   // último recurso: questões já vistas do tópico, as mais próximas de vencer
+   var ja={};l.forEach(function(q){ja[q.id]=1});
+   l=l.concat(QB.todas().filter(function(q){return q.topico_id===m.tid&&q.vista>0&&!ja[q.id]}).sort(function(a,b){return String(a.due).localeCompare(String(b.due))}).slice(0,NQ_N-l.length));
+  }
+  if(l.length>=NQ_MIN){m.q=l.map(function(q){return q.id});m.modelo_q=semIA?'calculo (sem IA)':((l.filter(function(q){return q.origem!=='calculo'})[0]||{}).modelo||'banco de questões');return {ok:true}}
+  return {ok:false,mensagem:(r&&r.mensagem)||'Poucas questões disponíveis para esta parte.'};
+ });
+}
 function preMissao(){if(missPronta()||S.done)return '';if(!navigator.onLine)return 'Sem rede. A missão é preparada sozinha assim que a conexão voltar.';if(!IA.est)return '';if(!iaPronta())return 'Cadastre o token e escolha os dois modelos em Ajustes para a missão ser preparada sozinha.';return ''}
 function garantirIA(){
  if(IA.est||!navigator.onLine||!tokenApp())return Promise.resolve();
@@ -336,13 +365,13 @@ function garantirIA(){
 /* Preenche mapa e questões de uma missão (a de hoje ou a de amanhã). Os cartões saem do gerador em segundo plano (auto.js). */
 function preencherMissao(m,mostrar){
  return janelasDe(m.tid).then(function(J){
-  var jn=J.js[Math.min(m.j,J.js.length-1)],lista=J.tudo.slice(jn[0],jn[1]);
-  var base={disciplina:m.dn,topico:m.tn,trechos:lista,parte:{n:m.j+1,total:m.n}},ev=evitarLista(m.tid),tarefas=[],st=mostrar?(UI.mst||(UI.mst={})):{};
+  var kj=Math.min(m.j,J.js.length-1),jn=J.js[kj],lista=J.tudo.slice(jn[0],jn[1]);
+  var base={disciplina:m.dn,topico:m.tn,trechos:lista,parte:{n:m.j+1,total:m.n}},tarefas=[],st=mostrar?(UI.mst||(UI.mst={})):{};
   if(mostrar)UI.mmsg='Preparando o mapa e as questões. Pode levar até um minuto.';
   if(!m.mapa){st.mapa='Preparando';tarefas.push(iaChamar(Object.assign({acao:'mapa'},base),'/api/missao').then(function(j){
    if(j.ok&&j.mapa){m.mapa=j.mapa;m.modelo_mapa=j.modelo;st.mapa='Pronto'}else{st.mapa='Falhou: '+(j.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.mapa='Pronto'}
-  if(!(m.vf&&m.vf.length&&m.sim&&m.sim.length)){st.q='Preparando';tarefas.push(iaChamar(Object.assign({acao:'questoes',evitar:ev},base),'/api/missao').then(function(j){
-   if(j.ok&&j.vf&&j.sim){var rc=calcMisturar(m,j.vf,j.sim);m.vf=rc?rc.vf:j.vf;m.sim=rc?rc.sim:j.sim;if(rc)m.calc={vf:rc.nVf,sim:rc.nSim};m.modelo_q=j.modelo;st.q='Pronto'}else{st.q='Falhou: '+(j.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.q='Pronto'}
+  if(!questoesOk(m)){st.q='Preparando';tarefas.push(questoesDaParte(m,J,kj,lista,false).then(function(r){
+   if(r.ok){st.q='Pronto'}else{st.q='Falhou: '+(r.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.q='Pronto'}
   if(mostrar)render(true);
   return Promise.all(tarefas);
  });
@@ -359,17 +388,23 @@ function reavaliarMissao(){
    Só no toque em Iniciar: em segundo plano o sistema espera a IA, para o mapa do dia ser o completo. A parte do texto não conta como lida (m.local). */
 function semIA(motivo,auto){
  var a=S.miss?{tid:S.miss.tid,nome:S.miss.tn}:alvo();
- if(auto||!a||!window.CALC||!CALC.temFamilia(a.tid,a.nome)){if(!auto){UI.entrar=false;toast(motivo);render(true)}else missRender();return Promise.resolve(false)}
+ if(auto||!a){if(!auto){UI.entrar=false;toast(motivo);render(true)}else missRender();return Promise.resolve(false)}
+ var temCalc=!!(window.CALC&&CALC.temFamilia(a.tid,a.nome));
  var p=S.miss?Promise.resolve(S.miss):planejar().then(function(m){
   if(!m)return null;
-  S.prox=null;S.miss=m;S.recall=m.rodada>0;return m});
+  var px=S.prox;if(px&&px.tid===m.tid&&px.j===m.j&&(px.rodada||0)===(m.rodada||0))m=px;   // a que ficou preparada em segundo plano
+  return m});
  return p.then(function(m){
-  if(!m){UI.entrar=false;toast(motivo);render(true);return false}
-  var r=calcMisturar(m,[],[]);
-  if(!r){UI.entrar=false;toast(motivo);render(true);return false}
-  if(!m.mapa){m.mapa=CALC.mapaLocal(m.tid,m.tn);m.modelo_mapa='calculo (sem IA)'}
-  m.vf=r.vf;m.sim=r.sim;m.calc={vf:r.nVf,sim:r.nSim};m.modelo_q='calculo (sem IA)';m.local=true;
-  return true;
+  if(!m||!(m.mapa||temCalc)){UI.entrar=false;toast(motivo);render(true);return false}   // sem mapa só vale com cálculo (folha de fórmulas local)
+  if(S.miss!==m){S.prox=null;S.miss=m;S.recall=m.rodada>0}
+  return janelasDe(m.tid).then(function(J){
+   var kj=Math.min(m.j,J.js.length-1);
+   return questoesDaParte(m,J,kj,[],true).then(function(r){
+    if(!r.ok){UI.entrar=false;toast(motivo);render(true);return false}
+    if(!m.mapa){m.mapa=CALC.mapaLocal(m.tid,m.tn);m.modelo_mapa='calculo (sem IA)';m.local=true}   // sem mapa da IA: a parte do texto não conta como lida
+    return true;
+   });
+  });
  });
 }
 function prepararMissao(op){
@@ -462,20 +497,25 @@ function mapaTopico(){
 function rotuloTop(tid,d){var c=S.cob[tid];if(d===0&&c&&c.j>0&&!c.fim)return 'Em estudo, '+c.j+(c.j===1?' parte lida':' partes lidas');return ['Sem registro','Estudado','Revisado','Dominado'][d]}
 
 function micBox(id,ph,val){return VOZ.caixa(id,ph,val)}
-VOZ.ligar({ctx:function(id){return id+':'+hoje()+':'+(S.miss?S.miss.tid+':'+S.miss.j:'')+':'+(S.vf?S.vf.i:0)}});
+VOZ.ligar({ctx:function(id){return id+':'+hoje()+':'+(S.miss?S.miss.tid+':'+S.miss.j:'')+':'+(S.q?S.q.i:0)}});
 function classificador(id,compacto){
  var e=id&&erroPorId(id);if(!e)return '';
  var cx=CAIXAS.map(function(c){return '<button type="button" class="sw sm" data-cx="'+id+':'+c[0]+'" aria-pressed="'+(e.caixa===c[0])+'">'+c[1]+'</button>'}).join('');
  var tr=e.caixa==='banca'?'<p class="src" style="margin-top:10px">Qual foi o truque?</p><div class="tabs">'+TRUQUES.map(function(t){return '<button type="button" class="sw sm" data-tq="'+id+':'+t[0]+'" aria-pressed="'+(e.truque===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>':'';
  if(compacto)return '<details class="clf opc"'+(UI.clfAberto[id]?' open':'')+'><summary data-opc="clf:'+id+'">Por que errou? (opcional)</summary><div class="tabs" style="margin-top:6px">'+cx+'</div>'+tr+'</details>';
  return '<div class="clf"><p class="eyebrow">Por que errou? (opcional)</p><div class="tabs">'+cx+'</div>'+tr+'</div>'}
-function vfStep(){
- var i=S.vf.i,q=S.miss.vf[i],r=S.vf.res[i];
- var tq=(r!==undefined&&!q.gabarito&&q.truque)?'<p class="src">Truque da banca: '+esc(rotuloDe(TRUQUES,q.truque))+'.</p>':'';
- var fb=r===undefined?'':'<div class="fb '+(r?'ok':'bad')+'"><b>'+(r?'Você acertou':'Você errou')+'</b><p>'+esc(q.comentario)+'</p>'+tq+fonteLinha(q.fonte)+calcResHtml(q)+'</div>';
- return '<p class="eyebrow">Afirmação '+(i+1)+' de '+nVf()+'</p><div class="stmt">'+esc(q.afirmacao)+'</div>'+
- (r===undefined?'<div class="vf-row"><button class="btn" data-v="1" type="button">Verdadeiro</button><button class="btn" data-v="0" type="button">Falso</button></div>':fb+(r===false?classificador(S.vf.err&&S.vf.err[i],true):''))+
- '<details class="opc" style="margin-top:10px"'+(UI.optAberto.why?' open':'')+'><summary data-opc="why">Explicar por quê (opcional)</summary><div class="field" style="margin-top:6px">'+micBox('why','Fale ou escreva em uma frase',S.why)+'</div><p class="src">Fale ou escreva. O texto aparece no campo para você corrigir antes de responder.</p></details>'}
+/* Passo de questões: uma questão por tela, no estilo da banca (5 alternativas). Depois de responder aparece o porquê de cada alternativa e a pegadinha. */
+function qStep(){
+ var f=filaQ(),i=S.q.i,q=qAtual();
+ if(!q)return '<p class="eyebrow">Questões</p><div class="stmt">Nenhuma questão disponível agora.</div><p class="muted">Quando houver questões para esta parte ou revisões vencidas, elas aparecem aqui.</p>';
+ var p=S.q.pick[i],d=p!==undefined,ok=d&&p===q.correta,rev=S.q.rev&&S.q.rev[q.id];
+ var opts=q.alternativas.map(function(o,k){var cl=d?(k===q.correta?' right':(k===p?' wrong':'')):'';return '<button type="button" class="opt'+cl+'" data-o="'+k+'"'+(d?' disabled':'')+'><b>'+'ABCDE'[k]+'</b><span>'+esc(o)+(d?'<small>'+esc((q.porques&&q.porques[k])||'')+'</small>':'')+'</span></button>'}).join('');
+ var tq=(d&&q.truque)?'<p class="src">Pegadinha da banca nesta questão: '+esc(rotuloDe(TRUQUES,q.truque))+'.</p>':'';
+ var fb=d?'<div class="fb '+(ok?'ok':'bad')+'"><b>'+(ok?'Você acertou':'Você errou')+'</b>'+tq+fonteLinha(q.fonte)+calcResHtml(q)+'</div>':'';
+ var duv=(d&&window.VIA&&VIA.duvidaHtml)?VIA.duvidaHtml({tipo:'questao',id:q.id,enunciado:q.enunciado,alternativas:q.alternativas,correta:q.correta,fonte:q.fonte}):'';
+ return '<p class="eyebrow">Questão '+(i+1)+' de '+f.length+(rev?' · revisão':'')+'</p><div class="stmt qst" style="font-size:clamp(18px,2.8vw,22px)">'+esc(q.enunciado)+'</div><div class="qopts" style="display:flex;flex-direction:column;gap:8px">'+opts+'</div>'+fb+
+ (d&&!ok?classificador(S.q.err&&S.q.err[i],true):'')+duv+
+ (d?'':'<details class="opc" style="margin-top:10px"'+(UI.optAberto.why?' open':'')+'><summary data-opc="why">Explicar por quê (opcional)</summary><div class="field" style="margin-top:6px">'+micBox('why','Fale ou escreva em uma frase',S.why)+'</div><p class="src">Fale ou escreva. O texto aparece no campo para você corrigir antes de responder.</p></details>')}
 function filaCartoes(){
  if(!S.cd.fila||!S.cd.fila.length)S.cd.fila=AUTO.montarFila(missTid());
  return S.cd.fila;
@@ -489,7 +529,7 @@ function cartaoMenu(c){
 function cardStep(){
  var f=filaCartoes(),c=cardAtual();
  if(!c){
-  if(AUTO.gerando())return '<p class="eyebrow">Cartões</p><div class="stmt">Gerando os cartões de hoje.</div><p class="muted">Eles aparecem aqui sozinhos. Se preferir, siga para o simulado.</p>';
+  if(AUTO.gerando())return '<p class="eyebrow">Cartões</p><div class="stmt">Gerando os cartões de hoje.</div><p class="muted">Eles aparecem aqui sozinhos. Se preferir, siga em frente.</p>';
   return '<p class="eyebrow">Cartões</p><div class="stmt">Nenhum cartão vencido hoje.</div><p class="muted">Quando houver revisões marcadas para hoje, elas aparecem aqui.</p>';
  }
  var i=S.cd.i,novo=c.fsrs.reps===0;
@@ -497,11 +537,6 @@ function cardStep(){
  var btns=op.map(function(o){return '<button class="btn'+(o.nota===3?' primary':'')+(window.VIA&&VIA.notaSugerida(c.id)===o.nota?' sug':'')+'" data-r="'+o.nota+'" type="button">'+o.rotulo+'<small>'+SRS.rotuloDias(o.dias)+'</small></button>'}).join('');
  return '<p class="eyebrow">Cartão '+(i+1)+' de '+f.length+' · '+(novo?'novo':'revisão')+'</p><button type="button" class="flip" id="flip" aria-label="Virar o cartão">'+(S.cd.flip?'<div><span class="lbl">Resposta</span><div class="a">'+esc(c.verso)+'</div></div>':'<div><span class="lbl">Pergunta</span><div class="q">'+esc(c.frente)+'</div><p class="muted" style="margin-top:14px;font-size:14px">Tente responder em voz alta e toque para conferir</p></div>')+'</button>'+
  (S.cd.flip?(c.fonte?'<p class="src">Fonte: '+esc(c.fonte.arquivo||'arquivo')+(c.fonte.pagina?', página '+c.fonte.pagina:'')+'. “'+esc(c.fonte.citacao||'')+'”</p>':'')+(window.VIA?VIA.cartaoHtml(c):'')+'<div class="rate rate4">'+btns+'</div><p class="src">O intervalo vem da repetição espaçada (FSRS): quanto mais fácil, mais tarde o cartão volta.</p>'+cartaoMenu(c):'')}
-function simStep(){
- var i=S.sim.i,q=S.miss.sim[i],p=S.sim.pick[i],d=p!==undefined;
- var opts=q.alternativas.map(function(o,k){var cl=d?(k===q.correta?' right':(k===p?' wrong':'')):'';return '<button type="button" class="opt'+cl+'" data-o="'+k+'"'+(d?' disabled':'')+'><b>'+'ABCDE'[k]+'</b><span>'+esc(o)+(d?'<small>'+esc(q.porques[k])+'</small>':'')+'</span></button>'}).join('');
- return '<p class="eyebrow">Questão '+(i+1)+' de '+nSim()+'</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">'+esc(q.enunciado)+'</div><div style="display:flex;flex-direction:column;gap:8px">'+opts+'</div>'+
- (d?fonteLinha(q.fonte)+calcResHtml(q):'')+(d&&p!==q.correta?classificador(S.sim.err&&S.sim.err[i],true):'')+(d?'<p class="src">As questões não repetem as perguntas dos passos anteriores. O erro vai para o Caderno de erros.</p>':'')}
 function discStep(){
  var pend=S.red&&S.red.proposta,feita=redFeitaHoje(),lab=pend?'Continuar o rascunho':(feita?'Ver a correção de hoje':'Abrir a redação de hoje');
  return '<p class="eyebrow">Redação</p><div class="stmt" style="font-size:clamp(18px,2.8vw,22px)">Hoje é dia de redação</div><p class="muted">Texto dissertativo sobre a área de TI, com textos de apoio, escrito sem microfone, como na prova. A correção dá nota de 0 a 10 em 5 critérios. Concluir a missão não exige enviar o texto hoje: o rascunho fica salvo e continua disponível amanhã.</p>'+(pend?'<p><span class="chip warn">Rascunho em andamento</span></p>':'')+'<div class="reg-a"><button class="btn primary" type="button" id="disc-hoje">'+lab+'</button></div>'}
@@ -509,15 +544,14 @@ function discStep(){
 function sessao(){
  var s=S.step,fim=s>=passos().length;
  var seg='<div class="seg">'+passos().map(function(_,i){return '<i class="'+(i<s?'d':(i===s?'c':''))+'"></i>'}).join('')+'</div>';
- var body=fim?fimOps():({mapa:mapaStep,vf:vfStep,cards:cardStep,sim:simStep,disc:discStep})[passoK()]();
+ var body=fim?fimOps():({mapa:mapaStep,q:qStep,cards:cardStep,disc:discStep})[passoK()]();
  var k=passoK(),ult=s===passos().length-1,lab='Continuar',dis=false,hint='';
- var pr=passos()[s+1],PARA={vf:'o pré-teste',cards:'os cartões',sim:'o simulado',disc:'a redação'};
+ var pr=passos()[s+1],PARA={q:'as questões',cards:'os cartões',disc:'a redação'};
  var fimLab=ult?'Concluir a missão':'Continuar para '+(pr?PARA[pr.k]:'');
  if(fim){lab='Voltar ao início'}
  else if(k==='mapa'){lab=fimLab}
- else if(k==='vf'){var r=S.vf.res[S.vf.i];dis=r===undefined;lab=dis?'Responda para continuar':(S.vf.i<nVf()-1?'Próxima afirmação':fimLab);hint='Afirmação '+(S.vf.i+1)+' de '+nVf()}
+ else if(k==='q'){if(!nQ()){lab=fimLab;hint='Sem questões hoje'}else{var pq=S.q.pick[S.q.i];dis=pq===undefined;lab=dis?'Escolha uma alternativa':(S.q.i<nQ()-1?'Próxima questão':fimLab);hint='Questão '+(S.q.i+1)+' de '+nQ()}}
  else if(k==='cards'){var fl=filaCartoes();if(!fl.length){dis=false;lab=fimLab;hint=AUTO.gerando()?'Gerando cartões':'Sem cartões hoje'}else{dis=true;lab=S.cd.flip?'Avalie o cartão':'Toque no cartão';hint='Cartão '+(S.cd.i+1)+' de '+fl.length}}
- else if(k==='sim'){var p=S.sim.pick[S.sim.i];dis=p===undefined;lab=dis?'Escolha uma alternativa':(S.sim.i<nSim()-1?'Próxima questão':fimLab);hint='Questão '+(S.sim.i+1)+' de '+nSim()}
  else if(k==='disc'){lab='Concluir a missão';hint='Última fase'}
  var top='<header class="study-top"><div class="study-top-in"><div class="study-row"><button class="x" id="exit" type="button" aria-label="Sair, progresso salvo">'+ic('x')+'</button>'+seg+'</div><div class="study-t"><span>'+(fim?'Resumo':'Fase '+(s+1)+' de '+passos().length+': '+passos()[s].t)+'</span><span>Ponto de controle salvo</span></div></div></header>';
  var foot='<footer class="study-foot"><div class="study-foot-in"><span class="muted" style="font-size:13px">'+hint+'</span><button class="btn primary big" id="next" type="button"'+(dis?' disabled':'')+'>'+lab+'</button></div></footer>';
@@ -527,7 +561,7 @@ function sessao(){
 var RANKS=[['Aspirante',0],['Analista',500],['Agente',1500],['Agente pleno',3000]];
 function patente(){var i=0;for(var k=0;k<RANKS.length;k++){if(S.xp>=RANKS[k][1])i=k}var nx=RANKS[i+1];return {n:RANKS[i][0],next:nx?nx[0]:null,pct:nx?Math.round((S.xp-RANKS[i][1])/(nx[1]-RANKS[i][1])*100):100,falta:nx?nx[1]-S.xp:0}}
 function briefing(){
- var rv=SRS.revisoesVencidas(),dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),pt=patente();
+ var rv=SRS.revisoesVencidas().concat(window.QB?QB.sync.vencidas({n:100000}):[]),dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),pt=patente();
  reavaliarMissao();
  var P=passos(),inprog=S.started&&!S.done;
  var m=S.miss,al=m?null:alvo();
@@ -850,7 +884,20 @@ function rxGeral(){
   var porCx=CAIXAS.map(function(c,i){return [c[1],cl.filter(function(e){return e.caixa===c[0]}).length,['var(--c-rose)','var(--warn)','var(--c-violet)'][i]]});
   var tq=cl.filter(function(e){return e.truque});
   pad='<div style="display:flex;flex-direction:column;gap:12px">'+barras(porCx,cl.length)+'</div>'+(tq.length?'<p class="src" style="margin-top:14px">Truques da banca que pegaram você</p><div style="display:flex;flex-direction:column;gap:12px;margin-top:6px">'+barras(TRUQUES.map(function(t){return [t[1],tq.filter(function(e){return e.truque===t[0]}).length,'var(--c-teal)']}),tq.length)+'</div>':'')}
- return kp+disc+'<section class="card"><div class="card-h"><h2 class="h2">Padrão dos erros</h2><span class="chip rose">'+cl.length+' classificados</span></div>'+pad+'</section>'+rxCalc()+rxRed()}
+ return kp+disc+rxQuestoes()+'<section class="card"><div class="card-h"><h2 class="h2">Padrão dos erros</h2><span class="chip rose">'+cl.length+' classificados</span></div>'+pad+'</section>'+rxCalc()+rxRed()}
+/* Questões do banco: acerto por tópico e por pegadinha. Com menos de 3 respostas o painel mostra um traço. */
+function rxQuestoes(){
+ var l=S.resp.filter(function(x){return x.tipo==='q'}),n=l.length,tot=window.QB?QB.total():0;
+ var vis=window.QB?QB.todas().filter(function(q){return q.vista>0}).length:0,venc=window.QB?QB.sync.vencidas({n:100000}).length:0;
+ if(!n)return '<section class="card" id="rx-q"><div class="card-h"><h2 class="h2">Questões</h2><span class="chip">'+tot+(tot===1?' no banco':' no banco')+'</span></div><p class="muted">Ainda sem respostas em questões. O acerto por tópico e por pegadinha da banca aparece aqui depois das primeiras missões.</p></section>';
+ var pt={},pq={};
+ l.forEach(function(x){var a=pt[x.topico]||(pt[x.topico]={n:0,ok:0});a.n++;if(x.ok)a.ok++;if(x.tq){var b=pq[x.tq]||(pq[x.tq]={n:0,ok:0});b.n++;if(x.ok)b.ok++}});
+ var pct=function(p){return p.n<3?'-':Math.round(p.ok/p.n*100)+'%'};
+ var tops=Object.keys(pt).sort(function(a,b){return pt[b].n-pt[a].n}).slice(0,8).map(function(tid){var t=CONT.topico(tid);return '<div class="row"><div><b>'+esc(t?t.nome:'Tópico removido')+'</b><div class="muted" style="font-size:13px">'+pt[tid].n+(pt[tid].n===1?' resposta':' respostas')+'</div></div><span class="num">'+pct(pt[tid])+'</span></div>'}).join('');
+ var tqs=TRUQUES.filter(function(t){return pq[t[0]]}).map(function(t){var p=pq[t[0]];return '<div class="row" data-tq-rx="'+t[0]+'"><div><b>'+esc(t[1])+'</b><div class="muted" style="font-size:13px">'+p.n+(p.n===1?' resposta':' respostas')+'</div></div><span class="num">'+pct(p)+'</span></div>'}).join('');
+ var ac=l.filter(function(x){return x.ok}).length;
+ return '<section class="card" id="rx-q"><div class="card-h"><h2 class="h2">Questões</h2><span class="chip">'+tot+' no banco, '+vis+' já vistas</span></div><div class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="card kpi"><span class="kpi-n">'+(n<5?'-':Math.round(ac/n*100)+'%')+'</span><span class="kpi-l">Acerto nas questões</span><span class="kpi-d">'+n+(n===1?' resposta':' respostas')+(n<5?', ainda poucos dados':'')+'</span></div><div class="card kpi"><span class="kpi-n">'+venc+'</span><span class="kpi-l">Questões para rever</span><span class="kpi-d">'+(venc?'vencidas pelo agendamento':'nenhuma vencida')+'</span></div></div>'+
+  '<p class="src" style="margin-top:12px">Acerto por tópico</p><div class="list">'+tops+'</div>'+(tqs?'<p class="src" style="margin-top:12px">Acerto por pegadinha da banca</p><div class="list" id="rx-tq">'+tqs+'</div>':'')+'<p class="src">Com menos de 3 respostas o painel mostra um traço.</p></section>'}
 function rxErros(){
  var f=S.fx||'abertos',FIL=[['abertos','Abertos'],['sem','Sem classificar']].concat(CAIXAS).concat([['resolvidos','Resolvidos']]);
  var lista=S.erros.slice().reverse().filter(function(e){
@@ -861,11 +908,11 @@ function rxErros(){
   return e.caixa===f});
  var fb='<div class="tabs">'+FIL.map(function(x){return '<button type="button" class="sw sm" data-fx="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
  var it=lista.map(function(e){
-  return '<article class="card erro"><div class="card-h"><p class="eyebrow">'+(e.tipo==='vf'?'V ou F':'Simulado')+' · '+dataBr(e.t)+'</p>'+(e.caixa?'<span class="chip rose">'+rotuloDe(CAIXAS,e.caixa)+(e.truque?' · '+rotuloDe(TRUQUES,e.truque):'')+'</span>':'<span class="chip mute">Sem classificar</span>')+'</div>'+
+  return '<article class="card erro"><div class="card-h"><p class="eyebrow">'+(e.tipo==='vf'?'V ou F':(e.tipo==='sim'?'Simulado':'Questão'))+' · '+dataBr(e.t)+'</p>'+(e.caixa?'<span class="chip rose">'+rotuloDe(CAIXAS,e.caixa)+(e.truque?' · '+rotuloDe(TRUQUES,e.truque):'')+'</span>':'<span class="chip mute">Sem classificar</span>')+'</div>'+
   '<div class="stmt">'+esc(e.enunciado)+'</div>'+
   '<div class="trio"><div><span class="lbl">O que eu pensei</span><p>'+esc(e.pensou)+'</p></div><div><span class="lbl">O certo</span><p>'+esc(e.certo)+'</p></div><div><span class="lbl">Fonte</span><p>'+esc(e.fonte)+'</p></div></div>'+
   classificador(e.id)+'<div class="reg-a" style="margin-top:12px"><button type="button" class="btn" data-res="'+e.id+'">'+(e.resolvido?'Reabrir':'Marcar como resolvido')+'</button></div></article>'}).join('');
- return fb+(it||'<section class="card"><p class="muted">'+(S.erros.length?'Nenhum erro neste filtro.':'Nenhum erro registrado ainda. Os erros do V ou F e do simulado entram aqui, com o que você pensou, o certo e a fonte.')+'</p></section>')}
+ return fb+(it||'<section class="card"><p class="muted">'+(S.erros.length?'Nenhum erro neste filtro.':'Nenhum erro registrado ainda. Os erros das questões entram aqui, com o que você pensou, o certo e a fonte.')+'</p></section>')}
 function raioX(){
  var tabs=[['geral','Visão geral'],['erros','Caderno de erros']],cur=S.rx||'geral',ab=S.erros.filter(function(e){return !e.resolvido}).length;
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Diagnóstico</p><h1 class="h1">Raio-X</h1></div><a class="btn" href="#redacao">Redação</a></header><p class="muted">Só aparece o que foi registrado. Onde faltam dados, o painel mostra um traço e diz que não sabe.</p><div class="tabs">'+tabs.map(function(t){return '<button type="button" class="sw" data-rx="'+t[0]+'" aria-pressed="'+(cur===t[0])+'">'+t[1]+(t[0]==='erros'&&ab?' ('+ab+')':'')+'</button>'}).join('')+'</div>'+(cur==='erros'?rxErros():rxGeral())+'</div>'}
@@ -875,7 +922,7 @@ function edital(){
   var rs=CONT.resumoDisc(x.id),nc=SRS.todos().filter(function(c){return c.disciplina===x.n}).length;
   var nodes=x.t.map(function(t){var ds_=domTop(t[3]),st=['off','est','rev','on'][ds_],nf=CONT.arquivosDe(t[3]).length,sel=S.topSel===t[3];
    return '<button type="button" class="node '+st+(sel?' sel':'')+'" data-top="'+t[3]+'" aria-pressed="'+sel+'"><i></i><div><b>'+esc(t[0])+'</b><span>'+rotuloTop(t[3],ds_)+(nf?' · '+nf+(nf===1?' arquivo':' arquivos'):'')+'</span>'+seloPrio(t[3])+'</div></button>'}).join('');
-  return '<section class="card region d'+(ri%6)+'"><div class="reg-h">'+ring(pctDisc(x),68,7,x.n)+'<div class="grow"><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+x.q+' na prova · '+x.t.length+(x.t.length===1?' tópico':' tópicos')+'</span></div></div><div class="nodes">'+nodes+(x.t.length?'':'<p class="muted" style="grid-column:1/-1">Nenhum tópico ainda.</p>')+'</div><div class="reg-a"><button class="btn" type="button" data-novo-top="'+x.id+'">'+ic('plus')+'Novo tópico</button><button class="btn ghost" type="button" data-rem-disc="'+x.id+'">Remover disciplina</button></div><p class="src">Conteúdo enviado: '+rs.arquivos+(rs.arquivos===1?' arquivo':' arquivos')+', '+rs.trechos+(rs.trechos===1?' trecho de texto':' trechos de texto')+', '+nc+(nc===1?' cartão':' cartões')+'. Nenhuma pergunta aparece em dois modos.</p></section>'}).join('');
+  return '<section class="card region d'+(ri%6)+'"><div class="reg-h">'+ring(pctDisc(x),68,7,x.n)+'<div class="grow"><h2 class="h2">'+esc(x.n)+'</h2><span class="muted" style="font-size:13px">'+x.q+' na prova · '+x.t.length+(x.t.length===1?' tópico':' tópicos')+'</span></div></div><div class="nodes">'+nodes+(x.t.length?'':'<p class="muted" style="grid-column:1/-1">Nenhum tópico ainda.</p>')+'</div><div class="reg-a"><button class="btn" type="button" data-novo-top="'+x.id+'">'+ic('plus')+'Novo tópico</button><button class="btn ghost" type="button" data-rem-disc="'+x.id+'">Remover disciplina</button></div><p class="src">Conteúdo enviado: '+rs.arquivos+(rs.arquivos===1?' arquivo':' arquivos')+', '+rs.trechos+(rs.trechos===1?' trecho de texto':' trechos de texto')+', '+nc+(nc===1?' cartão':' cartões')+'. Nenhuma pergunta se repete entre questões e cartões.</p></section>'}).join('');
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Território</p><h1 class="h1">Mapa do edital</h1></div><button class="btn primary" type="button" id="add">'+ic('plus')+'Nova disciplina</button></header><p class="muted">Cada ponto acende pelo que você registra. Azul: estudado, com todas as partes do tópico lidas nas missões. Violeta: revisado, com um cartão lembrado depois de aprendido. Verde: dominado, com questão acertada depois de revisar. Apagado: sem registro. Para enviar material, use Enviar arquivos: o sistema escolhe o tópico. Toque em um tópico só para ver o que há nele.</p>'+
  envioGlobal()+prioResumo()+(regs||'<section class="card"><p class="muted">Nenhuma disciplina cadastrada. Toque em Nova disciplina.</p></section>')+painelTopico()+mapaCard()+prepGlobal()+'</div>'}
 
@@ -913,12 +960,11 @@ function dialogo(){
  return '<dialog id="dlg" class="dlg" aria-labelledby="dlg-t"><form method="dialog" id="dlg-f"><h2 class="h2" id="dlg-t">'+esc(tit)+'</h2>'+corpo+err+'<div class="dlg-a"><button class="btn" type="button" id="dlg-c">Cancelar</button><button class="btn primary" type="submit">'+ok+'</button></div></form></dialog>'}
 
 function fimOps(){
- var ok=S.vf.res.filter(Boolean).length,sk=(S.miss&&S.miss.sim?S.miss.sim:[]).filter(function(q,i){return S.sim.pick[i]===q.correta}).length;
+ var fq=S.q.fila||[],ok=fq.filter(function(id,i){var q=QB.get(id);return q&&S.q.pick[i]===q.correta}).length;
  var d=new Date(),sel=d.getDate()+' '+['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'][d.getMonth()]+' '+d.getFullYear();
  var kp=[];
- if(temPasso('vf'))kp.push([ok+'/'+nVf(),'V ou F certas']);
+ if(temPasso('q'))kp.push([ok+'/'+fq.length,'Questões certas']);
  if(temPasso('cards'))kp.push([S.cd.rated,'Cartões revistos']);
- if(temPasso('sim'))kp.push([sk+'/'+nSim(),'Simulado']);
  kp.push([S.erros.filter(function(e){return e.t.slice(0,10)===hoje()}).length,'Erros para o caderno']);
  return '<div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:12px;text-align:center"><div class="stamp"><span>Missão cumprida</span><small>'+sel+'</small></div><p class="muted">Os erros de hoje entram no Caderno de erros, dentro do Raio-X.</p></div><div class="summary">'+kp.map(function(x){return '<div class="card kpi"><span class="kpi-n">'+x[0]+'</span><span class="kpi-l">'+x[1]+'</span></div>'}).join('')+'</div><div style="text-align:center"><a class="btn" href="#raiox">Abrir o Raio-X</a></div>'}
 
@@ -934,19 +980,20 @@ function render(keep){
  app.innerHTML=shell(views[r](),r==='sessao')+dialogo();
  var dl=$('#dlg');if(dl&&!dl.open){try{dl.showModal();var f=$('input',dl);if(f)f.focus()}catch(e){}}
  window.scrollTo(0,keep?y:0);save();
+ if(window.VIA&&VIA.ligar){try{VIA.ligar($('#app'))}catch(e){}}   // ponto de extensão (dúvida sobre a questão), tolerante à ausência
 }
 window.addEventListener('hashchange',function(){render(false)});
 window.addEventListener('resize',function(){});
 
 function recAtivo(){return !!S.recall&&route()==='sessao'}
-function zerarMissao(manter){S.redDia=null;if(S.done&&!manter)S.miss=null;S.recall=!!(S.miss&&S.miss.rodada>0);S.step=0;S.vf={i:0,res:[]};S.cd={i:0,flip:false,rated:0,fila:null};S.sim={i:0,pick:[],calc:false};S.done=false;S.started=false;S.why='';S.plan='';S.chk={};S.opened={};S.area=-1}
+function zerarMissao(manter){S.redDia=null;if(S.done&&!manter)S.miss=null;S.recall=!!(S.miss&&S.miss.rodada>0);S.step=0;S.q={i:0,fila:null,pick:[],err:{},rev:{}};S.cd={i:0,flip:false,rated:0,fila:null};S.done=false;S.started=false;S.why='';S.plan='';S.chk={};S.opened={};S.area=-1}
 function nextStep(){
  emit('etapa_concluida',{etapa:S.step,passo:passoK()});
  var ult=S.step>=passos().length-1;
  S.step++;
+ if(passoK()==='q'){S.q={i:0,fila:null,pick:[],err:{},rev:{}};filaQ()}
  if(passoK()==='cards'){S.cd={i:0,flip:false,rated:0,fila:null};
-  if(!filaCartoes().length&&!AUTO.gerando()){emit('etapa_concluida',{etapa:S.step,passo:'cards',pulada:true});S.step++}}
- S.vf.i=Math.min(S.vf.i,Math.max(0,nVf()-1));
+  if(!filaCartoes().length&&!AUTO.gerando()){emit('etapa_concluida',{etapa:S.step,passo:'cards',pulada:true});S.step++;if(S.step>=passos().length)ult=true}}   // cartões agora podem ser a última fase: pular o passo conclui a missão
  if(ult)concluirMissao();
  render(false)}
 function concluirMissao(){
@@ -960,8 +1007,7 @@ function concluirMissao(){
    if(c.j>=m.n){c.fim=true;domReg(m.tid,'e')}
    (S.mapas[m.tid]=S.mapas[m.tid]||{})[m.j]={mapa:m.mapa,em:c.ult,dn:m.dn,tn:m.tn,j:m.j,n:m.n,rodada:m.rodada||0};
   }
-  var v=(S.vistos[m.tid]||[]).concat((m.vf||[]).map(function(x){return x.afirmacao}),(m.sim||[]).map(function(x){return x.enunciado}),(m.vf||[]).concat(m.sim||[]).filter(function(x){return x.assinatura}).map(function(x){return x.assinatura}));
-  S.vistos[m.tid]=v.slice(-300);
+  // as questões já usadas ficam no banco (QB), com o estado de cada uma: não há mais lista de perguntas vistas na missão
  }
  if(S.dias.indexOf(hoje())<0)S.dias.push(hoje());
  emit('missao_concluida',{xp:S.xp,topico_id:m?m.tid:null,parte:m?m.j+1:null,de:m?m.n:null});
@@ -981,15 +1027,18 @@ document.addEventListener('click',function(ev){
  if(t.dataset.rv){if(recAtivo()){S.opened[t.dataset.rv]=true;render(true)}return}
  if(t.dataset.ar!==undefined){S.area=+t.dataset.ar;if(recAtivo()){S.opened.d=true}render(true);return}
  if(t.dataset.d){S.openD=S.openD===t.dataset.d?'':t.dataset.d;render(true);return}
- if(t.dataset.v!==undefined){var i=S.vf.i,Q=S.miss.vf[i],ok=(t.dataset.v==='1')===!!Q.gabarito,porque=S.why.trim();S.vf.res[i]=ok;S.why='';VOZ.limpar('why');emit('vf_resposta',{i:i,ok:ok});registrarResp('vf',i,ok,Q);
-  if(!ok){S.vf.err=S.vf.err||{};S.vf.err[i]=registrarErro('vf',i,'Marquei '+(t.dataset.v==='1'?'Verdadeiro':'Falso')+'.'+(porque?' Meu motivo: '+porque:''),Q.comentario,fonteCurta(Q.fonte),Q.afirmacao)}
-  if(ok)addXp(10);render(true);return}
+ if(t.dataset.o!==undefined){
+  var qi=S.q.i,Q=qAtual();if(!Q||S.q.pick[qi]!==undefined)return;
+  var qk=+t.dataset.o,qok=qk===Q.correta,porque=S.why.trim();
+  S.q.pick[qi]=qk;S.why='';VOZ.limpar('why');
+  registrarResp('q',qi,qok,Q);
+  if(!qok){S.q.err=S.q.err||{};S.q.err[qi]=registrarErro('q',qi,'Marquei '+'ABCDE'[qk]+') '+Q.alternativas[qk]+'.'+(porque?' Meu motivo: '+porque:''),'Alternativa '+'ABCDE'[Q.correta]+') '+Q.alternativas[Q.correta]+'. '+((Q.porques&&Q.porques[Q.correta])||''),fonteCurta(Q.fonte),Q.enunciado,Q.topico_id)}
+  if(qok)addXp(15);
+  QB.responder(Q.id,qk,{posicao:qi,revisao_missao:!!(S.q.rev&&S.q.rev[Q.id])}).catch(function(){toast('Não foi possível guardar a resposta')});
+  render(true);return}
  if(t.id==='flip'){S.cd.flip=!S.cd.flip;render(true);return}
  if(t.dataset.r){var cc=cardAtual();if(!cc||avaliando)return;avaliando=true;if(window.VIA)VIA.aoAvaliar(cc.id,+t.dataset.r);
   SRS.avaliar(cc,+t.dataset.r).then(function(r){avaliando=false;emit('cartao_avaliado',r.evento);if(r.evento.revisao&&r.evento.revisao.estado_antes===2&&r.evento.nota>=3){if(cc.topico_id)domReg(cc.topico_id,'r')};S.cd.rated++;S.cd.flip=false;addXp(5);if(S.cd.i<filaCartoes().length-1){S.cd.i++;render(false)}else{nextStep()}}).catch(function(){avaliando=false;toast('Não foi possível salvar o cartão')});return}
- if(t.dataset.o!==undefined){var j=S.sim.i,k=+t.dataset.o,qs=S.miss.sim[j],cor=qs.correta;S.sim.pick[j]=k;emit('sim_resposta',{i:j,k:k,ok:k===cor});registrarResp('sim',j,k===cor,qs);
-  if(k!==cor){S.sim.err=S.sim.err||{};S.sim.err[j]=registrarErro('sim',j,'Marquei '+'ABCDE'[k]+') '+qs.alternativas[k],'Alternativa '+'ABCDE'[cor]+') '+qs.alternativas[cor]+'. '+qs.porques[cor],fonteCurta(qs.fonte),qs.enunciado)}
-  if(k===cor)addXp(15);render(true);return}
  if(t.dataset.cx){var a=t.dataset.cx.split(':'),er=erroPorId(a[0]);if(er){er.caixa=er.caixa===a[1]?null:a[1];if(er.caixa!=='banca')er.truque=null;emit('erro_classificado',{id:er.id,caixa:er.caixa,truque:er.truque});render(true)}return}
  if(t.dataset.tq){var b=t.dataset.tq.split(':'),e2=erroPorId(b[0]);if(e2){e2.truque=e2.truque===b[1]?null:b[1];emit('erro_classificado',{id:e2.id,caixa:e2.caixa,truque:e2.truque});render(true)}return}
  if(t.dataset.res){var e3=erroPorId(t.dataset.res);if(e3){e3.resolvido=!e3.resolvido;emit('erro_classificado',{id:e3.id,caixa:e3.caixa,truque:e3.truque,resolvido:e3.resolvido});render(true)}return}
@@ -1019,12 +1068,10 @@ document.addEventListener('click',function(ev){
  if(t.dataset.rx){S.rx=t.dataset.rx;render(true);return}
  if(t.dataset.fx){S.fx=t.dataset.fx;render(true);return}
  if(t.id==='descanso'){if(S.descansos.indexOf(hoje())<0){S.descansos.push(hoje());if(!S.started)S.redDia=null;emit('dia_descanso',{dia:hoje()})}toast('Descanso registrado. Nada foi zerado.');render(true);return}
- if(t.id==='calc'){S.sim.calc=!S.sim.calc;render(true);return}
  if(t.id==='next'){
   var s=S.step,k=passoK();
   if(s>=passos().length){S.done=true;go('inicio');return}
-  if(k==='vf'){if(S.vf.i<nVf()-1){S.vf.i++;render(false)}else{nextStep()}return}
-  if(k==='sim'){if(S.sim.i<nSim()-1){S.sim.i++;S.sim.calc=false;render(false)}else{nextStep()}return}
+  if(k==='q'){if(S.q.i<nQ()-1){S.q.i++;render(false)}else{nextStep()}return}
   nextStep();return
  }
  if(t.dataset.mic){VOZ.alternar(t.dataset.mic);return}
@@ -1098,13 +1145,15 @@ DB.pronto.then(function(){return DB.get('estado')}).then(function(sv){
  if(sv&&sv.xpv!==2){S.xp=Math.max(0,(+sv.xp||0)-840);S.xpv=2;mudou=true}
  ['dom','resp','erros','dias','descansos','pend','ger','redacoes','gerD','cob','mapas','vistos'].forEach(function(c){if(!S[c]||typeof S[c]!=='object'){S[c]=(c==='dom'||c==='ger'||c==='gerD'||c==='cob'||c==='mapas'||c==='vistos')?{}:[];mudou=true}});
  if(S.miss===undefined)S.miss=null;
+ if(!S.q||typeof S.q!=='object'||!Array.isArray(S.q.pick)){S.q={i:0,fila:null,pick:[],err:{},rev:{}};mudou=true}
+ if(!S.q.err)S.q.err={};if(!S.q.rev)S.q.rev={};
  if(sv&&sv.limpo!==1){S.limpo=1;S.dom={};S.resp=S.resp.filter(function(x){return x.topico!==DEMO_TOP});S.erros=S.erros.filter(function(e){return e.topico!==DEMO_TOP});S.xp=0;S.xpv=2;S.dias=[];S.miss=null;mudou=true}
  if(S.red===undefined)S.red=null;
  if(S.diaMissao!==hoje()){zerarMissao();S.diaMissao=hoje();mudou=true}
  lastSaved=mudou?'':JSON.stringify(snapshot());
  if(migrado||mudou){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
  return SYNC.iniciar();
-}).then(function(){return SRS.iniciar([])}).then(function(){return SRS.remover(DEMO_CARDS)}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){return window.PRIO?PRIO.carregar():null}).catch(function(){}).then(function(){render(false);if(route()==='disciplinas')prepCarregar();if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar();
+}).then(function(){return SRS.iniciar([])}).then(function(){return SRS.remover(DEMO_CARDS)}).then(function(){if(window.QB){QB.ligar({emitir:emit});return QB.iniciar()}}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){return window.PRIO?PRIO.carregar():null}).catch(function(){}).then(function(){render(false);if(route()==='disciplinas')prepCarregar();if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar();
  AUTO.iniciar({S:S,IA:IA,UI:UI,iaChamar:iaChamar,iaPronta:iaPronta,tokenApp:tokenApp,garantirIA:garantirIA,janelasDe:janelasDe,topicosComTexto:topicosComTexto,uuid:uuid,emit:emit,render:render,rerender:rerenderSeguro,route:route,hoje:hoje,save:save,normT:normT,passoK:passoK,
   prepararMissao:prepararMissao,missPronta:missPronta,prontaDe:prontaDe,planejar:planejar,preencherMissao:preencherMissao,virarDia:virarDia});
 });
