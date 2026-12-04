@@ -1187,7 +1187,9 @@ document.addEventListener('click',function(ev){
  if(t.id==='start'){
   if(S.done){S.started=true;S.step=passos().length;go('sessao');return}
   // Há parte nova a preparar (a missão ainda não está pronta e há como prepará-la agora)? Então prepara e entra sozinho; senão começa já pelo que o dia tem.
-  var u0=diaHoje(),prep=!S.started&&!missPronta()&&S.descansos.indexOf(hoje())<0&&!!alvo()&&!preMissao()&&!(UI.mfalha&&Date.now()<UI.mfalha.ate);
+  var u0=diaHoje();
+  var al0=(!S.started&&!missPronta()&&S.descansos.indexOf(hoje())<0)?alvo():null;
+  var prep=!!al0&&(!preMissao()||!!(window.CALC&&CALC.temFamilia(al0.tid,al0.nome)))&&!(UI.mfalha&&Date.now()<UI.mfalha.ate);   // sem IA, tópico de cálculo ainda monta a missão local (semIA)
   var efet=u0.blocos.filter(function(b){return b.tipo!=='novo'||missPronta()}).length;   // a parte nova só conta depois de preparada
   if(efet&&!prep){iniciarDia();go('sessao');return}
   prepararMissao();return}

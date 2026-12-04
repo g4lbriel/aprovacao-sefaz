@@ -35,7 +35,7 @@
       cartao_rev: 0.5, cartao_novo: 0.5, questao_rev: 1.5, questao_nova: 1.5,
       mapa_novo: 12, mapa_recordacao: 8, releitura: 6, redacao: 60
     },
-    TETO: { cartoes_rev: 60, questoes_rev: 20, releituras: 2, nao_vistas: 4 },   // máximo por dia de cada tipo de revisão
+    TETO: { cartoes_rev: 60, questoes_rev: 20, releituras: 2, nao_vistas: 0 },   // máximo por dia de cada tipo de revisão. nao_vistas (questões ainda não vistas de partes lidas, na folga) está desligado: consumiria o banco das próximas consolidações
     PARTILHA: { rev_cartoes: 0.45, rev_questoes: 0.35, releitura: 0.2 },        // fatia do tempo de revisão de cada tipo (a sobra passa adiante)
     REV_MIN_GARANTIDO: 15,                                    // tempo de revisão que o novo nunca tira
     NOVO: {
