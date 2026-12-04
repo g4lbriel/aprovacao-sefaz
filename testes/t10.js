@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {B,sleep,LOGICA,preparar,iniciar,certa,esperarAuto,tipos}=require('./lib');
+const {B,sleep,LOGICA,preparar,passarRevisoes,iniciar,certa,esperarAuto,tipos}=require('./lib');
 const fake=async()=>(await fetch(B+'/__fake')).json();
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 (async()=>{
@@ -107,7 +107,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
    const tp0=(await tipos()).filter(x=>x==='mapa'||x==='questoes').length;
    await pg.click('#start');await pg.waitForSelector('#next',{timeout:20000});
    ok((await tipos()).filter(x=>x==='mapa'||x==='questoes').length===tp0,'a parte 2 já estava pronta: nenhuma chamada nova de mapa ou questões');
-   await pg.click('#next');
+   await passarRevisoes(pg);await pg.click('#next');
   }
   ok(!(await pg.evaluate(()=>/PMBOK/.test(document.body.innerText))),'sem resto de exemplo');
   ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'sem rolagem horizontal');

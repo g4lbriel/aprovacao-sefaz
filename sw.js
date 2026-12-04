@@ -1,5 +1,5 @@
-const V='aprovacao-v22';
-const SHELL=['/','/index.html','/base.css','/theme.css','/gate.css','/gate.js','/vendor/ts-fsrs.umd.js','/vendor/fflate.umd.js','/db.js','/voz.js','/voz-ia.js','/via.css','/sync.js','/srs.js','/conteudo.js','/importar.js','/prioridade.js','/prioridade.json','/redacao-plano.js','/calculo.js','/questoes.js','/leitura.js','/auto.js','/limpeza.js','/historico.js','/historico.css','/vendor/pdf.min.mjs','/vendor/pdf.worker.min.mjs','/app.js','/manifest.webmanifest','/icon.svg'];
+const V='aprovacao-v23';
+const SHELL=['/','/index.html','/base.css','/theme.css','/gate.css','/gate.js','/vendor/ts-fsrs.umd.js','/vendor/fflate.umd.js','/db.js','/voz.js','/voz-ia.js','/via.css','/sync.js','/srs.js','/conteudo.js','/importar.js','/prioridade.js','/prioridade.json','/redacao-plano.js','/agenda.js','/prioridade-aliases.json','/agenda.css','/calculo.js','/questoes.js','/leitura.js','/auto.js','/limpeza.js','/historico.js','/historico.css','/vendor/pdf.min.mjs','/vendor/pdf.worker.min.mjs','/app.js','/manifest.webmanifest','/icon.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

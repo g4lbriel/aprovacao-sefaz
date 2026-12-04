@@ -9,7 +9,7 @@ const DIA = /^\d{4}-\d{2}-\d{2}$/;
 // Eventos que a aba Histórico lê de volta (api/historico.js) e o aparelho espelha no IndexedDB.
 const TIPOS_HISTORICO = [
   'missao_salva', 'missao_concluida', 'vf_resposta', 'sim_resposta', 'questao_respondida', 'cartao_avaliado', 'cartao_criado',
-  'cartao_sugerido', 'cartao_descartado', 'erro_registrado', 'erro_classificado', 'dia_descanso',
+  'cartao_sugerido', 'cartao_descartado', 'erro_registrado', 'erro_classificado', 'dia_descanso', 'dia_concluido', 'releitura_concluida',
   'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada', 'resposta_falada', 'duvida_tirada'
 ];
 // Eventos com conteúdo grande (mapa, questões, correção completa) têm limite maior que o padrão.
@@ -224,7 +224,11 @@ function registros(linhas) {
         break;
       }
       case 'dia_descanso': {
-        if (typeof p.dia === 'string' && DIA.test(p.dia)) juntar(R.dias, p.dia + ':d', { dia: p.dia, descanso: true, atualizado_em: ts });
+        if (typeof p.dia === 'string' && DIA.test(p.dia)) juntar(R.dias, p.dia + ':d', { dia: p.dia, descanso: p.desfeito !== true, atualizado_em: ts });
+        break;
+      }
+      case 'dia_concluido': {
+        if (typeof p.dia === 'string' && DIA.test(p.dia)) juntar(R.dias, p.dia + ':e', { dia: p.dia, estudado: true, atualizado_em: ts });
         break;
       }
       case 'missao_concluida': {

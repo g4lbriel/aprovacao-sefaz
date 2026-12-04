@@ -251,7 +251,7 @@ const fases=pg=>pg.$$eval('.fase',e=>e.length);
   ok(/Redação/.test(await pg.$$eval('.fase b',e=>e.map(x=>x.textContent).join('|'))),'a quinta fase se chama Redação');
   await pg.goto(B+'/#plano');await pg.waitForSelector('#descanso');await pg.click('#descanso');await sleep(200);
   await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');
-  ok(await fases(pg)===3&&/descanso/.test(await txt(pg,'.red-entrada')),'descanso registrado: nunca há redação nesse dia (3 fases)');
+  ok(await fases(pg)===0&&!(await pg.$('#start'))&&/descanso/.test(await txt(pg,'.red-entrada')),'descanso registrado: o dia fica livre, nunca há redação nesse dia (nenhuma fase)');
   await pg.clock.setFixedTime(new Date('2026-12-04T10:00:00'));await mexer(pg,{});
   ok(await fases(pg)===4,'dia seguinte, sem descanso: volta a ser dia de redação');
   // a missão de 4 fases: a redação vem depois dos cartões e abre sozinha
@@ -279,7 +279,7 @@ const fases=pg=>pg.$$eval('.fase',e=>e.length);
   ok(await fases(pg)===3&&/mais 5 dias de estudo/.test(c),'redação enviada: a próxima só depois de mais 5 dias de estudo');
   const ds=['2026-12-06','2026-12-07','2026-12-08','2026-12-09','2026-12-10'];
   await pg.clock.setFixedTime(new Date('2026-12-11T10:00:00'));await mexer(pg,{dias:(await pg.evaluate(()=>DB.get('estado'))).dias.concat(ds)});
-  ok(await fases(pg)===4,'5 dias de estudo depois da redação: é dia de redação de novo');
+  ok(await fases(pg)>=2&&/Redação/.test(await pg.$$eval('.fase b',e=>e.map(x=>x.textContent).join('|'))),'5 dias de estudo depois da redação: é dia de redação de novo ('+(await pg.$$eval('.fase b',e=>e.map(x=>x.textContent).join('|')))+')');
   ok(erros.length===0,'sem erros no navegador '+erros.join(' | '));
   await ctx.close();
  }

@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {B,sleep,LOGICA,txt:txt0,preparar,iniciar,passarQuestoes,passarCartoes,fimMissao,abrirClassificador}=require('./lib');
+const {B,sleep,LOGICA,txt:txt0,preparar,planoPronto,passarRevisoes,iniciar,passarQuestoes,passarCartoes,fimMissao,abrirClassificador}=require('./lib');
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 (async()=>{
  const br=await chromium.launch();
@@ -30,8 +30,12 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok(true,'o endereço antigo #mapas leva ao Edital');
   ok(await pg.$$eval('.node',e=>e.every(n=>/Sem registro/.test(n.textContent))),'edital: todos os tópicos sem registro');
   ok(!/%/.test(await pg.$eval('.region','e=>e.querySelector(".node").textContent')),'tópicos sem porcentagem inventada');
+  // o descanso registrado esvazia o dia (sem botão de iniciar); desfazer devolve a missão
+  await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');
+  ok(!(await pg.$('#start'))&&/descanso/i.test(await txt('.brief')),'dia de descanso: sem botão de iniciar e com o motivo');
+  await pg.click('#desfazer-descanso');await planoPronto(pg);
   // dia 1: parte 1 do tópico, com dois erros nas questões
-  await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');await iniciar(pg);
+  await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');await planoPronto(pg);await iniciar(pg);
   const resp=['e','e']; // as duas primeiras de propósito erradas
   const nq=await passarQuestoes(pg,resp,async(i,acertou)=>{
    if(i===0){ok(!acertou,'primeira questão errada de propósito');await abrirClassificador(pg);await pg.click('[data-cx$=":banca"]');await pg.waitForSelector('[data-tq]');await pg.click('[data-tq$=":absoluta"]')}
@@ -66,9 +70,10 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok(true,'após recarregar o caderno continua aqui');
   // dia 2: última parte do tópico, tudo certo; o tópico passa a Estudado
   await pg.clock.setFixedTime(new Date('2026-12-04T10:00:00'));
-  await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');
-  ok(await fases()===3&&/parte 2 de 2/.test(await txt()),'novo dia: missão volta ao início, agora na parte 2 de 2');
+  await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');await planoPronto(pg);
+  ok(await fases()>=3&&/parte 2 de 2/.test(await txt()),'novo dia: missão volta ao início, agora na parte 2 de 2 (com a revisão dos erros de ontem antes, se houver)');
   await iniciar(pg);
+  await passarRevisoes(pg);await pg.waitForSelector('.sheet');
   ok(!(await pg.$('.sheet.recall')),'tópico ainda não lido por inteiro: mapa completo');
   await passarQuestoes(pg);
   await passarCartoes(pg);await fimMissao(pg);
@@ -77,15 +82,15 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok(await pg.$$eval('.node',e=>e.filter(n=>/Estudado/.test(n.textContent)).length)===1,'leu todas as partes: tópico Estudado');
   // dia 3: tudo coberto, consolidação; revisa o cartão. As questões vêm antes dos cartões, então o dia 4 acerta questão depois de revisar => Dominado
   await pg.clock.setFixedTime(new Date('2026-12-16T10:00:00'));
-  await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');
+  await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');await planoPronto(pg);
   t=await txt();
   ok(/fase de consolidação/i.test(t)&&/Lógica proposicional/.test(t)&&/parte 1 de 2/.test(t),'tudo lido: o planejador entra em consolidação e volta ao tópico mais fraco');
-  await iniciar(pg);
+  await iniciar(pg);await passarRevisoes(pg);await pg.waitForSelector('.sheet');
   ok(!!(await pg.$('.sheet.recall'))&&!(await pg.$('#rc')),'tópico já lido: o mapa abre sozinho em recordação, sem botão para escolher');
   await passarQuestoes(pg);await passarCartoes(pg);await fimMissao(pg);
   await pg.clock.setFixedTime(new Date('2026-12-17T10:00:00'));
-  await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');
-  await iniciar(pg);await passarQuestoes(pg);await passarCartoes(pg);await fimMissao(pg);
+  await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');await planoPronto(pg);
+  await iniciar(pg);await passarRevisoes(pg);await passarQuestoes(pg);await passarCartoes(pg);await fimMissao(pg);
   await pg.goto(B+'/#disciplinas');await pg.waitForSelector('.node');
   ok(await pg.$$eval('.node',e=>e.filter(n=>/Dominado/.test(n.textContent)).length)===1,'revisou e acertou questão: tópico Dominado');
   if(!(await pg.$('#mapa-top')))await pg.click('[data-top="'+LOGICA+'"]');await pg.waitForSelector('#mapa-top');

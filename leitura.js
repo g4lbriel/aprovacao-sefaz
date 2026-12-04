@@ -77,8 +77,14 @@ function adicionarCartoes(tid,cartoes){
 function pulada(chave){var p=pulos[chave];return !!(p&&p.n>=3)}
 // Primeiro as janelas da missão de hoje e de amanhã, depois os tópicos na ordem do catálogo (a etapa do plano refina isto).
 function proximo(){
+ // carrega as janelas de todos os tópicos (ficam em cache) para a ordem do plano poder ser calculada
+ return Promise.all(X.topicosComTexto().map(function(o){return X.janelasDe(o.tid).catch(function(){})})).then(proximoNaOrdem);
+}
+function proximoNaOrdem(){
  var S=X.S,fila=[];
  [S.done?null:S.miss,S.prox].forEach(function(m){if(m&&m.tid&&m.tid!==CONT.SEM_TOPICO)fila.push({tid:m.tid,j:m.j,urgente:true})});
+ var plano=X.ordemPlano?X.ordemPlano():null;   // a ordem do plano do dia (hoje, amanhã, núcleo por peso, resto); sem ela vale a ordem do catálogo
+ (plano||[]).forEach(function(o){if(o.tid!==CONT.SEM_TOPICO)fila.push({tid:o.tid,j:o.j,plano:true})});
  X.topicosComTexto().forEach(function(o){if(o.tid!==CONT.SEM_TOPICO)fila.push({tid:o.tid})});
  function acha(i){
   if(i>=fila.length)return Promise.resolve(null);
@@ -86,7 +92,7 @@ function proximo(){
   if(!CONT.topico(it.tid))return acha(i+1);
   return X.janelasDe(it.tid).then(function(J){
    if(!J.js.length)return acha(i+1);
-   var ks=it.urgente?[Math.min(it.j,J.js.length-1)]:J.js.map(function(_,k){return k});
+   var ks=(it.urgente||it.plano)?[Math.min(it.j,J.js.length-1)]:J.js.map(function(_,k){return k});
    for(var n=0;n<ks.length;n++){
     var k=ks[n],p=faltam(it.tid,J,k);
     if(p.length&&!pulada(chaveJanela(J,k)))return {tid:it.tid,idx:k,J:J,chave:chaveJanela(J,k),passos:p,urgente:!!it.urgente};

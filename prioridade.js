@@ -8,6 +8,10 @@ var ALVO=0.8,CAUDA=0.05,DOM_ROT=['sem registro','estudado','revisado','dominado'
 var CLASSES=['nucleo','complementar','fora_do_foco'];
 var ROTULO={nucleo:'Núcleo',complementar:'Complementar',fora_do_foco:'Fora do foco'};
 var D=null,CLS=null,MED=50,CARREGANDO=null;
+// Casamento por NOME: o catálogo do Gabriel nasce da importação (UUIDs novos), então o peso é achado pelo nome do tópico
+// (sem acento, caixa e pontuação) e por sinônimos de prioridade-aliases.json. BIND guarda tid -> { k: chave do peso, via, div }.
+var ALIAS={},INTEIRAS={},BIND={};
+function norm(s){return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 
 function num(x){x=+x;return isFinite(x)?x:null}
 function soma(l){return l.reduce(function(a,x){return a+x.p},0)}
@@ -62,19 +66,92 @@ function configurar(j){
  D=d;
  var m={};Object.keys(d.topicos).forEach(function(k){m[k]={peso:d.topicos[k].peso,forcar:d.topicos[k].forcar}});
  CLS=classificar(m,d.parametros);
+ var pn=Object.keys(d.topicos).filter(function(k){return CLS.mapa[k].classe==='nucleo'}).map(function(k){return d.topicos[k].peso});
+ CLS.minNuc=pn.length?Math.min.apply(null,pn):Infinity;
  MED=mediana(Object.keys(d.topicos).map(function(k){return d.topicos[k].peso}));
+ DIVIDIR_DISC=!!(ALIAS_BRUTO&&ALIAS_BRUTO.dividir_disciplina);BIND={};montarAlias(ALIAS_BRUTO);
  return true;
 }
-function limpar(){D=null;CLS=null;MED=50}
+function limpar(){D=null;CLS=null;MED=50;BIND={}}
 function pronto(){return !!D}
 function dados(){return D}
+
+
+/* ---- Aliases (prioridade-aliases.json): { aliases: { "Nome canônico do peso": ["sinônimo", ...] }, disciplinas_inteiras: ["Nome canônico", ...] } ---- */
+var ALIAS_BRUTO=null,DIVIDIR_DISC=false;
+function configurarAliases(j){
+ ALIAS_BRUTO=(j&&typeof j==='object'&&j.aliases&&typeof j.aliases==='object')?j:null;
+ DIVIDIR_DISC=!!(ALIAS_BRUTO&&ALIAS_BRUTO.dividir_disciplina);BIND={};montarAlias(ALIAS_BRUTO);
+ return !!ALIAS_BRUTO;
+}
+function montarAlias(j){
+ ALIAS={};INTEIRAS={};
+ if(!D)return;
+ var porNome={};Object.keys(D.topicos).forEach(function(k){porNome[norm(D.topicos[k].nome)]=k;ALIAS[k]=[norm(D.topicos[k].nome)]});
+ if(!j)return;
+ Object.keys(j.aliases).forEach(function(nome){
+  var k=porNome[norm(nome)];if(!k||!Array.isArray(j.aliases[nome]))return;
+  j.aliases[nome].forEach(function(a){var n=norm(a);if(n&&ALIAS[k].indexOf(n)<0)ALIAS[k].push(n)});
+ });
+ (Array.isArray(j.disciplinas_inteiras)?j.disciplinas_inteiras:[]).forEach(function(nome){var k=porNome[norm(nome)];if(k)INTEIRAS[k]=1});
+}
+// Pontuação de um nome contra os nomes de uma chave: igual vale 1000 + tamanho; contido (alias de 2 palavras ou mais, como palavras inteiras) vale o tamanho.
+function pontuar(nn,lista){
+ var melhor=0,pad=' '+nn+' ';
+ lista.forEach(function(a){
+  if(a===nn)melhor=Math.max(melhor,1000+a.length);
+  else if(a.indexOf(' ')>0&&pad.indexOf(' '+a+' ')>=0)melhor=Math.max(melhor,a.length);
+ });
+ return melhor;
+}
+function acharChave(nome){
+ var nn=norm(nome);if(!D||!nn)return null;
+ var melhor=0,k0=null,amb=false;
+ Object.keys(ALIAS).forEach(function(k){
+  var p=pontuar(nn,ALIAS[k]);if(!p)return;
+  if(p>melhor){melhor=p;k0=k;amb=false}else if(p===melhor&&k!==k0)amb=true;
+ });
+ return amb?null:k0;
+}
+/* Liga cada tópico do catálogo (lista de { tid, nome, disc }) ao peso certo. Recalcula tudo: o peso de uma chave que vários tópicos
+   compartilham (por exemplo "Redes de Computadores" e "Segurança da Informação" no mesmo peso de Redes e segurança) é dividido entre eles.
+   Tópico de uma disciplina inteira do edital (Português, Direito, Contabilidade...) sem nome conhecido herda o peso da disciplina, dividido. */
+function vincular(lista){
+ if(!D)return {};
+ var nb={},cont={},cd={};
+ lista.forEach(function(x){
+  var k=D.topicos[x.tid]?x.tid:acharChave(x.nome);
+  if(k){nb[x.tid]={k:k,via:D.topicos[x.tid]?'id':'nome',div:1};cont[k]=(cont[k]||0)+1}
+ });
+ lista.forEach(function(x){
+  if(nb[x.tid])return;
+  var kd=acharChave(x.disc);
+  if(kd&&INTEIRAS[kd]){nb[x.tid]={k:kd,via:'disciplina',div:1};cd[kd]=(cd[kd]||0)+1;cont[kd]=(cont[kd]||0)+1}
+ });
+ Object.keys(nb).forEach(function(t){var b=nb[t];b.div=(INTEIRAS[b.k]&&!DIVIDIR_DISC)?1:Math.max(1,cont[b.k]||1)});   // disciplina inteira: cada tópico leva o peso da disciplina
+ BIND=nb;return nb;
+}
+// Liga só o que ainda não está ligado (sem mudar a divisão dos já ligados).
+function vincularNovos(lista){
+ if(!D)return;
+ lista.forEach(function(x){
+  if(BIND[x.tid]||D.topicos[x.tid])return;
+  var k=acharChave(x.nome);if(k){BIND[x.tid]={k:k,via:'nome',div:1};return}
+  var kd=x.disc&&acharChave(x.disc);if(kd&&INTEIRAS[kd])BIND[x.tid]={k:kd,via:'disciplina',div:1};
+ });
+}
 
 /* Um tópico sem peso (criado depois pelo usuário) é tratado como médio: peso na mediana, complementar. Nunca quebra nada. */
 function info(tid){
  if(!D)return null;
- var t=D.topicos[tid];
- if(t){var c=CLS.mapa[tid];return {tid:tid,conhecido:true,peso:t.peso,classe:c.classe,rotulo:ROTULO[c.classe],pos:c.pos,nNucleo:CLS.nNucleo,confianca:t.confianca,motivo:t.motivo}}
- return {tid:tid,conhecido:false,peso:MED,classe:'complementar',rotulo:ROTULO.complementar,pos:null,nNucleo:CLS.nNucleo,confianca:'baixa',motivo:'Tópico sem peso definido, tratado como médio.'};
+ var b=BIND[tid],k=b?b.k:(D.topicos[tid]?tid:null),t=k&&D.topicos[k];
+ if(t){
+  var c=CLS.mapa[k],peso=t.peso,classe=c.classe,pos=c.pos,div=b?b.div:1;
+  if(div>1){peso=Math.round(peso/div*10)/10;pos=null;if(classe==='nucleo'&&peso<CLS.minNuc)classe='complementar'}
+  if(b&&b.via==='disciplina'&&classe==='fora_do_foco')classe='complementar';
+  return {tid:tid,conhecido:true,chave:k,via:b?b.via:'id',div:div,peso:peso,classe:classe,rotulo:ROTULO[classe],pos:pos,nNucleo:CLS.nNucleo,confianca:t.confianca,motivo:t.motivo}
+ }
+ return {tid:tid,conhecido:false,chave:null,via:null,div:1,peso:MED,classe:'complementar',rotulo:'Peso médio',pos:null,nNucleo:CLS.nNucleo,confianca:'baixa',motivo:'Tópico sem peso definido, tratado como médio.'};
 }
 function resumo(tids){
  var r={n:0,nucleo:0,complementar:0,fora:0,semPeso:0};
@@ -97,6 +174,7 @@ function pontosPorDisciplina(){
 function escolher(l,cob,dom){
  if(!D)return undefined;
  cob=cob||{};dom=dom||function(){return 0};
+ vincularNovos(l);
  var it=l.map(function(x,i){return {x:x,i:i,f:info(x.tid),c:cob[x.tid]||null}});
  var el=it.filter(function(y){return y.f.classe!=='fora_do_foco'});
  if(!el.length)return null;
@@ -132,6 +210,19 @@ function frase(a,f){
  return t.trim();
 }
 
+/* Carrega prioridade-aliases.json do mesmo jeito (rede, cópia no IndexedDB). Sem ele, só o nome exato do arquivo de pesos casa. */
+function carregarAliases(url){
+ var DBx=raiz.DB;
+ return new Promise(function(ok,no){
+  if(typeof fetch!=='function')return no(new Error('sem fetch'));
+  var t=setTimeout(function(){no(new Error('tempo'))},5000);
+  fetch(url||'prioridade-aliases.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('http');return r.json()}).then(function(j){clearTimeout(t);ok(j)},function(e){clearTimeout(t);no(e)});
+ }).then(function(j){
+  if(!configurarAliases(j))throw new Error('inválido');
+  try{if(DBx&&DBx.set)DBx.set('prioridade_aliases',j)}catch(e){}
+  return true;
+ }).catch(function(){return (DBx&&DBx.get?DBx.get('prioridade_aliases'):Promise.resolve(null)).then(function(j){return j?configurarAliases(j):false}).catch(function(){return false})});
+}
 /* Carrega prioridade.json (rede primeiro, cópia no IndexedDB se a rede falhar). Sem nenhum dos dois, o planejador mantém o comportamento antigo. */
 function carregar(url){
  if(CARREGANDO)return CARREGANDO;
@@ -146,10 +237,10 @@ function carregar(url){
   if(!configurar(j))throw new Error('inválido');
   try{if(DBx&&DBx.set)DBx.set('prioridade',j)}catch(e){}
   return true;
- }).catch(daCopia).then(function(v){CARREGANDO=null;return v});
+ }).catch(daCopia).then(function(v){return carregarAliases().then(function(){CARREGANDO=null;return v})});
  return CARREGANDO;
 }
 
-var API={ALVO:ALVO,CAUDA:CAUDA,CLASSES:CLASSES,ROTULO:ROTULO,normalizar:normalizar,classificar:classificar,configurar:configurar,limpar:limpar,pronto:pronto,dados:dados,info:info,resumo:resumo,semTopico:semTopico,pontosPorDisciplina:pontosPorDisciplina,escolher:escolher,carregar:carregar};
+var API={norm:norm,configurarAliases:configurarAliases,carregarAliases:carregarAliases,vincular:vincular,acharChave:acharChave,ALVO:ALVO,CAUDA:CAUDA,CLASSES:CLASSES,ROTULO:ROTULO,normalizar:normalizar,classificar:classificar,configurar:configurar,limpar:limpar,pronto:pronto,dados:dados,info:info,resumo:resumo,semTopico:semTopico,pontosPorDisciplina:pontosPorDisciplina,escolher:escolher,carregar:carregar};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else raiz.PRIO=API;
 })(typeof window!=='undefined'?window:globalThis);

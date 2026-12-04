@@ -178,7 +178,23 @@ function gerar(){
   topicos
  };
 }
+// prioridade-aliases.json (sinônimos para casar pastas do Gabriel com os pesos por NOME): confere que cada nome canônico existe e que nenhum sinônimo aponta para dois tópicos.
+function conferirAliases(saida){
+ const f=path.join(RAIZ,'prioridade-aliases.json'),erros=[];
+ let A=null;try{A=JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){return ['prioridade-aliases.json ausente ou inválido']}
+ const nomes={};Object.keys(saida.topicos).forEach(k=>{nomes[norm(saida.topicos[k].nome)]=k});
+ const dono={};
+ Object.keys(A.aliases||{}).forEach(n=>{
+  const k=nomes[norm(n)];if(!k){erros.push('nome canônico sem peso em prioridade.json: '+n);return}
+  (A.aliases[n]||[]).forEach(a=>{const x=norm(a);if(!x)return;if(dono[x]&&dono[x]!==k)erros.push('sinônimo "'+a+'" aponta para dois tópicos');dono[x]=k;if(nomes[x]&&nomes[x]!==k)erros.push('sinônimo "'+a+'" é o nome de outro tópico')});
+ });
+ (A.disciplinas_inteiras||[]).forEach(n=>{if(!nomes[norm(n)])erros.push('disciplina inteira sem peso: '+n)});
+ Object.keys(saida.topicos).forEach(k=>{if(!(A.aliases||{})[saida.topicos[k].nome])erros.push('tópico sem linha de sinônimos (pode ficar vazia): '+saida.topicos[k].nome)});
+ return erros;
+}
 const saida=gerar(),alvo=path.join(RAIZ,'prioridade.json');
+const errosAlias=conferirAliases(saida);
+if(errosAlias.length){console.error('prioridade-aliases.json:\n - '+errosAlias.join('\n - '));if(verificar)process.exit(1)}
 const txt=JSON.stringify(saida,null,1)+'\n';
 if(verificar){
  const atual=JSON.parse(fs.readFileSync(alvo,'utf8')),a=Object.assign({},atual),b=Object.assign({},saida);delete a.atualizado_em;delete b.atualizado_em;

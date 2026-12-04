@@ -109,13 +109,21 @@ const PEG=['absoluta','vizinho','quem','inverteu','numero','nao_responde','sigla
   ok(/parte 2 de 2/.test(t),'dia 2: parte 2');
   const antesIds=vistasD1;
   await iniciar(pg);
+  // a revisão da questão errada ontem é um bloco próprio, antes da parte nova
+  await pg.waitForSelector('.qst');
+  t=await txt();
+  ok(/Questão 1 de 1/.test(t)&&/revisão/i.test(t)&&/Revisão de questões/.test(await txt('.study-t')),'dia 2: a revisão da questão errada vem primeiro, como bloco próprio: '+(t.match(/Questão \d+ de \d+/)||[''])[0]+' | '+(await txt('.study-t')).replace(/\s+/g,' '));
+  const dia2=[];
+  const lerQ=()=>pg.evaluate(()=>{const t=document.querySelector('.qst').textContent,q=QB.todas().find(x=>x.enunciado===t);return {id:q.id,c:q.correta,rev:/revisão/.test(document.querySelector('.study-body .eyebrow').textContent),vista:q.vista}});
+  dia2.push(await lerQ());
+  await pg.click('[data-o="'+dia2[0].c+'"]');await pg.click('#next');
+  await pg.waitForSelector('.sheet');
   await pg.click('#next');await pg.waitForSelector('.qst');
   t=await txt();
-  ok(/Questão 1 de 7/.test(t),'dia 2: 6 da parte nova mais 1 revisão (a que foi errada): '+(t.match(/Questão \d+ de \d+/)||[''])[0]);
-  const dia2=[];
-  for(let i=0;i<7;i++){
+  ok(/Questão 1 de 6/.test(t),'dia 2: depois, as 6 questões da parte nova: '+(t.match(/Questão \d+ de \d+/)||[''])[0]);
+  for(let i=0;i<6;i++){
    await pg.waitForSelector('.qst');
-   const info=await pg.evaluate(()=>{const t=document.querySelector('.qst').textContent,q=QB.todas().find(x=>x.enunciado===t);return {id:q.id,c:q.correta,rev:/revisão/.test(document.querySelector('.study-body .eyebrow').textContent),vista:q.vista}});
+   const info=await lerQ();
    dia2.push(info);
    await pg.click('[data-o="'+info.c+'"]');await pg.click('#next');await sleep(150);
   }
@@ -142,10 +150,10 @@ const PEG=['absoluta','vizinho','quem','inverteu','numero','nao_responde','sigla
   await pg.click('#start');await pg.waitForSelector('#next',{timeout:20000});
   ok((await tipos()).length===antesIA,'offline: nenhuma chamada à IA');
   t=await txt();
-  ok(/Mapa/i.test(t),'offline: abre no mapa que já estava preparado');
-  await pg.click('#next');await pg.waitForSelector('.qst');
+  ok(/Mapa|Revisão de questões/i.test(await txt('.study-t')),'offline: abre no mapa que já estava preparado (ou na revisão que vem antes dele)');
   const off=[];
-  for(let i=0;i<8;i++){
+  for(let i=0;i<14;i++){
+   if(await pg.$('.sheet')&&!(await pg.$('.qst')))await pg.click('#next');
    const tem=await pg.waitForSelector('.qst',{timeout:i?1200:3000}).catch(()=>null);if(!tem)break;
    const info=await pg.evaluate(()=>{const t=document.querySelector('.qst').textContent,q=QB.todas().find(x=>x.enunciado===t);return {id:q.id,c:q.correta,vista:q.vista,rev:/revisão/.test(document.querySelector('.study-body .eyebrow').textContent)}});
    off.push(info);

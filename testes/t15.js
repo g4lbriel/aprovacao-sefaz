@@ -2,7 +2,7 @@
 // Cobre: mistura com as questões da IA, resolução "Conferido por código", sem repetição entre dias, Raio-X, Histórico, registro no servidor,
 // missão sem rede e tópico sem família intacto.
 const {chromium}=require('playwright');
-const {B,sleep,preparar,iniciar,passarQuestoes,passarCartoes,fimMissao,txt,LOGICA}=require('./lib');
+const {B,sleep,preparar,passarRevisoes,iniciar,passarQuestoes,passarCartoes,fimMissao,txt,LOGICA}=require('./lib');
 const PORTUGUES='9d5f019f-703b-4b5d-a758-250a8cda859d';
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 const PROIB=/[—–−]/;
@@ -20,6 +20,7 @@ async function jogar(pg,{errar=[]}={}){
  const itens=await itensDe(pg,m.q);
  const fb=[],larg=[];
  const resp=[];errar.forEach(i=>{resp[i]='e'});
+ await passarRevisoes(pg);   // as revisões vencidas vêm antes da parte nova
  await passarQuestoes(pg,resp,async()=>{
   fb.push(await pg.evaluate(()=>{const t=(document.querySelector('.qst')||{}).textContent,q=QB.todas().find(x=>x.enunciado===t);return {o:q?q.origem:null,t:document.querySelector('.study-body').innerText}}));
   larg.push(await pg.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
@@ -105,7 +106,7 @@ const calcDe=l=>(l||[]).filter(x=>x&&x.origem==='calculo');
  for(let d=2;d<=3;d++){
   await novoDia(pg);
   J=await jogar(pg,{});m=J.m;it=J.itens;todas.push(it);
-  ok(it.length===6&&calcDe(it).length===3,'dia '+d+': 6 questões, 3 de cálculo');
+  ok(it.length===6&&calcDe(it).length===3,'dia '+d+': 6 questões, 3 de cálculo (obtido '+it.length+' e '+calcDe(it).length+')');
  }
  ok(reqs.length>=1&&reqs.every(r=>Array.isArray(r.evitar)&&r.evitar.every(s=>!/^calc:/.test(s))),'a IA recebe só o texto do que já foi visto, sem as assinaturas de cálculo ('+reqs.length+' chamadas)');
  const asin=[].concat(...todas.map(x=>calcDe(x).map(q=>q.assinatura)));
@@ -121,7 +122,7 @@ const calcDe=l=>(l||[]).filter(x=>x&&x.origem==='calculo');
  await novoDia(pg);
  await ctx.setOffline(true);await sleep(300);
  await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');
- await pg.click('#start');await pg.waitForSelector('#next',{timeout:25000});await sleep(900);
+ await pg.click('#start');await pg.waitForSelector('#next',{timeout:25000});await sleep(900);await passarRevisoes(pg);
  let eo=await estado(pg);m=eo.miss;
  ok(m&&m.local===true&&m.mapa&&m.mapa.local===true,'a missão abriu sem rede, com a folha de fórmulas no lugar do mapa');
  const itO=await itensDe(pg,m.q);

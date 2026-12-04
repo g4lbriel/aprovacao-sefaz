@@ -203,10 +203,13 @@ function iniciar(ponte){
  setInterval(function(){if(document.visibilityState==='visible')agendar(0)},CONFIG.TICK_MS);
 }
 // Cartões que entram na fila do estudo: revisões vencidas e uma quantidade limitada de novos, os do tópico de hoje primeiro.
-function montarFila(tidHoje){
+// opts.modo 'novos': só os cartões novos (as revisões vêm do bloco de revisão da agenda); opts.limite: quantos novos (padrão NOVOS_POR_MISSAO).
+function montarFila(tidHoje,opts){
+ opts=opts||{};
  var v=SRS.vencidos(),rev=v.filter(function(c){return c.fsrs.reps>0}),nov=v.filter(function(c){return c.fsrs.reps===0});
  nov.sort(function(a,b){var pa=a.topico_id===tidHoje?0:1,pb=b.topico_id===tidHoje?0:1;return pa-pb||new Date(a.due)-new Date(b.due)});
- return rev.concat(nov.slice(0,CONFIG.NOVOS_POR_MISSAO)).map(function(c){return c.id});
+ var n=opts.limite||CONFIG.NOVOS_POR_MISSAO;
+ return (opts.modo==='novos'?[]:rev).concat(nov.slice(0,n)).map(function(c){return c.id});
 }
 function gerando(){return busyLeit}
 
