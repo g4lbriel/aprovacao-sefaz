@@ -33,7 +33,7 @@
     ORDEM: ['rev_cartoes', 'rev_questoes', 'releitura', 'novo', 'redacao'],   // sequência do dia: revisões, novo, redação por último
     MIN: {                                                    // minutos por unidade
       cartao_rev: 0.5, cartao_novo: 0.5, questao_rev: 1.5, questao_nova: 1.5,
-      mapa_novo: 12, mapa_recordacao: 8, releitura: 6, redacao: 60
+      aula: 15, mapa_novo: 12, mapa_recordacao: 8, releitura: 6, redacao: 60
     },
     TETO: { cartoes_rev: 60, questoes_rev: 20, releituras: 2, nao_vistas: 0 },   // máximo por dia de cada tipo de revisão. nao_vistas (questões ainda não vistas de partes lidas, na folga) está desligado: consumiria o banco das próximas consolidações
     PARTILHA: { rev_cartoes: 0.45, rev_questoes: 0.35, releitura: 0.2 },        // fatia do tempo de revisão de cada tipo (a sobra passa adiante)
@@ -138,6 +138,7 @@
     var pronta = !!(t.prontas && t.prontas[j]);
     var o = { tid: a.tid, nome: a.nome || t.nome, disc: a.disc || t.disc, j: j, n: t.n, rodada: a.rodada || 0, fase: a.fase || 'cobertura', motivo: a.motivo || '', reinicia: !!a.reinicia, pronta: pronta,
       qN: CONFIG.NOVO.questoes, cartoesNovos: CONFIG.NOVO.cartoes_estimados };
+    o.aula = !o.rodada;   // projeção: parte nova na primeira vez ganha aula (a leitura gera uma por janela)
     if (!pronta) E._motivoNovo = E.lerAtivo ? 'gerando' : 'sem_leitura';
     return o;
   }
@@ -150,7 +151,8 @@
     var q = Math.min(nv.qN || N.questoes, reduzido ? N.questoes_redacao : N.questoes);
     var c = Math.min(nv.cartoesNovos === undefined ? N.cartoes_estimados : nv.cartoesNovos, reduzido ? N.cartoes_novos_redacao : N.cartoes_novos);
     var mapa = (nv.rodada || 0) > 0 ? M.mapa_recordacao : M.mapa_novo;
-    return { q: q, c: c, mapa: mapa, min: Math.round(mapa + q * M.questao_nova + c * M.cartao_novo) };
+    var aula = nv.aula && !(nv.rodada > 0) ? M.aula : 0;   // aula guiada só na primeira vez da parte; releitura e consolidação não têm
+    return { q: q, c: c, mapa: mapa, aula: aula, min: Math.round(aula + mapa + q * M.questao_nova + c * M.cartao_novo) };
   }
 
   function decidirRedacao(E) {
@@ -173,7 +175,9 @@
     var entra = !!cn && (C.ORCAMENTO_MIN - custoRed >= C.NOVO.minimo_para_entrar);
     if (nv && nv.pronta && !entra) un.motivoNovo = 'orcamento';
     if (entra && backlog > C.BACKLOG.pesado_min && (E.semNovoSeguidos || 0) < C.BACKLOG.adia_max_dias) { entra = false; un.novoAdiado = true; un.pesada = true; un.motivoNovo = 'adiado'; }
-    var tempoRev = Math.max(entra ? C.REV_MIN_GARANTIDO : 0, C.ORCAMENTO_MIN - custoRed - (entra ? cn.min : 0));
+    // Com aula o novo é maior; em dia de redação o tempo de revisão garantido não pode estourar o orçamento (a revisão que não coube vai para o dia seguinte).
+    var garantido = entra ? (cn.aula > 0 ? Math.min(C.REV_MIN_GARANTIDO, Math.max(0, C.ORCAMENTO_MIN - custoRed - cn.min)) : C.REV_MIN_GARANTIDO) : 0;
+    var tempoRev = Math.max(garantido, C.ORCAMENTO_MIN - custoRed - (entra ? cn.min : 0));
 
     var teto = { rev_cartoes: Math.min(cc.length, C.TETO.cartoes_rev), rev_questoes: Math.min(qq.length, C.TETO.questoes_rev), releitura: Math.min(rl.length, C.TETO.releituras) };
     var custo = { rev_cartoes: M.cartao_rev, rev_questoes: M.questao_rev, releitura: M.releitura };
@@ -199,7 +203,7 @@
       else if (tipo === 'releitura' && itensRel.length) un.blocos.push({ id: tipo, tipo: tipo, rotulo: ROTULO[tipo], n: itensRel.length, min: itensRel.length * M.releitura, porItem: M.releitura,
         itens: itensRel.map(function (r) { return { tid: r.tid, j: r.j, tn: r.nome, dn: r.disc, n: r.total, vez: r.n + 1 }; }) });
       else if (tipo === 'novo' && entra) un.blocos.push({ id: tipo, tipo: tipo, rotulo: ROTULO[tipo], n: 1, min: cn.min, tid: nv.tid, tn: nv.nome, dn: nv.disc, j: nv.j, total: nv.n, rodada: nv.rodada, fase: nv.fase, motivo: nv.motivo,
-        qLimite: cn.q, cLimite: cn.c, min_mapa: cn.mapa, min_q: Math.round(cn.q * M.questao_nova), min_c: Math.max(1, Math.round(cn.c * M.cartao_novo)), reduzido: !!red.sim, reinicia: nv.reinicia });
+        qLimite: cn.q, cLimite: cn.c, aula: cn.aula > 0, min_aula: cn.aula, min_mapa: cn.mapa, min_q: Math.round(cn.q * M.questao_nova), min_c: Math.max(1, Math.round(cn.c * M.cartao_novo)), reduzido: !!red.sim, reinicia: nv.reinicia });
       else if (tipo === 'redacao' && red.sim) un.blocos.push({ id: tipo, tipo: tipo, rotulo: ROTULO[tipo], n: 1, min: M.redacao });
     });
     un.minutos = un.blocos.reduce(function (a, b) { return a + b.min; }, 0);
