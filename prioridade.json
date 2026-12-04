@@ -23,7 +23,7 @@
    "pontos": 60,
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I",
    "no_catalogo": true,
-   "questoes_sem_topico_no_catalogo": 138
+   "questoes_sem_topico_no_catalogo": 1
   },
   {
    "id": "gestao_organizacional",
@@ -33,7 +33,7 @@
    "pontos": 24,
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I",
    "no_catalogo": true,
-   "questoes_sem_topico_no_catalogo": 46
+   "questoes_sem_topico_no_catalogo": 7
   },
   {
    "id": "raciocinio",
@@ -61,8 +61,7 @@
    "peso_item": 2,
    "pontos": 10,
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I",
-   "no_catalogo": false,
-   "questoes_sem_topico_no_catalogo": 9
+   "no_catalogo": true
   },
   {
    "id": "direito_administrativo",
@@ -71,8 +70,7 @@
    "peso_item": 2,
    "pontos": 10,
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I",
-   "no_catalogo": false,
-   "questoes_sem_topico_no_catalogo": 34
+   "no_catalogo": true
   },
   {
    "id": "direito_tributario",
@@ -99,8 +97,7 @@
    "peso_item": 2,
    "pontos": 10,
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I",
-   "no_catalogo": false,
-   "questoes_sem_topico_no_catalogo": 25
+   "no_catalogo": true
   },
   {
    "id": "igualdade_racial",
@@ -109,8 +106,7 @@
    "peso_item": 2,
    "pontos": 6,
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I",
-   "no_catalogo": false,
-   "questoes_sem_topico_no_catalogo": 11
+   "no_catalogo": true
   }
  ],
  "frequencia": {
@@ -135,42 +131,6 @@
  },
  "sem_topico_no_catalogo": [
   {
-   "nome": "Sistemas operacionais, virtualização e nuvem",
-   "disciplina": "Informática",
-   "disciplina_edital": "informatica",
-   "questoes": 42,
-   "provas": 9,
-   "no_edital_2022": true,
-   "fonte": "frequencia-informatica.json"
-  },
-  {
-   "nome": "Linguagens e tecnologias de programação e web",
-   "disciplina": "Informática",
-   "disciplina_edital": "informatica",
-   "questoes": 29,
-   "provas": 6,
-   "no_edital_2022": true,
-   "fonte": "frequencia-informatica.json"
-  },
-  {
-   "nome": "Orientação a objetos, UML e padrões de projeto",
-   "disciplina": "Informática",
-   "disciplina_edital": "informatica",
-   "questoes": 21,
-   "provas": 6,
-   "no_edital_2022": true,
-   "fonte": "frequencia-informatica.json"
-  },
-  {
-   "nome": "Arquitetura de computadores, armazenamento e alta disponibilidade",
-   "disciplina": "Informática",
-   "disciplina_edital": "informatica",
-   "questoes": 20,
-   "provas": 7,
-   "no_edital_2022": true,
-   "fonte": "frequencia-informatica.json"
-  },
-  {
    "nome": "Orçamento público (PPA, LDO, LOA, execução)",
    "disciplina": "Economia e Finanças Públicas",
    "disciplina_edital": null,
@@ -189,57 +149,12 @@
    "fonte": "frequencia-informatica.json"
   },
   {
-   "nome": "Planejamento e estratégia competitiva",
-   "disciplina": "Gestão Organizacional",
-   "disciplina_edital": "gestao_organizacional",
-   "questoes": 16,
-   "provas": 5,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Lógica de programação e estruturas de dados",
-   "disciplina": "Informática",
-   "disciplina_edital": "informatica",
-   "questoes": 13,
-   "provas": 5,
-   "no_edital_2022": true,
-   "fonte": "frequencia-informatica.json"
-  },
-  {
-   "nome": "Arquitetura de software, SOA, web services e GED",
-   "disciplina": "Informática",
-   "disciplina_edital": "informatica",
-   "questoes": 12,
-   "provas": 5,
-   "no_edital_2022": true,
-   "fonte": "frequencia-informatica.json"
-  },
-  {
    "nome": "Política econômica e macroeconomia",
    "disciplina": "Economia e Finanças Públicas",
    "disciplina_edital": null,
    "questoes": 10,
    "provas": 2,
    "no_edital_2022": false,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Transparência, acesso à informação e governo digital",
-   "disciplina": "Direito Administrativo",
-   "disciplina_edital": "direito_administrativo",
-   "questoes": 10,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Estatística descritiva (média, mediana, moda, dispersão)",
-   "disciplina": "Estatística",
-   "disciplina_edital": "estatistica",
-   "questoes": 9,
-   "provas": 5,
-   "no_edital_2022": true,
    "fonte": "frequencia-outras-disciplinas.json"
   },
   {
@@ -261,33 +176,6 @@
    "fonte": "frequencia-informatica.json"
   },
   {
-   "nome": "Governança corporativa, riscos e controles",
-   "disciplina": "Gestão Organizacional",
-   "disciplina_edital": "gestao_organizacional",
-   "questoes": 7,
-   "provas": 3,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Tomada de decisão",
-   "disciplina": "Gestão Organizacional",
-   "disciplina_edital": "gestao_organizacional",
-   "questoes": 7,
-   "provas": 3,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Controle da Administração",
-   "disciplina": "Direito Administrativo",
-   "disciplina_edital": "direito_administrativo",
-   "questoes": 7,
-   "provas": 2,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
    "nome": "Legislação de TI e governo digital",
    "disciplina": "Informática",
    "disciplina_edital": "informatica",
@@ -302,24 +190,6 @@
    "disciplina_edital": "raciocinio",
    "questoes": 6,
    "provas": 4,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Amostragem e estimadores",
-   "disciplina": "Estatística",
-   "disciplina_edital": "estatistica",
-   "questoes": 6,
-   "provas": 3,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Gestão de pessoas",
-   "disciplina": "Gestão Organizacional",
-   "disciplina_edital": "gestao_organizacional",
-   "questoes": 5,
-   "provas": 3,
    "no_edital_2022": true,
    "fonte": "frequencia-outras-disciplinas.json"
   },
@@ -342,48 +212,12 @@
    "fonte": "frequencia-outras-disciplinas.json"
   },
   {
-   "nome": "Gestão da qualidade",
-   "disciplina": "Gestão Organizacional",
-   "disciplina_edital": "gestao_organizacional",
-   "questoes": 4,
-   "provas": 2,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Agentes públicos",
-   "disciplina": "Direito Administrativo",
-   "disciplina_edital": "direito_administrativo",
-   "questoes": 4,
-   "provas": 3,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Improbidade administrativa e anticorrupção",
-   "disciplina": "Direito Administrativo",
-   "disciplina_edital": "direito_administrativo",
-   "questoes": 4,
-   "provas": 3,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
    "nome": "Administração financeira (risco e retorno)",
    "disciplina": "Matemática Financeira e Finanças",
    "disciplina_edital": null,
    "questoes": 4,
    "provas": 2,
    "no_edital_2022": false,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Povos indígenas, diversidade e direitos humanos",
-   "disciplina": "Noções de Igualdade Racial e direitos humanos",
-   "disciplina_edital": "igualdade_racial",
-   "questoes": 4,
-   "provas": 2,
-   "no_edital_2022": true,
    "fonte": "frequencia-outras-disciplinas.json"
   },
   {
@@ -410,42 +244,6 @@
    "disciplina_edital": "raciocinio",
    "questoes": 3,
    "provas": 2,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Serviços públicos, concessão e licitação",
-   "disciplina": "Direito Administrativo",
-   "disciplina_edital": "direito_administrativo",
-   "questoes": 3,
-   "provas": 2,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Intervalos de confiança e inferência",
-   "disciplina": "Estatística",
-   "disciplina_edital": "estatistica",
-   "questoes": 3,
-   "provas": 3,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Gênero e desigualdades",
-   "disciplina": "Noções de Igualdade Racial e direitos humanos",
-   "disciplina_edital": "igualdade_racial",
-   "questoes": 3,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Organização dos Poderes e separação dos Poderes",
-   "disciplina": "Direito Constitucional",
-   "disciplina_edital": "direito_constitucional",
-   "questoes": 3,
-   "provas": 1,
    "no_edital_2022": true,
    "fonte": "frequencia-outras-disciplinas.json"
   },
@@ -495,15 +293,6 @@
    "fonte": "frequencia-outras-disciplinas.json"
   },
   {
-   "nome": "Atos administrativos",
-   "disciplina": "Direito Administrativo",
-   "disciplina_edital": "direito_administrativo",
-   "questoes": 2,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
    "nome": "Contabilidade Pública (setor público)",
    "disciplina": "Contabilidade Pública",
    "disciplina_edital": null,
@@ -513,57 +302,12 @@
    "fonte": "frequencia-outras-disciplinas.json"
   },
   {
-   "nome": "Testes de hipóteses",
-   "disciplina": "Estatística",
-   "disciplina_edital": "estatistica",
-   "questoes": 2,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Distribuição normal",
-   "disciplina": "Estatística",
-   "disciplina_edital": "estatistica",
-   "questoes": 2,
-   "provas": 2,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Variáveis aleatórias e esperança",
-   "disciplina": "Estatística",
-   "disciplina_edital": "estatistica",
-   "questoes": 2,
-   "provas": 2,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
    "nome": "Análise de investimentos (VPL, TIR)",
    "disciplina": "Matemática Financeira e Finanças",
    "disciplina_edital": null,
    "questoes": 2,
    "provas": 2,
    "no_edital_2022": false,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Direitos e garantias fundamentais",
-   "disciplina": "Direito Constitucional",
-   "disciplina_edital": "direito_constitucional",
-   "questoes": 2,
-   "provas": 2,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Direitos políticos e nacionalidade",
-   "disciplina": "Direito Constitucional",
-   "disciplina_edital": "direito_constitucional",
-   "questoes": 2,
-   "provas": 1,
-   "no_edital_2022": true,
    "fonte": "frequencia-outras-disciplinas.json"
   },
   {
@@ -603,111 +347,12 @@
    "fonte": "frequencia-outras-disciplinas.json"
   },
   {
-   "nome": "Poderes e princípios da Administração",
-   "disciplina": "Direito Administrativo",
-   "disciplina_edital": "direito_administrativo",
-   "questoes": 1,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Administração indireta, estatais e consórcios",
-   "disciplina": "Direito Administrativo",
-   "disciplina_edital": "direito_administrativo",
-   "questoes": 1,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Organização administrativa (DL 200/1967)",
-   "disciplina": "Direito Administrativo",
-   "disciplina_edital": "direito_administrativo",
-   "questoes": 1,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Administração indireta e estatais",
-   "disciplina": "Direito Administrativo",
-   "disciplina_edital": "direito_administrativo",
-   "questoes": 1,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Distribuições discretas (binomial)",
-   "disciplina": "Estatística",
-   "disciplina_edital": "estatistica",
-   "questoes": 1,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
    "nome": "Juros e amortização",
    "disciplina": "Matemática Financeira e Finanças",
    "disciplina_edital": null,
    "questoes": 1,
    "provas": 1,
    "no_edital_2022": false,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Estatuto da Pessoa Idosa e discriminação",
-   "disciplina": "Noções de Igualdade Racial e direitos humanos",
-   "disciplina_edital": "igualdade_racial",
-   "questoes": 1,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Estatuto da Igualdade Racial",
-   "disciplina": "Noções de Igualdade Racial e direitos humanos",
-   "disciplina_edital": "igualdade_racial",
-   "questoes": 1,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Violência doméstica (Lei Maria da Penha)",
-   "disciplina": "Noções de Igualdade Racial e direitos humanos",
-   "disciplina_edital": "igualdade_racial",
-   "questoes": 1,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Crime de tortura (Lei 9.455/1997)",
-   "disciplina": "Noções de Igualdade Racial e direitos humanos",
-   "disciplina_edital": "igualdade_racial",
-   "questoes": 1,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Organização do Estado e repartição de competências",
-   "disciplina": "Direito Constitucional",
-   "disciplina_edital": "direito_constitucional",
-   "questoes": 1,
-   "provas": 1,
-   "no_edital_2022": true,
-   "fonte": "frequencia-outras-disciplinas.json"
-  },
-  {
-   "nome": "Ordem social (família e seguridade)",
-   "disciplina": "Direito Constitucional",
-   "disciplina_edital": "direito_constitucional",
-   "questoes": 1,
-   "provas": 1,
-   "no_edital_2022": true,
    "fonte": "frequencia-outras-disciplinas.json"
   }
  ],
@@ -717,14 +362,14 @@
    "disciplina": "informatica",
    "itens_anexo_i": 4,
    "assuntos": "conceitos, PMBOK, métricas de projeto, planejamento e avaliação de iterações",
-   "prior": 0.0889,
+   "prior": 0.087,
    "questoes_observadas": 33,
    "provas_com_o_assunto": 8,
-   "share": 0.0762,
-   "pontos": 4.57,
-   "peso": 26.1,
-   "prioridade": "complementar",
-   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 4 dos 45 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 33 questões em 8 provas.",
+   "share": 0.0766,
+   "pontos": 4.6,
+   "peso": 26.3,
+   "prioridade": "nucleo",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 4 dos 46 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 33 questões em 8 provas.",
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
    "confianca": "media"
   },
@@ -733,14 +378,14 @@
    "disciplina": "informatica",
    "itens_anexo_i": 3,
    "assuntos": "modelagem de processos, BPMN, técnicas de análise de processo",
-   "prior": 0.0667,
-   "questoes_observadas": 9,
+   "prior": 0.0652,
+   "questoes_observadas": 6,
    "provas_com_o_assunto": 3,
-   "share": 0.0217,
-   "pontos": 1.3,
-   "peso": 7.5,
+   "share": 0.0151,
+   "pontos": 0.9,
+   "peso": 5.2,
    "prioridade": "complementar",
-   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 3 dos 45 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 9 questões em 3 provas. Apareceu na prova do cargo-alvo (Sefaz-BA TI 2022, FGV) com 3 questões, por isso não fica fora do foco.",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 3 dos 46 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 6 questões em 3 provas. Apareceu na prova do cargo-alvo (Sefaz-BA TI 2022, FGV) com 3 questões, por isso não fica fora do foco.",
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
    "confianca": "media",
    "forcar": "complementar"
@@ -750,14 +395,14 @@
    "disciplina": "informatica",
    "itens_anexo_i": 4,
    "assuntos": "ITIL v4, COBIT 5, MPS.BR, CMMI 2.0",
-   "prior": 0.0889,
+   "prior": 0.087,
    "questoes_observadas": 15,
    "provas_com_o_assunto": 7,
-   "share": 0.0357,
-   "pontos": 2.14,
+   "share": 0.0359,
+   "pontos": 2.15,
    "peso": 12.3,
    "prioridade": "complementar",
-   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 4 dos 45 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 15 questões em 7 provas. Apareceu na prova do cargo-alvo (Sefaz-BA TI 2022, FGV) com 3 questões, por isso não fica fora do foco.",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 4 dos 46 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 15 questões em 7 provas.",
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
    "confianca": "media",
    "forcar": "complementar"
@@ -765,16 +410,32 @@
   "c64b438b-0cb9-4b7a-ae76-463e2414ef5c": {
    "nome": "Engenharia de software",
    "disciplina": "informatica",
-   "itens_anexo_i": 15,
-   "assuntos": "testes, ciclo de vida, processos, ágeis, pontos de função, programação, paradigmas, arquitetura, SOA, web services",
-   "prior": 0.3333,
-   "questoes_observadas": 39,
+   "itens_anexo_i": 4,
+   "assuntos": "ciclo de vida, processos de desenvolvimento, metodologias ágeis, pontos de função",
+   "prior": 0.087,
+   "questoes_observadas": 27,
    "provas_com_o_assunto": 7,
-   "share": 0.0951,
-   "pontos": 5.71,
-   "peso": 32.6,
-   "prioridade": "nucleo",
-   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 15 dos 45 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 39 questões em 7 provas.",
+   "share": 0.0631,
+   "pontos": 3.78,
+   "peso": 21.6,
+   "prioridade": "complementar",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 4 dos 46 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 27 questões em 7 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media"
+  },
+  "f5789880-71f7-4d01-a37a-fe951c974c97": {
+   "nome": "Testes e qualidade de software",
+   "disciplina": "informatica",
+   "itens_anexo_i": 2,
+   "assuntos": "conceitos de teste, documentos de teste",
+   "prior": 0.0435,
+   "questoes_observadas": 12,
+   "provas_com_o_assunto": null,
+   "share": 0.0281,
+   "pontos": 1.69,
+   "peso": 9.7,
+   "prioridade": "complementar",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 2 dos 46 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 12 questões.",
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
    "confianca": "media"
   },
@@ -783,30 +444,110 @@
    "disciplina": "informatica",
    "itens_anexo_i": 3,
    "assuntos": "conceitos, desenvolvimento em banco relacional, modelagem relacional",
-   "prior": 0.0667,
+   "prior": 0.0652,
    "questoes_observadas": 53,
    "provas_com_o_assunto": 10,
-   "share": 0.1206,
-   "pontos": 7.24,
-   "peso": 41.4,
+   "share": 0.1214,
+   "pontos": 7.28,
+   "peso": 41.7,
    "prioridade": "nucleo",
-   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 3 dos 45 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 53 questões em 10 provas.",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 3 dos 46 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 53 questões em 10 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media"
+  },
+  "c893b7a2-ae6c-41e1-9418-c74f38f1e57b": {
+   "nome": "Programação, lógica e orientação a objetos",
+   "disciplina": "informatica",
+   "itens_anexo_i": 3,
+   "assuntos": "lógica de programação, programação orientada a objetos, paradigmas de programação",
+   "prior": 0.0652,
+   "questoes_observadas": 34,
+   "provas_com_o_assunto": 6,
+   "share": 0.0784,
+   "pontos": 4.7,
+   "peso": 26.9,
+   "prioridade": "nucleo",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 3 dos 46 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 34 questões em 6 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media"
+  },
+  "e2365b3f-a593-40f9-9e8a-85432a4c22d1": {
+   "nome": "Linguagens e web",
+   "disciplina": "informatica",
+   "itens_anexo_i": 2,
+   "assuntos": "programação para web, conceitos de linguagens de programação",
+   "prior": 0.0435,
+   "questoes_observadas": 29,
+   "provas_com_o_assunto": 6,
+   "share": 0.0666,
+   "pontos": 4,
+   "peso": 22.9,
+   "prioridade": "complementar",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 2 dos 46 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 29 questões em 6 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media"
+  },
+  "473dceb6-19ff-4910-b522-1b941458411d": {
+   "nome": "Arquitetura de software",
+   "disciplina": "informatica",
+   "itens_anexo_i": 5,
+   "assuntos": "conceitos, gerenciamento eletrônico de documentos, SOA, portais corporativos e colaborativos, web services",
+   "prior": 0.1087,
+   "questoes_observadas": 12,
+   "provas_com_o_assunto": 5,
+   "share": 0.0296,
+   "pontos": 1.78,
+   "peso": 10.2,
+   "prioridade": "complementar",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 5 dos 46 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 12 questões em 5 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media"
+  },
+  "2ca5db67-54dd-475a-a8cd-93aa13625c23": {
+   "nome": "Sistemas operacionais, virtualização e nuvem",
+   "disciplina": "informatica",
+   "itens_anexo_i": 4,
+   "assuntos": "Windows Server, Linux (RHEL), virtualização, Active Directory",
+   "prior": 0.087,
+   "questoes_observadas": 42,
+   "provas_com_o_assunto": 9,
+   "share": 0.097,
+   "pontos": 5.82,
+   "peso": 33.3,
+   "prioridade": "nucleo",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 4 dos 46 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 42 questões em 9 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media"
+  },
+  "bfe5eadd-c3c9-496a-aeab-f9b10cd1b4f5": {
+   "nome": "Arquitetura de computadores",
+   "disciplina": "informatica",
+   "itens_anexo_i": 0,
+   "assuntos": "não listado no Anexo I de 2022; entra pela frequência nas provas (processador, memória, armazenamento, alta disponibilidade)",
+   "prior": 0,
+   "questoes_observadas": 20,
+   "provas_com_o_assunto": 7,
+   "share": 0.0452,
+   "pontos": 2.71,
+   "peso": 15.5,
+   "prioridade": "complementar",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O assunto não está listado no Anexo I de 2022 (veio das provas de outras bancas), então o peso sai só da frequência nas provas analisadas. Nas provas analisadas: 20 questões em 7 provas.",
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
    "confianca": "media"
   },
   "598b400e-212d-469f-b44d-73bc090722c0": {
    "nome": "Redes e segurança",
    "disciplina": "informatica",
-   "itens_anexo_i": 12,
-   "assuntos": "segurança, malwares, continuidade, backup, sistemas operacionais, virtualização, redes, wireless, mobilidade",
-   "prior": 0.2667,
+   "itens_anexo_i": 8,
+   "assuntos": "segurança (malwares, crimes digitais, proteção), continuidade de negócio, backup e recuperação, redes, arquiteturas de redes, acesso remoto e wireless, administração de redes, mobilidade",
+   "prior": 0.1739,
    "questoes_observadas": 127,
    "provas_com_o_assunto": 11,
-   "share": 0.2914,
+   "share": 0.2913,
    "pontos": 17.48,
    "peso": 100,
    "prioridade": "nucleo",
-   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 12 dos 45 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 127 questões em 11 provas.",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 8 dos 46 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 127 questões em 11 provas.",
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
    "confianca": "media"
   },
@@ -815,30 +556,30 @@
    "disciplina": "informatica",
    "itens_anexo_i": 4,
    "assuntos": "modelagem multidimensional, data warehouse, ETL, OLAP, data mart, data mining, big data",
-   "prior": 0.0889,
+   "prior": 0.087,
    "questoes_observadas": 21,
    "provas_com_o_assunto": 6,
-   "share": 0.0492,
-   "pontos": 2.95,
-   "peso": 16.9,
+   "share": 0.0495,
+   "pontos": 2.97,
+   "peso": 17,
    "prioridade": "complementar",
-   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 4 dos 45 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 21 questões em 6 provas.",
+   "motivo": "Informática vale 60 de 175 pontos no edital de referência. O tópico cobre 4 dos 46 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 21 questões em 6 provas.",
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
    "confianca": "media"
   },
   "2471e0a6-f3de-41e5-ae3d-5869e0a40e7f": {
    "nome": "Estrutura organizacional",
    "disciplina": "gestao_organizacional",
-   "itens_anexo_i": 10,
-   "assuntos": "tipos de estrutura, departamentalização, descentralização, delegação, processos de trabalho, eficiência, qualidade, excelência pública, cliente, ambiente",
-   "prior": 0.4348,
+   "itens_anexo_i": 5,
+   "assuntos": "tipos de estrutura, departamentalização, descentralização, delegação, impacto do ambiente nas organizações",
+   "prior": 0.2174,
    "questoes_observadas": 5,
    "provas_com_o_assunto": 4,
-   "share": 0.0954,
-   "pontos": 2.29,
-   "peso": 13.1,
+   "share": 0.071,
+   "pontos": 1.7,
+   "peso": 9.8,
    "prioridade": "complementar",
-   "motivo": "Gestão Organizacional vale 24 de 175 pontos no edital de referência. O tópico cobre 10 dos 23 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 5 questões em 4 provas.",
+   "motivo": "Gestão Organizacional vale 24 de 175 pontos no edital de referência. O tópico cobre 5 dos 23 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 5 questões em 4 provas.",
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
    "confianca": "media"
   },
@@ -850,9 +591,9 @@
    "prior": 0.3043,
    "questoes_observadas": 18,
    "provas_com_o_assunto": 5,
-   "share": 0.2147,
-   "pontos": 5.15,
-   "peso": 29.5,
+   "share": 0.2084,
+   "pontos": 5,
+   "peso": 28.6,
    "prioridade": "nucleo",
    "motivo": "Gestão Organizacional vale 24 de 175 pontos no edital de referência. O tópico cobre 7 dos 23 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 18 questões em 5 provas.",
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
@@ -866,11 +607,109 @@
    "prior": 0.2609,
    "questoes_observadas": 19,
    "provas_com_o_assunto": 7,
-   "share": 0.2205,
-   "pontos": 5.29,
-   "peso": 30.3,
+   "share": 0.2139,
+   "pontos": 5.13,
+   "peso": 29.4,
    "prioridade": "nucleo",
    "motivo": "Gestão Organizacional vale 24 de 175 pontos no edital de referência. O tópico cobre 6 dos 23 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 19 questões em 7 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media"
+  },
+  "0353ab17-0c73-4cdf-9b62-9c2fe714a15f": {
+   "nome": "Gestão da qualidade",
+   "disciplina": "gestao_organizacional",
+   "itens_anexo_i": 4,
+   "assuntos": "eficiência, eficácia e efetividade, gestão da qualidade, excelência na administração pública, ênfase no cliente",
+   "prior": 0.1739,
+   "questoes_observadas": 4,
+   "provas_com_o_assunto": 2,
+   "share": 0.0568,
+   "pontos": 1.36,
+   "peso": 7.8,
+   "prioridade": "complementar",
+   "motivo": "Gestão Organizacional vale 24 de 175 pontos no edital de referência. O tópico cobre 4 dos 23 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 4 questões em 2 provas. Apareceu na prova do cargo-alvo (Sefaz-BA TI 2022, FGV) com 1 questão, por isso não fica fora do foco.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media",
+   "forcar": "complementar"
+  },
+  "b3a85672-af37-4600-b2f1-e0deb6378339": {
+   "nome": "Gestão de processos de trabalho",
+   "disciplina": "gestao_organizacional",
+   "itens_anexo_i": 1,
+   "assuntos": "mapeamento e gestão de processos de trabalho",
+   "prior": 0.0435,
+   "questoes_observadas": 3,
+   "provas_com_o_assunto": 1,
+   "share": 0.034,
+   "pontos": 0.82,
+   "peso": 4.7,
+   "prioridade": "complementar",
+   "motivo": "Gestão Organizacional vale 24 de 175 pontos no edital de referência. O tópico cobre 1 dos 23 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 3 questões em 1 prova. O assunto consta no Anexo I do edital de 2022, por isso não fica fora do foco.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media",
+   "forcar": "complementar"
+  },
+  "edc40fdf-582e-4eaf-b491-3ab9c41f6e7f": {
+   "nome": "Planejamento e estratégia",
+   "disciplina": "gestao_organizacional",
+   "itens_anexo_i": 0,
+   "assuntos": "não listado no Anexo I de 2022; entra pela frequência nas provas (planejamento estratégico, SWOT, BSC, Porter)",
+   "prior": 0,
+   "questoes_observadas": 16,
+   "provas_com_o_assunto": 5,
+   "share": 0.1584,
+   "pontos": 3.8,
+   "peso": 21.8,
+   "prioridade": "complementar",
+   "motivo": "Gestão Organizacional vale 24 de 175 pontos no edital de referência. O assunto não está listado no Anexo I de 2022 (veio das provas de outras bancas), então o peso sai só da frequência nas provas analisadas. Nas provas analisadas: 16 questões em 5 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media"
+  },
+  "83ea2daf-2979-4566-8752-debaa28c8020": {
+   "nome": "Governança corporativa e riscos",
+   "disciplina": "gestao_organizacional",
+   "itens_anexo_i": 0,
+   "assuntos": "não listado no Anexo I de 2022; entra pela frequência nas provas (governança corporativa, riscos e controles)",
+   "prior": 0,
+   "questoes_observadas": 7,
+   "provas_com_o_assunto": 3,
+   "share": 0.0693,
+   "pontos": 1.66,
+   "peso": 9.5,
+   "prioridade": "fora_do_foco",
+   "motivo": "Gestão Organizacional vale 24 de 175 pontos no edital de referência. O assunto não está listado no Anexo I de 2022 (veio das provas de outras bancas), então o peso sai só da frequência nas provas analisadas. Nas provas analisadas: 7 questões em 3 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media"
+  },
+  "ad0a9e8a-9811-4ab8-9334-582595d56a8d": {
+   "nome": "Tomada de decisão",
+   "disciplina": "gestao_organizacional",
+   "itens_anexo_i": 0,
+   "assuntos": "não listado no Anexo I de 2022; entra pela frequência nas provas",
+   "prior": 0,
+   "questoes_observadas": 7,
+   "provas_com_o_assunto": 3,
+   "share": 0.0693,
+   "pontos": 1.66,
+   "peso": 9.5,
+   "prioridade": "fora_do_foco",
+   "motivo": "Gestão Organizacional vale 24 de 175 pontos no edital de referência. O assunto não está listado no Anexo I de 2022 (veio das provas de outras bancas), então o peso sai só da frequência nas provas analisadas. Nas provas analisadas: 7 questões em 3 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media"
+  },
+  "2e0a4a9e-127a-44cb-a489-6e6ab70672a1": {
+   "nome": "Gestão de pessoas",
+   "disciplina": "gestao_organizacional",
+   "itens_anexo_i": 0,
+   "assuntos": "não listado no Anexo I de 2022; entra pela frequência nas provas (recrutamento, treinamento, desempenho, remuneração)",
+   "prior": 0,
+   "questoes_observadas": 5,
+   "provas_com_o_assunto": 3,
+   "share": 0.0495,
+   "pontos": 1.19,
+   "peso": 6.8,
+   "prioridade": "fora_do_foco",
+   "motivo": "Gestão Organizacional vale 24 de 175 pontos no edital de referência. O assunto não está listado no Anexo I de 2022 (veio das provas de outras bancas), então o peso sai só da frequência nas provas analisadas. Nas provas analisadas: 5 questões em 3 provas.",
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
    "confianca": "media"
   },
@@ -901,7 +740,7 @@
    "share": 0.2327,
    "pontos": 4.89,
    "peso": 28,
-   "prioridade": "complementar",
+   "prioridade": "nucleo",
    "motivo": "Matemática e Raciocínio Lógico vale 21 de 175 pontos no edital de referência. O tópico cobre 8 dos 17 assuntos listados no Anexo I para a disciplina no catálogo. Nas provas analisadas: 6 questões em 4 provas.",
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
    "confianca": "media"
@@ -938,6 +777,38 @@
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
    "confianca": "media"
   },
+  "640e27ee-efc2-4405-ab03-8a5d5c0de446": {
+   "nome": "Direito Constitucional",
+   "disciplina": "direito_constitucional",
+   "itens_anexo_i": 1,
+   "assuntos": "a disciplina inteira",
+   "prior": 1,
+   "questoes_observadas": 9,
+   "provas_com_o_assunto": 2,
+   "share": 1,
+   "pontos": 10,
+   "peso": 57.2,
+   "prioridade": "nucleo",
+   "motivo": "Direito Constitucional vale 10 de 175 pontos no edital de referência. O tópico é a disciplina inteira no catálogo. Nas provas analisadas: 9 questões em 2 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "baixa"
+  },
+  "f8fbf595-0f9a-4301-ae16-cc207e2633e5": {
+   "nome": "Direito Administrativo",
+   "disciplina": "direito_administrativo",
+   "itens_anexo_i": 1,
+   "assuntos": "a disciplina inteira",
+   "prior": 1,
+   "questoes_observadas": 34,
+   "provas_com_o_assunto": 3,
+   "share": 1,
+   "pontos": 10,
+   "peso": 57.2,
+   "prioridade": "nucleo",
+   "motivo": "Direito Administrativo vale 10 de 175 pontos no edital de referência. O tópico é a disciplina inteira no catálogo. Nas provas analisadas: 34 questões em 3 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "media"
+  },
   "812cc6e2-5910-483e-a004-a0aebd1cffe1": {
    "nome": "Direito Tributário",
    "disciplina": "direito_tributario",
@@ -967,6 +838,38 @@
    "peso": 57.2,
    "prioridade": "nucleo",
    "motivo": "Contabilidade Geral vale 10 de 175 pontos no edital de referência. O tópico é a disciplina inteira no catálogo. Nas provas analisadas: 27 questões em 7 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "baixa"
+  },
+  "baf9d290-e606-43a4-92f9-cd9575da029f": {
+   "nome": "Estatística",
+   "disciplina": "estatistica",
+   "itens_anexo_i": 1,
+   "assuntos": "a disciplina inteira",
+   "prior": 1,
+   "questoes_observadas": 25,
+   "provas_com_o_assunto": 5,
+   "share": 1,
+   "pontos": 10,
+   "peso": 57.2,
+   "prioridade": "nucleo",
+   "motivo": "Estatística vale 10 de 175 pontos no edital de referência. O tópico é a disciplina inteira no catálogo. Nas provas analisadas: 25 questões em 5 provas.",
+   "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
+   "confianca": "baixa"
+  },
+  "afe7775b-7fa7-49f0-a07b-0012f1d3670f": {
+   "nome": "Noções de Igualdade Racial e de Gênero",
+   "disciplina": "igualdade_racial",
+   "itens_anexo_i": 1,
+   "assuntos": "a disciplina inteira",
+   "prior": 1,
+   "questoes_observadas": 11,
+   "provas_com_o_assunto": 2,
+   "share": 1,
+   "pontos": 6,
+   "peso": 34.3,
+   "prioridade": "nucleo",
+   "motivo": "Noções de Igualdade Racial vale 6 de 175 pontos no edital de referência. O tópico é a disciplina inteira no catálogo. Nas provas analisadas: 11 questões em 2 provas.",
    "fonte": "edital Sefaz-BA 2022 (FGV), item 10.1 e Anexo I; frequência: frequencia-informatica.json, frequencia-outras-disciplinas.json",
    "confianca": "baixa"
   }

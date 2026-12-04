@@ -33,6 +33,29 @@ var SEMENTE=[
    ['04e5fd1d-28a3-4952-aca4-db7b0201d859','Contabilidade Geral',12,'Em andamento']
   ]]
 ];
+// Atualizações do catálogo, por versão. Cada uma só ACRESCENTA o que falta (por UUID fixo) e nunca altera nem apaga o que o aparelho já tem.
+// Disciplinas: [id, nome, questoes]. Tópicos: [id da disciplina, id do tópico, nome]. Para uma nova versão, acrescente outro objeto com outra flag.
+var ID_INF='76c0d034-8003-45da-82b7-14d6e4f193fc',ID_GO='bde7f5c0-c0aa-46e2-8ed5-1f3e510448f7',ID_GER='4361565f-420e-4022-9da1-e87a84504f09';
+var ATUALIZACOES=[
+ {flag:'ementa_v2',disciplinas:[],topicos:[
+  [ID_INF,'f5789880-71f7-4d01-a37a-fe951c974c97','Testes e qualidade de software'],
+  [ID_INF,'c893b7a2-ae6c-41e1-9418-c74f38f1e57b','Programação, lógica e orientação a objetos'],
+  [ID_INF,'e2365b3f-a593-40f9-9e8a-85432a4c22d1','Linguagens e web'],
+  [ID_INF,'473dceb6-19ff-4910-b522-1b941458411d','Arquitetura de software'],
+  [ID_INF,'2ca5db67-54dd-475a-a8cd-93aa13625c23','Sistemas operacionais, virtualização e nuvem'],
+  [ID_INF,'bfe5eadd-c3c9-496a-aeab-f9b10cd1b4f5','Arquitetura de computadores'],
+  [ID_GO,'edc40fdf-582e-4eaf-b491-3ab9c41f6e7f','Planejamento e estratégia'],
+  [ID_GO,'83ea2daf-2979-4566-8752-debaa28c8020','Governança corporativa e riscos'],
+  [ID_GO,'ad0a9e8a-9811-4ab8-9334-582595d56a8d','Tomada de decisão'],
+  [ID_GO,'2e0a4a9e-127a-44cb-a489-6e6ab70672a1','Gestão de pessoas'],
+  [ID_GO,'0353ab17-0c73-4cdf-9b62-9c2fe714a15f','Gestão da qualidade'],
+  [ID_GO,'b3a85672-af37-4600-b2f1-e0deb6378339','Gestão de processos de trabalho'],
+  [ID_GER,'640e27ee-efc2-4405-ab03-8a5d5c0de446','Direito Constitucional'],
+  [ID_GER,'f8fbf595-0f9a-4301-ae16-cc207e2633e5','Direito Administrativo'],
+  [ID_GER,'baf9d290-e606-43a4-92f9-cd9575da029f','Estatística'],
+  [ID_GER,'afe7775b-7fa7-49f0-a07b-0012f1d3670f','Noções de Igualdade Racial e de Gênero']
+ ]}
+];
 
 var col=function(n){return DB.col(n)};
 function agora(){return new Date().toISOString()}
@@ -57,7 +80,36 @@ function iniciar(){
   });
   ds.forEach(function(x){D[x.id]=x});ts.forEach(function(x){T[x.id]=x});
   return col('disciplinas').putVarios(ds).then(function(){return col('topicos').putVarios(ts)}).then(function(){return DB.set('catalogo_semeado',true)}).then(function(){return enviarEventos(ev)});
+ }).then(function(){return atualizarCatalogo()}).catch(function(){});
+}
+
+/* ---- Atualização do catálogo ----
+   O catálogo é semeado uma vez por aparelho. Para os aparelhos que já têm catálogo receberem disciplinas e tópicos novos,
+   cada atualização (ATUALIZACOES) roda uma só vez (flag no kv), acrescenta só o que falta por UUID e emite os mesmos eventos do cadastro normal.
+   Nunca duplica, nunca altera nem apaga: o que já existe (mesmo removido, renomeado ou com arquivos) fica como está, e tópico novo
+   de disciplina que o usuário removeu não é recriado. Pode rodar de novo sem efeito. */
+function aplicarAtualizacao(u){
+ var ds=[],ts=[],ev=[],ord={};
+ function ordemDe(m,filtro){return Object.keys(m).map(function(k){return m[k]}).filter(filtro).reduce(function(a,x){return Math.max(a,x.ordem||0)},-1)}
+ var proxD=ordemDe(D,function(d){return d.id!==SEM_D})+1;
+ (u.disciplinas||[]).forEach(function(s){
+  if(D[s[0]])return;
+  var d={id:s[0],nome:s[1],progresso:0,questoes:s[2]>0?s[2]:null,ordem:proxD++};
+  D[d.id]=d;ds.push(d);ev.push(['disciplina_salva',pDisc(d)]);
  });
+ (u.topicos||[]).forEach(function(s){
+  var did=s[0],id=s[1];
+  if(T[id]||!D[did]||D[did].removido)return;
+  if(ord[did]===undefined)ord[did]=ordemDe(T,function(t){return t.disciplina_id===did})+1;
+  var t={id:id,disciplina_id:did,nome:s[2],progresso:0,situacao:'Não iniciado',ordem:ord[did]++};
+  T[t.id]=t;ts.push(t);ev.push(['topico_salvo',pTop(t)]);
+ });
+ return Promise.resolve(ds.length?col('disciplinas').putVarios(ds):0).then(function(){return ts.length?col('topicos').putVarios(ts):0}).then(function(){return ev.length?enviarEventos(ev):0}).then(function(){return DB.set(u.flag,true)}).then(function(){return ev.length});
+}
+function atualizarCatalogo(lista){
+ return (lista||ATUALIZACOES).reduce(function(p,u){
+  return p.then(function(n){return DB.get(u.flag).then(function(feita){return feita?n:aplicarAtualizacao(u).then(function(k){return n+k})})});
+ },Promise.resolve(0));
 }
 
 /* ---- Consulta ---- */
@@ -260,5 +312,5 @@ function pendentesEnvio(){return ativos(A).filter(function(a){return !a.enviado&
 
 window.CONT={iniciar:iniciar,discs:discs,disciplina:disciplina,topico:topico,topicosDe:topicosDe,arquivosDe:arquivosDe,resumoDisc:resumoDisc,trechosDe:trechosDe,
  addDisciplina:addDisciplina,addTopico:addTopico,removerArquivo:removerArquivo,removerTopico:removerTopico,removerDisciplina:removerDisciplina,
- importar:importar,semTopico:semTopico,moverArquivo:moverArquivo,atualizarArquivo:atualizarArquivo,arquivo:arquivo,jaEnviado:jaEnviado,SEM_TOPICO:SEM_T,SEM_DISC:SEM_D,enviarPendentes:enviarPendentes,pendentesEnvio:pendentesEnvio,dividir:dividir,ext:ext};
+ importar:importar,semTopico:semTopico,moverArquivo:moverArquivo,atualizarArquivo:atualizarArquivo,arquivo:arquivo,jaEnviado:jaEnviado,atualizarCatalogo:atualizarCatalogo,SEM_TOPICO:SEM_T,SEM_DISC:SEM_D,enviarPendentes:enviarPendentes,pendentesEnvio:pendentesEnvio,dividir:dividir,ext:ext};
 })();
