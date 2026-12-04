@@ -17,7 +17,27 @@ function carregar(){
  return carregou;
 }
 function material(tid,chave){return M[mid(tid,chave)]||null}
-function guardar(m){M[m.id]=m;return DB.col('materiais').put(m)}
+function guardar(m){M[m.id]=m;return DB.col('materiais').put(m).then(function(){return sinalizar(m)})}
+function sig(m){return (m.cartoes?'1':'0')+(m.questoes?'1':'0')+':'+(m.n_cartoes||0)}
+// Sobe a marca "cartões e/ou questões desta janela já foram gerados" (evento material_flags): é o que impede outro aparelho de gerar de novo.
+function sinalizar(m){
+ if(!X||!(m.cartoes||m.questoes)||m.fl_sig===sig(m))return Promise.resolve();
+ m.fl_sig=sig(m);
+ return DB.col('materiais').put(m).then(function(){
+  return X.emit('material_flags',{id:m.id,topico_id:m.topico_id,janela:m.janela,chave:m.chave,total_janelas:m.total_janelas,cartoes:!!m.cartoes,questoes:!!m.questoes,n_cartoes:m.n_cartoes||0});
+ });
+}
+// Materiais gerados antes desta versão (ou com marca ainda não enviada) sobem uma vez.
+function reenviarMarcas(){
+ return carregar().then(function(){return Object.keys(M).reduce(function(p,k){return p.then(function(){return sinalizar(M[k])})},Promise.resolve())});
+}
+// Sincronização entre aparelhos: o que veio do servidor entra sem evento. fundir(local,linha) -> {m,mudou} (sincronia.js).
+function materialPorId(id){return M[id]||null}
+function aplicarRemoto(ls,fundir){
+ var mud=[];
+ ls.forEach(function(l){var r=fundir(M[l.id]||null,l);if(r.mudou){M[l.id]=r.m;mud.push(r.m)}});
+ return mud.length?DB.col('materiais').putVarios(mud).then(function(){return mud.length}):Promise.resolve(0);
+}
 // Uma janela está pronta quando tem mapa e cartões e, havendo gerador de questões, as questões.
 function completa(tid,J,k){var m=material(tid,chaveJanela(J,k));return !!(m&&m.mapa&&m.cartoes&&(!qb()||m.questoes))}
 function faltam(tid,J,k){
@@ -146,6 +166,7 @@ function processar(w){
   else{delete pulos[w.chave];if(hooks)hooks.sucesso()}
   X.save();
   var ok=!falhou;
+  if(fez&&window.SINC)SINC.marcarGeracao();
   return (completa(w.tid,w.J,w.idx)?marcarLidos(w.tid,w.J):Promise.resolve()).then(function(){return atualizar()}).then(function(){return ok});
  });
 }
@@ -270,9 +291,10 @@ function wake(on){
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&querWake)wake(true)});
 
-function iniciar(ponte,h,cfg){X=ponte;hooks=h;CFG=cfg||{};carregar().then(function(){return atualizar()}).then(function(){return conferirLidos()})}
+function iniciar(ponte,h,cfg){X=ponte;hooks=h;CFG=cfg||{};carregar().then(function(){return reenviarMarcas()}).then(function(){return atualizar()}).then(function(){return conferirLidos()})}
 
 window.LEIT={iniciar:iniciar,ligar:ligar,pausar:pausar,ativo:ativo,proximo:proximo,haTrabalho:haTrabalho,processar:processar,atualizar:atualizar,tocar:tocar,estado:function(){return R},fase:function(){return fase(R)},
  cardHtml:cardHtml,textoProg:textoProg,motivoEspera:motivoEspera,wake:wake,carregar:carregar,material:material,mapaDe:mapaDe,guardarMapaMissao:guardarMapaMissao,chaveJanela:chaveJanela,adicionarCartoes:adicionarCartoes,conferirLidos:conferirLidos,completa:completa,
+ materialPorId:materialPorId,aplicarRemoto:aplicarRemoto,reenviarMarcas:reenviarMarcas,
  materiais:function(){return Object.keys(M).map(function(k){return M[k]})}};
 })();

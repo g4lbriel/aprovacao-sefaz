@@ -50,7 +50,9 @@ function linhaQuestao(q, id, disp, ts) {
     id, topico_id: ID(q.topico_id), janela: T(q.janela, 200), enunciado: T(q.enunciado), alternativas: J(q.alternativas),
     correta: I(q.correta_idx !== undefined ? q.correta_idx : q.correta, 0, 4), porques: J(q.porques), truque: T(q.truque, 40), tema: T(q.tema, 200),
     fonte: J(q.fonte), origem: T(q.origem, 20) || 'ia', familia: T(q.familia, 80), semente: I(q.semente, 0, 4294967295),
-    assinatura: T(q.assinatura, 200), modelo: T(q.modelo, 100), criada_em: D(q.criada_em), dispositivo: disp, atualizado_em: ts
+    assinatura: T(q.assinatura, 200), modelo: T(q.modelo, 100), criada_em: D(q.criada_em), dispositivo: disp, atualizado_em: ts,
+    // Questão de cálculo: resolução e verificação (o aparelho novo precisa delas para mostrar a resolução).
+    extra: (Array.isArray(q.resolucao) || typeof q.verificacao === 'string') ? { resolucao: Array.isArray(q.resolucao) ? q.resolucao : [], verificacao: typeof q.verificacao === 'string' ? q.verificacao : '' } : null
   };
   // Campos ausentes não entram: o upsert não pode apagar o que o evento de criação já gravou.
   for (const k of Object.keys(c)) if (c[k] === null) delete c[k];
@@ -69,11 +71,24 @@ function registros(linhas) {
     switch (l.tipo) {
       case 'mapa_gerado': {
         const id = T(p.id, 300), tid = ID(p.topico_id); if (!id || !tid) break;
-        R.materiais.set(id, {
+        // juntar (e não set): o evento material_flags da mesma janela, no mesmo lote, não pode ser perdido.
+        juntar(R.materiais, id, {
           id, topico_id: tid, janela: I(p.janela, 0, 100000) || 0, chave: T(p.chave, 400), total_janelas: I(p.total_janelas, 0, 100000),
           disciplina: T(p.disciplina, 200), topico: T(p.topico, 200), mapa: J(p.mapa), modelo: T(p.modelo, 100),
           gerado_em: D(p.em) || ts, dispositivo: disp, atualizado_em: ts
         });
+        break;
+      }
+      case 'material_flags': {
+        // A janela já teve cartões e/ou questões gerados. Só sobe o que é verdadeiro (nunca desfaz), e a linha pode nascer aqui sem o mapa.
+        const id = T(p.id, 300), tid = ID(p.topico_id); if (!id || !tid) break;
+        const c = { id, topico_id: tid, janela: I(p.janela, 0, 100000) || 0, atualizado_em: ts };
+        if (p.cartoes === true) c.cartoes = true;
+        if (p.questoes === true) c.questoes = true;
+        const nc = I(p.n_cartoes, 0, 100000); if (nc !== null) c.n_cartoes = nc;
+        if (T(p.chave, 400)) c.chave = T(p.chave, 400);
+        if (I(p.total_janelas, 0, 100000) !== null) c.total_janelas = I(p.total_janelas, 0, 100000);
+        juntar(R.materiais, id, c);
         break;
       }
       case 'missao_salva': {
@@ -126,6 +141,11 @@ function registros(linhas) {
           c.ultima = { marcada: I(p.marcada, 0, 4), correta: B(p.correta), em: ts };
           juntar(R.questoes, qid, c);
         }
+        break;
+      }
+      case 'questao_removida': {
+        const id = ID(p.id); if (!id) break;
+        juntar(R.questoes, id, { id, removida_em: ts, atualizado_em: ts });
         break;
       }
       case 'cartao_avaliado': {
@@ -266,6 +286,34 @@ function registros(linhas) {
   return R;
 }
 
+// Estado FSRS de questão: "última revisão vence", como nos cartões. Dois aparelhos podem mandar respostas fora de ordem
+// (um estava offline); a resposta mais antiga não pode desfazer a mais nova que o servidor já tem.
+// Compara o last_review do estado guardado com o do que chega; se o guardado é mais novo, o estado (e vista, ultima) não é regravado.
+async function protegerEstadoQuestoes(rows) {
+  const com = rows.filter((r) => r.estado && typeof r.estado === 'object');
+  if (!com.length) return rows;
+  const ids = com.map((r) => r.id);
+  const guardado = new Map();
+  for (let i = 0; i < ids.length; i += 100) {
+    const r = await rest('questoes?select=id,estado,atualizado_em&id=in.(' + ids.slice(i, i + 100).join(',') + ')', { method: 'GET' });
+    const l = await r.json();
+    if (Array.isArray(l)) for (const x of l) guardado.set(x.id, x);
+  }
+  const t = (v) => { const n = Date.parse(v); return Number.isFinite(n) ? n : 0; };
+  return rows.map((r) => {
+    const g = r.estado && guardado.get(r.id);
+    if (!g || !g.estado) return r;
+    const novo = t(r.estado.last_review), velho = t(g.estado.last_review);
+    if (velho > novo || (velho === novo && (g.estado.reps || 0) > (r.estado.reps || 0))) {
+      const c = Object.assign({}, r);
+      delete c.estado; delete c.vista; delete c.ultima;
+      if (g.atualizado_em && t(g.atualizado_em) > t(c.atualizado_em)) c.atualizado_em = g.atualizado_em;
+      return c;
+    }
+    return r;
+  });
+}
+
 // Grava tudo. `cartaoDeAvaliacao` (de api/sync.js) mantém o comportamento antigo do agendamento FSRS.
 async function gravar(R) {
   const up = async (tab, rows, onConflict, prefer) => {
@@ -287,7 +335,7 @@ async function gravar(R) {
   if (R.dias.size) await up('dias', todos(R.dias), 'dia');
   if (R.faladas.size) await up('respostas_faladas', todos(R.faladas), 'id');
   if (R.duvidas.size) await up('duvidas', todos(R.duvidas), 'id');
-  if (R.questoes.size) await up('questoes', todos(R.questoes), 'id');
+  if (R.questoes.size) await up('questoes', await protegerEstadoQuestoes(todos(R.questoes)), 'id');
 }
 
 // Depois que o cartão existe na tabela cards (gravar_card), completa tópico, fonte e origem; e remoções.
@@ -298,7 +346,8 @@ async function gravarExtrasDeCartao(R) {
     for (const k of Object.keys(c)) if (c[k] !== null && c[k] !== undefined) corpo[k] = c[k];
     if (Object.keys(corpo).length) await patch(id, corpo);
   }
-  for (const [id, c] of R.cartoesRemovidos) await patch(id, c);
+  // atualizado_em acompanha a remoção: o recebido_em muda de qualquer jeito (gatilho), mas assim o aparelho também ordena pela data certa.
+  for (const [id, c] of R.cartoesRemovidos) await patch(id, Object.assign({ atualizado_em: c.removido_em }, c));
 }
 
-module.exports = { registros, gravar, gravarExtrasDeCartao, TIPOS_HISTORICO, limitePayload };
+module.exports = { protegerEstadoQuestoes, registros, gravar, gravarExtrasDeCartao, TIPOS_HISTORICO, limitePayload };

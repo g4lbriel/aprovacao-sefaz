@@ -59,10 +59,21 @@ function barreira(){
   if(feita)return;
   var teste=null;try{teste=localStorage.getItem(BYPASS)}catch(e){}
   if(teste==='1')return DB.set(FLAG,'teste');
-  if(window.SYNC&&SYNC.travar)SYNC.travar();
-  tela('',false);
-  return new Promise(function(){});
+  // Aparelho novo (nada guardado) e o servidor já foi limpo por outro aparelho: não há o que apagar, entra direto e traz o material do servidor.
+  return servidorJaLimpoEAparelhoVazio().then(function(pular){
+   if(pular)return DB.set(FLAG,'servidor_ja_limpo');
+   if(window.SYNC&&SYNC.travar)SYNC.travar();
+   tela('',false);
+   return new Promise(function(){});
+  });
  });
+}
+function servidorJaLimpoEAparelhoVazio(){
+ if(!navigator.onLine||!token())return Promise.resolve(false);
+ return Promise.all([DB.get('estado'),DB.col('disciplinas').todos(),DB.contar()]).then(function(a){
+  if(a[0]||a[1].length||a[2])return false;
+  return fetch('/api/historico',{method:'POST',headers:{'content-type':'application/json','x-token':token()},body:JSON.stringify({acao:'epoca',id:EPOCA})}).then(function(r){return r.json()}).then(function(j){return !!(j&&j.ok&&j.concluida)});
+ }).catch(function(){return false});
 }
 
 window.LIMP={barreira:barreira,executar:executar,EPOCA:EPOCA,FLAG:FLAG,MANTER:MANTER};

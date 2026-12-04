@@ -201,7 +201,7 @@ function descansoHoje(){var h=hoje();if(S.dias.indexOf(h)>=0)return '';if(S.desc
 function ajustes(){
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Conta</p><h1 class="h1">Ajustes</h1></div></header>'+
  iaCard()+
- '<section class="card"><div class="card-h"><h2 class="h2">Armazenamento e sincronização</h2><span class="chip" id="st-rede">...</span></div><div class="list"><div class="row"><div><b>Armazenamento persistente</b><div class="muted" style="font-size:13px" id="st-pers">Verificando...</div></div></div><div class="row"><div><b>Espaço usado neste aparelho</b><div class="muted" style="font-size:13px" id="st-uso">Verificando...</div></div></div><div class="row"><div><b>Fila de envio</b><div class="muted" style="font-size:13px" id="st-fila">...</div></div><button class="btn" type="button" id="sync-now">Sincronizar agora</button></div><div class="row"><div><b>Aparelho</b><div class="muted" style="font-size:13px" id="st-disp">...</div></div></div></div></section>'+
+ '<section class="card"><div class="card-h"><h2 class="h2">Armazenamento e sincronização</h2><span class="chip" id="st-rede">...</span></div><div class="list"><div class="row"><div><b>Armazenamento persistente</b><div class="muted" style="font-size:13px" id="st-pers">Verificando...</div></div></div><div class="row"><div><b>Espaço usado neste aparelho</b><div class="muted" style="font-size:13px" id="st-uso">Verificando...</div></div></div><div class="row"><div><b>Fila de envio</b><div class="muted" style="font-size:13px" id="st-fila">...</div></div><button class="btn" type="button" id="sync-now">Sincronizar agora</button></div><div class="row"><div><b>Outros aparelhos</b><div class="muted" style="font-size:13px" id="st-sinc">...</div></div></div><div class="row"><div><b>Aparelho</b><div class="muted" style="font-size:13px" id="st-disp">...</div></div></div></div></section>'+
  VOZ.cartao('<div class="row"><div><b>Refazer a missão de hoje</b><div class="muted" style="font-size:13px">Volta a missão de hoje ao começo. Domínio, erros e cartões não mudam.</div></div><button class="btn" type="button" id="reset">Refazer</button></div>')+'</div>'}
 
 /* ---------- IA: token, teste e modelos (o token fica só no servidor) ---------- */
@@ -400,7 +400,7 @@ function questoesDaParte(m,J,k,lista,semIA){
   if(pegar().length>=NQ_N)return null;
   return QB.gerarJanela(Object.assign({meta:semIA?QB.CONFIG.POR_JANELA:NQ_N},corpo));   // só o necessário para a missão; o resto sai em segundo plano
  }).then(function(r){
-  if(!semIA&&navigator.onLine)setTimeout(function(){QB.gerarJanela(corpo).catch(function(){})},50);   // completa o banco desta janela sem bloquear a missão
+  if(!semIA&&navigator.onLine&&!(window.SINC&&SINC.leituraBloqueada()))setTimeout(function(){QB.gerarJanela(corpo).catch(function(){})},50);   // completa o banco desta janela sem bloquear a missão
   var l=pegar();
   if(l.length<NQ_MIN){   // último recurso: questões já vistas do tópico, as mais próximas de vencer
    var ja={};l.forEach(function(q){ja[q.id]=1});
@@ -1104,7 +1104,7 @@ function painelTopico(){
  if(!t)return '<section class="card" id="painel"><h2 class="h2" style="margin-bottom:6px">Arquivos do tópico</h2><p class="muted">Escolha um tópico acima para enviar PDF, TXT ou MD e ver o que já foi enviado.</p></section>';
  var d=CONT.disciplina(t.disciplina_id),fs=CONT.arquivosDe(t.id);
  var rows=fs.map(function(a){
-  var st=a.status==='extraindo'?['Extraindo o texto','']:(a.sem_texto?['Sem texto','warn']:(a.lido?['Lido pela IA','ok']:['Aguardando leitura','warn']));
+  var st=a.status==='extraindo'?[a.baixando?'Trazendo do outro aparelho':'Extraindo o texto','']:(a.sem_texto?['Sem texto','warn']:(a.lido?['Lido pela IA','ok']:['Aguardando leitura','warn']));
   var det=(a.tipo.toUpperCase())+' · '+tamanho(a.tamanho)+(a.paginas?' · '+a.paginas+(a.paginas===1?' página':' páginas'):'')+' · '+a.total_trechos+(a.total_trechos===1?' trecho':' trechos')+' · '+(a.enviado?'guardado no servidor':'envio pendente');
   return '<div class="row arq"><div class="grow"><b>'+esc(a.nome)+'</b><div class="muted" style="font-size:13px">'+det+'</div>'+(a.sem_texto?'<div class="muted" style="font-size:13px">Nenhum texto foi encontrado. Provavelmente é um PDF escaneado, e ainda não há leitura de imagem.</div>':'')+'</div><span class="chip '+st[1]+'">'+st[0]+'</span><button class="btn ghost" type="button" data-ver-arq="'+a.id+'">Ver texto</button>'+seletorMover(a)+'<button class="btn ghost" type="button" data-rem-arq="'+a.id+'" aria-label="Remover '+esc(a.nome)+'">Remover</button></div>'}).join('');
  return '<section class="card" id="painel"><div class="card-h"><div><p class="eyebrow">'+esc(d?d.nome:'')+'</p><h2 class="h2">'+esc(t.nome)+'</h2></div><div class="reg-a" style="margin:0"><button class="btn ghost" type="button" data-ren-top="'+t.id+'">Renomear</button><button class="btn ghost" type="button" data-rem-top="'+t.id+'">Remover tópico</button></div></div>'+
@@ -1195,7 +1195,7 @@ document.addEventListener('click',function(ev){
   prepararMissao();return}
  if(t.id==='disc-hoje'){var Rd=redUI(),fh=redFeitaHoje();Rd.tela='';Rd.msg='';Rd.erro=false;Rd.ver=(!S.red&&fh)?fh.id:'';go('redacao');if(!S.red&&!fh&&navigator.onLine&&iaPronta())redGerar();return}
  if(t.dataset.mapa!==undefined){S.mapaVer=t.dataset.mapa;go('mapa');return}
- if(t.id==='net'||t.id==='sync-now'){SYNC.enviar();toast(navigator.onLine?'Sincronizando':'Sem rede, fica na fila');return}
+ if(t.id==='net'||t.id==='sync-now'){SYNC.enviar();if(window.SINC)SINC.sincronizar({forcar:true});toast(navigator.onLine?'Sincronizando':'Sem rede, fica na fila');return}
  if(t.id==='reauth'){try{localStorage.removeItem('aprovacao-sefaz-acesso');localStorage.removeItem('aprovacao-sefaz-token')}catch(e){}location.reload();return}
  if(t.id==='col'){var cur=S.collapsed===null?(window.innerWidth<1100):S.collapsed;S.collapsed=!cur;render(true);return}
  if(t.id==='exit'){go('inicio');return}
@@ -1319,6 +1319,7 @@ function preencherArmazenamento(){
  var p=DB.estado.persistente;
  el('st-pers').textContent=p===true?'Garantido. O navegador não apaga seus dados sozinho.':(p===false?'Não concedido pelo navegador. Instalar o app na tela inicial aumenta a chance de ser concedido.':'Este navegador não informa.');
  DB.uso().then(function(u){var e=el('st-uso');if(e)e.textContent=u?(u.usado/1048576).toFixed(1).replace('.',',')+' MB de '+(u.cota/1048576/1024).toFixed(1).replace('.',',')+' GB disponíveis':'Este navegador não informa.'});
+ if(el('st-sinc')&&window.SINC)el('st-sinc').textContent=SINC.resumoTexto();
  DB.dispositivo().then(function(d){var e=el('st-disp');if(e)e.textContent='Identificador '+d.slice(0,8)+', usado para evitar envios duplicados.'});
 }
 SYNC.onMudou(atualizarRede);
@@ -1346,5 +1347,10 @@ DB.pronto.then(function(){return window.LIMP?LIMP.barreira():null}).then(functio
 }).then(function(){return SRS.iniciar([])}).then(function(){if(window.QB){QB.ligar({emitir:emit});return QB.iniciar()}}).then(function(){return CONT.iniciar()}).catch(function(){}).then(function(){return window.PRIO?PRIO.carregar():null}).catch(function(){}).then(function(){render(false);if(route()==='ajustes')preencherArmazenamento();if(route()==='ajustes'||route()==='disciplinas'||route()==='redacao'||route()==='inicio')iaCarregar();
  AUTO.iniciar({S:S,IA:IA,UI:UI,iaChamar:iaChamar,iaPronta:iaPronta,tokenApp:tokenApp,garantirIA:garantirIA,janelasDe:janelasDe,topicosComTexto:topicosComTexto,uuid:uuid,emit:emit,render:render,rerender:rerenderSeguro,route:route,hoje:hoje,save:save,normT:normT,passoK:passoK,ordemPlano:ordemPlano,
   prepararMissao:prepararMissao,missPronta:missPronta,prontaDe:prontaDe,planejar:planejar,preencherMissao:preencherMissao,virarDia:virarDia});
+ // Sincronização entre aparelhos (sincronia.js): traz do servidor o que este aparelho não tem. Automática, sem botão obrigatório.
+ if(window.SINC){
+  SINC.onMudou(function(){AUTO.avisar();preencherArmazenamento()});
+  SINC.iniciar({S:S,save:save,rerender:rerenderSeguro,hoje:hoje,tick:AUTO.tick,normT:normT});
+ }
 });
 })();

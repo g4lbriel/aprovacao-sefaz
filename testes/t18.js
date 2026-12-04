@@ -121,8 +121,9 @@ async function esperarSync(pg,min=1){
  ok(nDisc1>=1,'depois da limpeza o servidor volta a receber dados novos');
  {
   const o=await novoCtx(br,vp);
-  await o.pg.goto(B);await o.pg.fill('#gc','1234');await o.pg.click('#gf button');await o.pg.waitForSelector('#limpa-ok');
-  await o.pg.click('#limpa-ok');await o.pg.waitForSelector('.brief',{timeout:30000});await sleep(500);
+  await o.pg.goto(B);await o.pg.fill('#gc','1234');await o.pg.click('#gf button');// Aparelho novo e vazio com o servidor já limpo (época concluída): entra direto, sem a tela (sincronização entre aparelhos).
+  await o.pg.waitForSelector('.brief',{timeout:30000});await sleep(500);
+  ok(await o.pg.$('#limpa-ok')===null,'segundo aparelho vazio: entra direto, sem a tela de limpeza');
   f=await fake();
   ok(Object.keys(f.disc).length===nDisc1&&f.dels.length===dels1,'segundo aparelho: época já aplicada, nada foi apagado de novo no servidor ('+f.dels.length+' DELETEs, igual a antes)');
   ok(JSON.stringify(f.cfg)===cfgAntes,'segundo aparelho: config_ia continua intacta');

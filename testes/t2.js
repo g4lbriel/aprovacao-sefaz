@@ -59,7 +59,8 @@ const dbCards=pg=>pg.evaluate(()=>DB.cards.todos());
   await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('#start');
   ok((await dbCards(pg)).every(c=>c.fsrs.reps===1),'cartões persistem após recarregar');
   ok((await pg.textContent('body')).includes('nenhuma para hoje'),'ainda nada vencido logo depois');
-  // simula passar dos dias: vence tudo
+  // simula passar dos dias: vence tudo. A simulação reescreve as datas só neste aparelho; sem isso a sincronização (que traz o agendamento real do servidor) as desfaria.
+  await pg.route('**/api/historico',r=>r.abort());
   await pg.evaluate(async()=>{const l=await DB.cards.todos();for(const c of l){c.due=new Date(Date.now()-864e5*2).toISOString();c.fsrs.due=c.due;c.fsrs.last_review=new Date(Date.now()-864e5*5).toISOString();c.fsrs.elapsed_days=0;await DB.cards.put(c)}
    const e=await DB.get('estado');e.dia=null;e.miss=null;e.step=0;e.started=false;e.done=false;e.cd={i:0,flip:false,rated:0,fila:null};await DB.set('estado',e)});
   await pg.reload();await pg.waitForSelector('#start');

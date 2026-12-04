@@ -229,6 +229,28 @@ function _paraRevisao(o){
 }
 function envolver(f){return function(){var a=arguments;return iniciar().then(function(){return f.apply(null,a)})}}
 
+/* ---------- Sincronização entre aparelhos (sincronia.js) ----------
+   Sem eventos: o que desce do servidor não sobe de volta. criar: questões completas (sem ordem); estado: {id,fsrs,vista,ultima}; remover: ids. */
+function aplicarRemoto(o){
+ return iniciar().then(function(){
+  var mud=[],novas=0;
+  (o.criar||[]).slice().sort(function(a,b){return String(a.criada_em).localeCompare(String(b.criada_em))||(a.id<b.id?-1:1)}).forEach(function(q){
+   if(mapa[q.id])return;
+   q.ordem=++seq;
+   if(!q.fsrs)q.fsrs=fsrsNovo();
+   q.due=q.fsrs.due;
+   // Questão de cálculo de antes de a resolução subir ao servidor: refaz pela semente (determinista) e só aceita se o enunciado for o mesmo.
+   if(q.origem==='calculo'&&q.familia&&!(q.resolucao&&q.resolucao.length)&&W.CALC&&typeof W.CALC.tentar==='function'){
+    try{var I=W.CALC.tentar(q.familia,q.semente);if(I&&I.enunciado===q.enunciado){q.resolucao=I.resolucao.slice();q.verificacao=I.verifica}}catch(e){}
+   }
+   mapa[q.id]=q;mud.push(q);novas++;
+  });
+  (o.estado||[]).forEach(function(e){var q=mapa[e.id];if(!q||!e.fsrs)return;q.fsrs=e.fsrs;q.due=e.fsrs.due;q.vista=e.vista;q.ultima=e.ultima;mud.push(q)});
+  (o.remover||[]).forEach(function(id){var q=mapa[id];if(q&&!q.removida){q.removida=true;mud.push(q)}});
+  return (mud.length?col().putVarios(mud):Promise.resolve()).then(function(){return mud.length});
+ });
+}
+
 /* ---------- Resposta ---------- */
 function responder(id,marcada,extra){
  return iniciar().then(function(){
@@ -258,7 +280,7 @@ var QB={
  vencidas:function(o){return iniciar().then(function(){return _vencidas(o)})},
  naoVistas:function(topicos,n){return iniciar().then(function(){return _naoVistas(topicos,n)})},
  paraRevisao:function(o){return iniciar().then(function(){return _paraRevisao(o)})},
- responder:responder,removida:removida,
+ responder:responder,removida:removida,aplicarRemoto:aplicarRemoto,
  contagem:contagem,
  total:function(){return vivas().length},
  enunciados:function(tid){return doTopico(tid).sort(porOrdem).map(function(q){return q.enunciado})},

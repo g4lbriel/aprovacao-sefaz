@@ -7,13 +7,15 @@ const LIMITE_PADRAO = 100;
 const LIMITE_MAX = 200;
 const LIMITE_BYTES = 3000000; // a resposta da função no Vercel não pode passar de 4,5 MB
 
-// POST /api/historico  { depois?: { ts, id }, limite? }
+// POST /api/historico  { depois?: { ts, id }, limite? }   (ou { acao: 'resumo' | 'lista' | 'baixar' | 'trechos' | 'estado' | 'epoca', ... }, ver api/_lib/sincronia.js)
 // Devolve os eventos do histórico (respostas, missões, redações...) em ordem, paginados.
 // O aparelho aplica cada um do mesmo jeito que aplica os que ele mesmo gerou.
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return responder(res, 405, { ok: false });
   if (!tokenValido(req)) return responder(res, 401, { ok: false, erro: 'nao_autorizado' });
   const b = lerJson(req) || {};
+  // Ações de sincronização entre aparelhos (api/_lib/sincronia.js). Sem `acao` vale o histórico de eventos.
+  if (b.acao && b.acao !== 'historico') return require('./_lib/sincronia')(req, res, b);
   const limite = Math.min(LIMITE_MAX, Math.max(1, Math.trunc(Number(b.limite)) || LIMITE_PADRAO));
   const dep = b.depois && typeof b.depois === 'object' ? b.depois : null;
   const dts = dep && typeof dep.ts === 'string' && Number.isFinite(Date.parse(dep.ts)) ? new Date(Date.parse(dep.ts)).toISOString() : null;
