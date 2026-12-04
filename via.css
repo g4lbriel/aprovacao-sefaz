@@ -1,0 +1,42 @@
+/* Resposta falada e dúvida por voz (voz-ia.js). Mobile first, fundo escuro, texto justificado. */
+.via{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;align-items:flex-start}
+.via-p{flex:1 1 220px;min-width:0}
+.via-p.aberto{flex-basis:100%}
+.via-mic,.via-duv-b{min-height:52px;width:100%;justify-content:center}
+.via-mic{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.via-mic .ic,.via-duv-b .ic{width:22px;height:22px;flex:none}
+.via-mic .via-tr{display:none}
+.via-mic.rec{background:var(--bad);border-color:var(--bad);color:#fff;animation:pulse 1.2s infinite}
+.via-mic.rec .via-ti{display:none}
+.via-mic.rec .via-tr{display:inline}
+.via-comp{margin-top:10px}
+.via-comp[hidden]{display:none}
+.via-ta{min-height:84px;font-family:'Literata',Georgia,serif;text-align:left}
+.via-esp{padding:12px 0}
+.via-erro{color:var(--bad);margin-top:8px;font-size:14px}
+.via-res{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r-s);background:var(--surface);padding:14px 16px}
+.via-res.v-mesmo_nucleo{border-left-color:var(--ok)}
+.via-res.v-errada{border-left-color:var(--bad)}
+.via-res.v-parcial,.via-res.v-incompleta{border-left-color:var(--warn)}
+.via-res-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.via-pct{font:500 28px var(--font-mono);letter-spacing:-.04em}
+.via-pct small{font-size:14px;color:var(--muted)}
+.via-com{margin:10px 0;font-family:'Literata',Georgia,serif;text-align:justify;hyphens:auto}
+.via-l{margin-top:8px}
+.via-l .lbl,.via-troca .lbl,.via-sug .lbl{font:600 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.via-l ul{margin:0;padding-left:20px}
+.via-l li{text-align:justify;margin:2px 0}
+.via-l.ok .lbl{color:var(--ok)}
+.via-l.warn .lbl{color:var(--warn)}
+.via-l.bad .lbl{color:var(--bad)}
+.via-duv{border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);padding:14px 16px}
+.via-duv-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.via-troca{margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+.via-eu{margin:0 0 10px;text-align:justify}
+.via-txt p{margin:0 0 8px;text-align:justify;hyphens:auto;font-family:'Literata',Georgia,serif}
+.via-cit{margin:8px 0;padding-left:10px;border-left:2px solid var(--c-teal);color:var(--muted);text-align:justify}
+.via-sug{margin-top:10px;padding:10px 12px;border:1px solid var(--c-violet);border-radius:var(--r-s);background:var(--c-violet-s)}
+.via-sug p{margin:2px 0;text-align:justify}
+.rate .btn.sug{box-shadow:0 0 0 2px var(--c-teal);position:relative}
+.rate .btn.sug::before{content:'Sugerido pela IA';position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--c-teal-s);color:var(--c-teal);font:600 10px var(--font-mono);padding:1px 8px;border-radius:99px;white-space:nowrap;letter-spacing:.04em}
+.rate{padding-top:8px}

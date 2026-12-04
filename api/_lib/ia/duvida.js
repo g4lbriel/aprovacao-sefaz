@@ -20,6 +20,8 @@ const TOLERANCIA = 30;
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const semTravessao = (s) => String(s == null ? '' : s).replace(/\s*[—–]\s*/g, ', ').replace(/\s+/g, ' ').trim();
+// Como semTravessao, mas mantém as quebras de parágrafo da resposta.
+const semTravessaoPar = (s) => String(s == null ? '' : s).replace(/\s*[—–]\s*/g, ', ').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 const texto = (v, max) => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : null);
 
 // ---------- Entrada ----------
@@ -175,7 +177,7 @@ const FORA = /fora do seu material/i;
 
 function validarSaidaDuvida(d, e) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, motivo: 'formato' };
-  let resposta = semTravessao(d.resposta);
+  let resposta = semTravessaoPar(d.resposta);
   if (!resposta || resposta.length < 2) return { ok: false, motivo: 'resposta' };
   resposta = resposta.slice(0, LIM.resposta);
   const material = [];

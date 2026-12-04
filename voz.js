@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 var CFG={idioma:'pt-BR',segMs:150000,maxMs:480000,sliceMs:5000,tentativas:3,retryMs:30000};
-var ST={sess:null,perm:null,msg:{},orig:{},lista:[],proc:false,hook:{},agendado:false,timer:null,retry:null,pronto:false,aplicando:{},aviso:''};
+var ST={sess:null,perm:null,msg:{},orig:{},lista:[],proc:false,hook:{},agendado:false,timer:null,retry:null,pronto:false,aplicando:{},aviso:'',opt:{},extra:{}};
 var SVG='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 var TXT={
  guardado:'Áudio guardado, transcrição quando a rede voltar',
@@ -119,7 +119,7 @@ function escolherMime(){
 }
 function gravar(id){
  if(!temGravacao()){msg(id,TXT.semSuporte);return}
- var s={id:id,modo:'gravacao',t0:Date.now(),pedindo:true,fim:false,parando:false,seq:0,grupo:DB.uuid(),ctx:ctx(id),stream:null,rec:null,chunks:[],regId:null,cadeia:Promise.resolve(),segT:null,maxT:null,segIni:0,salvos:0};
+ var s={id:id,modo:'gravacao',t0:Date.now(),pedindo:true,fim:false,parando:false,seq:0,grupo:DB.uuid(),ctx:ctx(id),stream:null,rec:null,chunks:[],regId:null,cadeia:Promise.resolve(),segT:null,maxT:null,segIni:0,salvos:0,extra:ST.extra[id]||null};
  ST.sess=s;ST.msg[id]='';agendar();iniciarRelogio();
  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
   if(s.fim||s.parando){stream.getTracks().forEach(function(t){t.stop()});if(!s.fim)encerrarGrav(s);return}
@@ -142,7 +142,7 @@ function segmento(s){
  s.seg=seg;s.rec=rec;
  function reg(estado){
   var blob=new Blob(seg.chunks,{type:seg.mime});
-  return {id:seg.id,grupo:s.grupo,seq:seg.seq,campo:s.id,ctx:s.ctx,duracao:Math.round((Date.now()-seg.t0)/100)/10,em:new Date(seg.t0).toISOString(),estado:estado,mime:seg.mime,blob:blob,tentativas:0};
+  return {id:seg.id,grupo:s.grupo,seq:seg.seq,campo:s.id,ctx:s.ctx,duracao:Math.round((Date.now()-seg.t0)/100)/10,em:new Date(seg.t0).toISOString(),estado:estado,mime:seg.mime,blob:blob,tentativas:0,via:s.extra||undefined};
  }
  function salvar(estado){s.cadeia=s.cadeia.then(function(){return col().put(reg(estado))}).catch(function(){});return s.cadeia}
  rec.ondataavailable=function(ev){if(ev.data&&ev.data.size){seg.chunks.push(ev.data);if(rec.state!=='inactive')salvar('gravando')}};
@@ -198,7 +198,7 @@ function iniciarRelogio(){if(!ST.timer)ST.timer=setInterval(agendar,500)}
 function pararRelogio(){if(ST.timer&&!ST.sess){clearInterval(ST.timer);ST.timer=null}}
 
 /* ---------- Fila de áudios guardados ---------- */
-function meta(r){return {id:r.id,grupo:r.grupo,seq:r.seq,campo:r.campo,ctx:r.ctx,duracao:r.duracao,em:r.em,estado:r.estado,tentativas:r.tentativas||0,erro:r.erro||'',texto:r.texto||'',tamanho:r.blob?r.blob.size:0,recuperado:!!r.recuperado}}
+function meta(r){return {id:r.id,grupo:r.grupo,seq:r.seq,campo:r.campo,ctx:r.ctx,duracao:r.duracao,em:r.em,estado:r.estado,tentativas:r.tentativas||0,erro:r.erro||'',texto:r.texto||'',tamanho:r.blob?r.blob.size:0,recuperado:!!r.recuperado,via:r.via?(r.via.tipo||'via'):''}}
 function recarregar(){
  return col().todos().then(function(l){
   ST.lista=l.map(meta).sort(function(a,b){return a.em<b.em?-1:a.em>b.em?1:a.seq-b.seq});
@@ -215,6 +215,7 @@ function lerBase64(blob){
 }
 // Escreve o texto transcrito no campo se ele existe e está no mesmo contexto; senão guarda para o usuário aplicar.
 function aplicar(r,texto){
+ if(r.via&&window.VIA&&VIA.recebeu){return Promise.resolve(VIA.recebeu(r,texto)).then(function(){return col().del(r.id)},function(){r.estado='falhou';r.erro='Não consegui guardar a transcrição.';return put(r)})}
  var ta=el(r.campo);
  if(ta&&ctx(r.campo)===r.ctx){
   var base=ta.value.trim();
@@ -295,10 +296,11 @@ function statusTexto(id){
  }
  var c=ctx(id),mine=ST.lista.filter(function(a){return a.campo===id&&a.ctx===c});
  if(mine.some(function(a){return a.estado==='transcrevendo'}))return 'Transcrevendo...';
- if(mine.some(function(a){return a.estado==='pendente'||a.estado==='gravando'}))return navigator.onLine===false||!token()?TXT.guardado:'Áudio guardado, transcrição em instantes.';
+ var op=ST.opt[id]||{};
+ if(mine.some(function(a){return a.estado==='pendente'||a.estado==='gravando'}))return navigator.onLine===false||!token()?(op.guardado||TXT.guardado):(op.instantes||'Áudio guardado, transcrição em instantes.');
  if(mine.some(function(a){return a.estado==='falhou'}))return 'Não consegui transcrever o áudio. Ele segue guardado, veja em Ajustes.';
  if(ST.msg[id])return ST.msg[id];
- return 'Voz';
+ return op.ocioso!==undefined?op.ocioso:'Voz';
 }
 function caixa(id,ph,val){
  var aviso=SRC()?'':'<p class="src mic-aviso" id="mav-'+id+'">Este navegador não tem ditado. O áudio é gravado e transcrito no servidor.</p>';
@@ -322,6 +324,7 @@ function corpoHtml(){
  if(fa.length)linhas.push(fa.length+' com falha');
  var obs=ST.aviso?' '+esc(ST.aviso):(pen.length&&navigator.onLine===false?' Sem rede agora: a transcrição começa quando ela voltar.':'');
  h+='<div class="row"><div><b>Áudios guardados</b><div class="muted" style="font-size:13px" id="vz-pend" data-n="'+n+'">'+(linhas.length?esc(linhas.join(', '))+'.':'Nenhum áudio pendente.')+obs+'</div></div>'+(pen.length?'<button class="btn" type="button" data-vz="agora" id="vz-agora">Transcrever agora</button>':'')+'</div>';
+ if(window.VIA&&VIA.linhaAjustes)h+=VIA.linhaAjustes(ST.lista);
  fa.forEach(function(a){h+='<div class="row"><div><b>Falha na transcrição</b><div class="muted" style="font-size:13px">'+esc(a.erro||'Não foi possível transcrever.')+' Áudio de '+Math.round(a.duracao)+' s.</div></div><div class="reg-a"><button class="btn" type="button" data-vz="tentar:'+a.id+'">Tentar de novo</button><button class="btn ghost" type="button" data-vz="descartar:'+a.id+'">Descartar</button></div></div>'});
  gu.forEach(function(a){h+='<div class="row vz-texto"><div><b>Texto transcrito sem campo</b><div class="muted" style="font-size:13px">O campo onde você falou já não está na tela. Copie o texto se quiser usar.</div><p style="margin-top:6px">'+esc(a.texto)+'</p></div><div class="reg-a"><button class="btn" type="button" data-vz="copiar:'+a.id+'">Copiar</button><button class="btn ghost" type="button" data-vz="descartar:'+a.id+'">Descartar</button></div></div>'});
  return h;
@@ -337,7 +340,7 @@ function paint(){
   var b=bs[i],id=b.dataset.mic,ativo=!!(ST.sess&&ST.sess.id===id);
   if(b.classList.contains('rec')!==ativo)b.classList.toggle('rec',ativo);
   var pr=ativo?'true':'false';if(b.getAttribute('aria-pressed')!==pr)b.setAttribute('aria-pressed',pr);
-  var lb=ativo?'Parar a gravação':'Gravar áudio';if(b.getAttribute('aria-label')!==lb)b.setAttribute('aria-label',lb);
+  var lb=ativo?'Parar a gravação':((ST.opt[id]&&ST.opt[id].rot)||'Gravar áudio');if(b.getAttribute('aria-label')!==lb)b.setAttribute('aria-label',lb);
   var st=el('mst-'+id),tx=statusTexto(id);
   if(st){if(st.textContent!==tx)st.textContent=tx;var lv=ativo?'off':'polite';if(st.getAttribute('aria-live')!==lv)st.setAttribute('aria-live',lv)}
  }
@@ -383,7 +386,9 @@ window.addEventListener('pagehide',function(){if(ST.sess)parar()});
 try{new MutationObserver(agendar).observe(document.body,{childList:true,subtree:true})}catch(e){}
 setInterval(function(){if(pendentes().length)processar()},60000);
 
-window.VOZ={config:CFG,suporte:suporte,alternar:alternar,parar:parar,limpar:limpar,origem:origem,caixa:caixa,cartao:cartao,ligar:ligar,
+function opcoes(id,o){ST.opt[id]=o||{}}
+function extra(id,o){if(o)ST.extra[id]=o;else delete ST.extra[id]}
+window.VOZ={opcoes:opcoes,extra:extra,atualizar:agendar,config:CFG,suporte:suporte,alternar:alternar,parar:parar,limpar:limpar,origem:origem,caixa:caixa,cartao:cartao,ligar:ligar,
  processar:processar,estado:function(){return {sessao:ST.sess?{id:ST.sess.id,modo:ST.sess.modo}:null,perm:ST.perm,lista:ST.lista.slice()}},
  pronto:iniciar()};
 })();

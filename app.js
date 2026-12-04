@@ -92,7 +92,7 @@ function emit(tipo,payload){SYNC.registrar(tipo,window.HIST?HIST.enriquecer(tipo
 function route(){return (location.hash||'#inicio').slice(1)||'inicio'}
 function go(h){if(location.hash==='#'+h){render(true)}else{location.hash=h}}
 /* Pontos de contato com o Histórico (historico.js). */
-window.APP={rota:route,render:function(k){render(k)},go:go,mapaHtml:function(m,meta){return mapaHtml(m,meta)}};
+window.APP={emit:emit,rota:route,render:function(k){render(k)},go:go,mapaHtml:function(m,meta){return mapaHtml(m,meta)}};
 
 /* ---------- Peças visuais ---------- */
 function ring(p,size,sw,label){var vazio=(p===null||p===undefined);if(vazio)p=0;var r=(size-sw)/2,c=2*Math.PI*r,m=size/2;
@@ -494,9 +494,9 @@ function cardStep(){
  }
  var i=S.cd.i,novo=c.fsrs.reps===0;
  var op=S.cd.flip?SRS.previa(c):[];
- var btns=op.map(function(o){return '<button class="btn'+(o.nota===3?' primary':'')+'" data-r="'+o.nota+'" type="button">'+o.rotulo+'<small>'+SRS.rotuloDias(o.dias)+'</small></button>'}).join('');
+ var btns=op.map(function(o){return '<button class="btn'+(o.nota===3?' primary':'')+(window.VIA&&VIA.notaSugerida(c.id)===o.nota?' sug':'')+'" data-r="'+o.nota+'" type="button">'+o.rotulo+'<small>'+SRS.rotuloDias(o.dias)+'</small></button>'}).join('');
  return '<p class="eyebrow">Cartão '+(i+1)+' de '+f.length+' · '+(novo?'novo':'revisão')+'</p><button type="button" class="flip" id="flip" aria-label="Virar o cartão">'+(S.cd.flip?'<div><span class="lbl">Resposta</span><div class="a">'+esc(c.verso)+'</div></div>':'<div><span class="lbl">Pergunta</span><div class="q">'+esc(c.frente)+'</div><p class="muted" style="margin-top:14px;font-size:14px">Tente responder em voz alta e toque para conferir</p></div>')+'</button>'+
- (S.cd.flip?(c.fonte?'<p class="src">Fonte: '+esc(c.fonte.arquivo||'arquivo')+(c.fonte.pagina?', página '+c.fonte.pagina:'')+'. “'+esc(c.fonte.citacao||'')+'”</p>':'')+'<div class="rate rate4">'+btns+'</div><p class="src">O intervalo vem da repetição espaçada (FSRS): quanto mais fácil, mais tarde o cartão volta.</p>'+cartaoMenu(c):'')}
+ (S.cd.flip?(c.fonte?'<p class="src">Fonte: '+esc(c.fonte.arquivo||'arquivo')+(c.fonte.pagina?', página '+c.fonte.pagina:'')+'. “'+esc(c.fonte.citacao||'')+'”</p>':'')+(window.VIA?VIA.cartaoHtml(c):'')+'<div class="rate rate4">'+btns+'</div><p class="src">O intervalo vem da repetição espaçada (FSRS): quanto mais fácil, mais tarde o cartão volta.</p>'+cartaoMenu(c):'')}
 function simStep(){
  var i=S.sim.i,q=S.miss.sim[i],p=S.sim.pick[i],d=p!==undefined;
  var opts=q.alternativas.map(function(o,k){var cl=d?(k===q.correta?' right':(k===p?' wrong':'')):'';return '<button type="button" class="opt'+cl+'" data-o="'+k+'"'+(d?' disabled':'')+'><b>'+'ABCDE'[k]+'</b><span>'+esc(o)+(d?'<small>'+esc(q.porques[k])+'</small>':'')+'</span></button>'}).join('');
@@ -985,7 +985,7 @@ document.addEventListener('click',function(ev){
   if(!ok){S.vf.err=S.vf.err||{};S.vf.err[i]=registrarErro('vf',i,'Marquei '+(t.dataset.v==='1'?'Verdadeiro':'Falso')+'.'+(porque?' Meu motivo: '+porque:''),Q.comentario,fonteCurta(Q.fonte),Q.afirmacao)}
   if(ok)addXp(10);render(true);return}
  if(t.id==='flip'){S.cd.flip=!S.cd.flip;render(true);return}
- if(t.dataset.r){var cc=cardAtual();if(!cc||avaliando)return;avaliando=true;
+ if(t.dataset.r){var cc=cardAtual();if(!cc||avaliando)return;avaliando=true;if(window.VIA)VIA.aoAvaliar(cc.id,+t.dataset.r);
   SRS.avaliar(cc,+t.dataset.r).then(function(r){avaliando=false;emit('cartao_avaliado',r.evento);if(r.evento.revisao&&r.evento.revisao.estado_antes===2&&r.evento.nota>=3){if(cc.topico_id)domReg(cc.topico_id,'r')};S.cd.rated++;S.cd.flip=false;addXp(5);if(S.cd.i<filaCartoes().length-1){S.cd.i++;render(false)}else{nextStep()}}).catch(function(){avaliando=false;toast('Não foi possível salvar o cartão')});return}
  if(t.dataset.o!==undefined){var j=S.sim.i,k=+t.dataset.o,qs=S.miss.sim[j],cor=qs.correta;S.sim.pick[j]=k;emit('sim_resposta',{i:j,k:k,ok:k===cor});registrarResp('sim',j,k===cor,qs);
   if(k!==cor){S.sim.err=S.sim.err||{};S.sim.err[j]=registrarErro('sim',j,'Marquei '+'ABCDE'[k]+') '+qs.alternativas[k],'Alternativa '+'ABCDE'[cor]+') '+qs.alternativas[cor]+'. '+qs.porques[cor],fonteCurta(qs.fonte),qs.enunciado)}

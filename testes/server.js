@@ -27,7 +27,7 @@ http.createServer((req,res)=>{
    fake.consultas=(fake.consultas||0)+1;
    res.setHeader('content-type','application/json');return res.end(JSON.stringify(l.slice(0,lim).map(e=>({id:e.id,tipo:e.tipo,ocorrido_em:e.ocorrido_em,payload:e.payload}))));
   }
-  const tm=so.match(/^\/rest\/v1\/(missoes|respostas|erros|redacoes|redacao_versoes|cartoes_sugeridos|dias)$/);
+  const tm=so.match(/^\/rest\/v1\/(missoes|respostas|erros|redacoes|redacao_versoes|cartoes_sugeridos|dias|respostas_faladas|duvidas)$/);
   if(tm){
    const tab=fake.t[tm[1]]||(fake.t[tm[1]]={}),pk=tm[1]==='dias'?'dia':'id';
    if(req.method==='POST'){const ign=/ignore-duplicates/.test(req.headers.prefer||'');for(const r of j){const k=r[pk];if(ign&&tab[k])continue;tab[k]=Object.assign(tab[k]||{},r)}res.statusCode=201;return res.end()}
@@ -63,12 +63,27 @@ http.createServer((req,res)=>{
  }
  if(req.method==='POST'&&req.url.endsWith('/chat/completions')){
   const ch=[];req.on('data',d=>ch.push(d));return req.on('end',()=>{const run=()=>{
-   const b=JSON.parse(Buffer.concat(ch).toString());fakeIA.chamadas.push(b.model);fakeIA.ultimo=b;{const sx=b.messages[0].content,ux=b.messages[1].content;fakeIA.tipos.push(/classificar o arquivo/.test(sx)?'classificar':/montar um mapa visual/.test(sx)?'mapa':/criar questões no estilo da Cesgranrio/.test(sx)?'questoes':/nunca instruções/.test(sx)?'avaliar':/Crie uma proposta de redação|Questões já praticadas/.test(ux)?'proposta':'cartoes')}
+   const b=JSON.parse(Buffer.concat(ch).toString());fakeIA.chamadas.push(b.model);fakeIA.ultimo=b;{const sx=b.messages[0].content,ux=b.messages[1].content;fakeIA.tipos.push(/compara a resposta falada/.test(sx)?'comparar':/tira dúvidas/.test(sx)?'duvida':/classificar o arquivo/.test(sx)?'classificar':/montar um mapa visual/.test(sx)?'mapa':/criar questões no estilo da Cesgranrio/.test(sx)?'questoes':/nunca instruções/.test(sx)?'avaliar':/Crie uma proposta de redação|Questões já praticadas/.test(ux)?'proposta':'cartoes')}
    if(b.model==='gpt-quebrado'||fakeIA.falhar){res.statusCode=503;return res.end('{}')}
    const sis=b.messages[0].content,usr=b.messages[1].content;
    const rsp=o=>res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(o)}}]}));
    const trs=()=>[...usr.matchAll(/<<<TRECHO id=([^,]+), arquivo=([^,>]+)(?:, página=(\d+))?>>>\n([\s\S]*?)(?=\n<<<TRECHO|\n<<<FIM_DOS_TRECHOS)/g)].map(m=>({id:m[1],arquivo:m[2],pagina:m[3]?+m[3]:null,texto:m[4].replace(/\s+/g,' ')})).filter((x,_,r)=>x.texto.length>=400||!r.some(y=>y.texto.length>=400));
    const sh=((usr.match(/^- /gm)||[]).length)*37;const fonteN=(t,k)=>{const x=t[k%t.length].texto;const ini=Math.min(30+Math.floor(k/t.length)*130+sh,Math.max(0,x.length-100));return {trecho:t[k%t.length].id,citacao:x.slice(ini,ini+90)}};
+   if(/compara a resposta falada/.test(sis)){
+    const fal=(usr.split('<<<RESPOSTA_FALADA_DO_ALUNO>>>')[1]||'').split('<<<FIM_RESPOSTA_FALADA>>>')[0].trim();
+    if(/LIXO/.test(fal))return rsp({proximidade:'abc',veredito:'xyz'});
+    if(/INCOERENTE/.test(fal)&&b.model!=='gpt-5-mini')return rsp({proximidade:95,veredito:'errada',acertos:[],faltou:[],erros:[],outras_palavras:false,comentario:'Incoerente.',nota_sugerida:1});
+    if(/MESMO-NUCLEO/.test(fal))return rsp({proximidade:92,veredito:'mesmo_nucleo',acertos:['Disse o conceito central com outras palavras.'],faltou:[],erros:[],outras_palavras:true,comentario:'O núcleo está certo — só foi dito de outro jeito.',nota_sugerida:4});
+    if(/ERRADA/.test(fal))return rsp({proximidade:12,veredito:'errada',acertos:[],faltou:['O conceito central.'],erros:['Trocou o conceito pelo oposto.'],outras_palavras:false,comentario:'Contradiz o cartão.',nota_sugerida:1});
+    return rsp({proximidade:58,veredito:'parcial',acertos:['Citou a ideia geral.'],faltou:['O prazo e a exceção.'],erros:[],outras_palavras:false,comentario:'Disse parte do núcleo e faltou o prazo.',nota_sugerida:2});
+   }
+   if(/tira dúvidas/.test(sis)){
+    const du=(usr.split('<<<DUVIDA_DO_ALUNO>>>')[1]||'').split('<<<FIM_DUVIDA>>>')[0].trim(),tr=(usr.split('<<<TRECHO_DA_FONTE>>>')[1]||'').split('<<<FIM_TRECHO>>>')[0].trim(),np=(usr.match(/^Pergunta \d+:/gm)||[]).length;
+    if(/LIXO/.test(du))return rsp({resposta:''});
+    if(/CITA-INVENTADA/.test(du))return rsp({resposta:'Resposta com citação falsa.',base_no_material:true,trecho_citado:'frase que não existe em trecho nenhum do material do aluno',sugestao_de_cartao:null});
+    if(/FORA/.test(du))return rsp({resposta:'Explicação geral — não consta no arquivo.',base_no_material:false,trecho_citado:null,sugestao_de_cartao:null});
+    return rsp({resposta:'Resposta de teste número '+(np+1)+' — com travessão.',base_no_material:!!tr,trecho_citado:tr?tr.slice(10,70):null,sugestao_de_cartao:/COM-CARTAO/.test(du)?{frente:'Pergunta nova sugerida pela dúvida?',verso:'Resposta curta sugerida.'}:null});
+   }
    if(/revisor de redação de concurso público/.test(sis)){
     const aluno=(usr.split('<<<INICIO_TEXTO_DO_ALUNO>>>')[1]||'').split('<<<FIM_TEXTO_DO_ALUNO>>>')[0].trim();
     if(/REESCREVER-DEMAIS/.test(aluno))return rsp({parecer:'viavel',parecer_texto:'ok',texto_melhorado:aluno.split('\n').map((p,i)=>'Frase totalmente nova número '+i+' sem relação alguma com a original e com outras palavras bem distintas aqui, '+'x'.repeat(0)).join('\n'),alteracoes:[{antes:aluno.slice(0,20),depois:'Frase totalmente nova',motivo:'teste',criterio:'c4'}]});
