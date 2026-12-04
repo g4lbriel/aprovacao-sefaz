@@ -111,7 +111,7 @@ module.exports = async function handler(req, res) {
     for (const c of porCartao.values()) await rest('rpc/gravar_card', { body: c });
     await registro.gravarExtrasDeCartao(reg);
     const st = b.estado;
-    if (st && typeof st.chave === 'string' && /^[a-z0-9_.-]{1,40}$/.test(st.chave) && st.valor && typeof st.valor === 'object' && JSON.stringify(st.valor).length < 500000) {
+    if (st && typeof st.chave === 'string' && /^[a-z0-9_.-]{1,40}$/.test(st.chave) && st.valor && typeof st.valor === 'object' && JSON.stringify(st.valor).length < 2000000) {
       const ts = dataValida(st.ts);
       if (ts) await rest('rpc/gravar_estado', { body: { p_chave: st.chave, p_valor: st.valor, p_ts: ts } });
     }
