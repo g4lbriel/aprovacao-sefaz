@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {B,sleep,LOGICA,TOK,esperarAuto,tipos}=require('./lib');
+const {B,sleep,LOGICA,TOK,esperarAuto,tipos,passarQuestoes}=require('./lib');
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 const GOV='51d78806-61c6-44a1-9710-292568b53077',ENG='c64b438b-0cb9-4b7a-ae76-463e2414ef5c';
 const iaCfg=(k,v)=>fetch(B+'/__'+k+'?'+v);
@@ -57,7 +57,7 @@ const iaCfg=(k,v)=>fetch(B+'/__'+k+'?'+v);
   // 2. a missão fica pronta sozinha e um toque em Iniciar basta
   await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');
   await esperarAuto(pg,60000);   // se chegou um tópico de prioridade maior, o segundo plano refaz a missão antes do toque
-  const pronta=await pg.evaluate(()=>DB.get('estado').then(e=>!!(e.miss&&e.miss.mapa&&e.miss.vf&&e.miss.vf.length&&e.miss.sim&&e.miss.sim.length)));
+  const pronta=await pg.evaluate(()=>DB.get('estado').then(e=>!!(e.miss&&e.miss.mapa&&e.miss.q&&e.miss.q.length>=4)));
   ok(pronta,'a missão do dia foi preparada em segundo plano, antes de qualquer toque');
   ok(/Iniciar missão/.test(await txt('#start'))&&!/Preparar/.test(await txt('.brief')),'o Início só mostra Iniciar missão');
   const antes=(await tipos()).length;
@@ -65,8 +65,7 @@ const iaCfg=(k,v)=>fetch(B+'/__'+k+'?'+v);
   ok((await tipos()).length===antes,'um toque entra no mapa, sem nenhuma chamada à IA nesse momento');
   // limite de cartões novos por missão
   await pg.evaluate(async t=>{for(let i=0;i<30;i++)await SRS.adicionar({id:crypto.randomUUID(),disciplina:'Teste',topico:'Teste',topico_id:t,frente:'Extra '+i+'?',verso:'R'+i})},LOGICA);
-  await pg.click('#next');
-  for(let i=0;i<5;i++){await pg.waitForSelector('[data-v]',{timeout:3000}).catch(()=>{});if(!(await pg.$('[data-v]')))break;await pg.click('[data-v="1"]');await pg.waitForSelector('#next:not([disabled])');await pg.click('#next')}
+  await passarQuestoes(pg);
   await pg.waitForSelector('#flip',{timeout:8000});
   const nFila=await pg.evaluate(()=>+(document.body.innerText.match(/Cartão 1 de (\d+)/)||[])[1]);
   ok(nFila===12,'mesmo com dezenas de cartões novos, a fila de uma missão traz só '+nFila+' (limite de novos por dia)');

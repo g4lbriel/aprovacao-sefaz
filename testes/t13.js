@@ -1,6 +1,6 @@
 // Registro no banco (tabelas novas, offline e online, sem duplicar) e aba Histórico (lista, detalhes, reidratação).
 const {chromium}=require('playwright');
-const {B,sleep,LOGICA,preparar,iniciar,passarVf,passarCartoes,passarSim}=require('./lib');
+const {B,sleep,LOGICA,preparar,iniciar,passarQuestoes,passarCartoes,fimMissao}=require('./lib');
 const fake=async()=>(await fetch(B+'/__fake')).json();
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 const vals=o=>Object.values(o||{});
@@ -29,9 +29,9 @@ const AVAL={criterios:[{id:'adequacao',nome:'Adequação ao tema',nota:1.5,maxim
   await sleep(2500);
   await ctx.setOffline(true);await sleep(300);
   const base=(await fake());
-  await passarVf(pg,['0','0','1','0','1']);   // erra a 1ª e a 5ª
-  await passarCartoes(pg,3);
-  await passarSim(pg,[1,0,2]);                // erra a 2ª e a 3ª (certas: 1,3,0)
+  const NQ=await passarQuestoes(pg,['e','c','c','c','e']);   // erra a 1ª e a 5ª
+  const NC=NQ-2;
+  await passarCartoes(pg,3);await fimMissao(pg);
   await sleep(700);
   const fila=await pg.evaluate(()=>DB.contar());
   ok(fila>10,'tudo ficou na fila local offline ('+fila+' eventos)');
@@ -40,25 +40,23 @@ const AVAL={criterios:[{id:'adequacao',nome:'Adequação ao tema',nota:1.5,maxim
   // Histórico funciona offline com o que está no aparelho
   await pg.goto(B+'/#historico');await pg.waitForSelector('.hx-item');
   ok(/Hoje/.test(await txt('.hx-dia'))&&/Lógica proposicional/.test(await txt('.hx-dia')),'offline: dia de hoje lista a missão do tópico');
-  ok(/V ou F 3\/5/.test(await txt('.hx-dia'))&&/Simulado 1\/3/.test(await txt('.hx-dia')),'offline: contagens de V ou F e simulado do dia');
+  ok(new RegExp('Questões '+NC+'/'+NQ).test(await txt('.hx-dia')),'offline: contagem de questões do dia ('+NC+'/'+NQ+')');
   await ctx.setOffline(false);
   await pg.evaluate(()=>SYNC.enviar());
   for(let i=0;i<20&&(await pg.evaluate(()=>DB.contar()))>0;i++)await sleep(500);
   ok((await pg.evaluate(()=>DB.contar()))===0,'online: a fila esvaziou');
   f=await fake();
-  const R=vals(f.t.respostas),vf=R.filter(r=>r.tipo==='vf'),si=R.filter(r=>r.tipo==='simulado'),ca=R.filter(r=>r.tipo==='cartao');
-  ok(vf.length===5,'servidor: 5 respostas de V ou F ('+vf.length+')');
-  ok(vf.every(r=>r.enunciado&&r.marcada&&r.gabarito&&typeof r.correta==='boolean'&&r.missao_id&&r.topico_id===LOGICA),'V ou F gravadas com afirmação, o que marcou, gabarito, missão e tópico');
-  ok(vf.filter(r=>!r.correta).length===2&&vf.every(r=>r.dados&&r.dados.fonte&&r.dados.comentario),'V ou F: 2 erradas e fonte e comentário guardados');
-  ok(vf.every(r=>Number.isInteger(r.tempo_ms)&&r.tempo_ms>=0),'V ou F: tempo de resposta registrado');
-  ok(si.length===3&&si.every(r=>r.enunciado&&r.marcada&&r.gabarito&&r.dados.alternativas&&r.dados.alternativas.length===5&&r.dados.porques&&r.dados.fonte),'simulado: enunciado, alternativas, marcada, correta, porquês e fonte');
-  ok(si.filter(r=>r.correta).length===1,'simulado: 1 certa e 2 erradas');
+  const R=vals(f.t.respostas),qs=R.filter(r=>r.tipo==='questao'),ca=R.filter(r=>r.tipo==='cartao');
+  ok(qs.length===NQ,'servidor: '+NQ+' respostas de questões ('+qs.length+')');
+  ok(qs.every(r=>r.enunciado&&r.marcada&&r.gabarito&&typeof r.correta==='boolean'&&r.missao_id&&r.topico_id===LOGICA),'questões gravadas com enunciado, o que marcou, gabarito, missão e tópico');
+  ok(qs.filter(r=>!r.correta).length===2&&qs.every(r=>r.dados&&r.dados.fonte&&r.dados.alternativas&&r.dados.alternativas.length===5&&r.dados.porques&&r.dados.porques.length===5),'questões: 2 erradas e alternativas, porquês e fonte guardados');
+  ok(qs.every(r=>Number.isInteger(r.tempo_ms)&&r.tempo_ms>=0),'questões: tempo de resposta registrado');
   ok(ca.length>=1&&ca.every(r=>r.enunciado&&r.gabarito&&r.marcada),'avaliações de cartão em respostas ('+ca.length+')');
   const E=vals(f.t.erros);
-  ok(E.length===4&&E.every(e=>e.enunciado&&e.pensou&&e.certo&&e.missao_id),'caderno de erros: 4 erros com enunciado, o que pensou e o certo');
+  ok(E.length===2&&E.every(e=>e.enunciado&&e.pensou&&e.certo&&e.missao_id),'caderno de erros: 2 erros com enunciado, o que pensou e o certo');
   const M=vals(f.t.missoes);
-  ok(M.length===1&&M[0].topico_id===LOGICA&&M[0].mapa&&M[0].mapa.caixas&&M[0].vf.length===5&&M[0].sim.length===3,'missão gravada com mapa, V ou F e simulado');
-  ok(M[0].concluida===true&&M[0].concluida_em&&M[0].iniciada_em&&M[0].resultado&&M[0].resultado.vf.certas===3&&M[0].resultado.sim.certas===1,'missão concluída com resultado (V ou F 3/5, simulado 1/3)');
+  ok(M.length===1&&M[0].topico_id===LOGICA&&M[0].mapa&&M[0].mapa.caixas&&M[0].q.length===NQ,'missão gravada com mapa e as questões');
+  ok(M[0].concluida===true&&M[0].concluida_em&&M[0].iniciada_em&&M[0].resultado&&M[0].resultado.q.certas===NC,'missão concluída com resultado (questões '+NC+'/'+NQ+')');
   ok(M[0].modelo_mapa==='gpt-5'&&M[0].parte===1,'missão guarda modelo usado e a parte');
   ok(vals(f.t.dias).some(d=>d.estudado===true),'dia estudado registrado');
   const S1=vals(f.t.cartoes_sugeridos);
@@ -76,7 +74,7 @@ const AVAL={criterios:[{id:'adequacao',nome:'Adequação ao tema',nota:1.5,maxim
   // reenvio dos mesmos eventos não duplica
   const antes={r:vals(f.t.respostas).length,m:vals(f.t.missoes).length,e:vals(f.t.erros).length,s:vals(f.t.cartoes_sugeridos).length,ev:f.eventos.length};
   const tk=await pg.evaluate(()=>localStorage.getItem('aprovacao-sefaz-token'));
-  const reenv=f.eventos.filter(e=>['vf_resposta','sim_resposta','cartao_avaliado','erro_registrado','missao_salva','cartao_criado','cartao_sugerido'].includes(e.tipo)).map(e=>({id:e.id,tipo:e.tipo,ts:e.ocorrido_em,payload:e.payload}));
+  const reenv=f.eventos.filter(e=>['questao_criada','questao_respondida','cartao_avaliado','erro_registrado','missao_salva','cartao_criado','cartao_sugerido'].includes(e.tipo)).map(e=>({id:e.id,tipo:e.tipo,ts:e.ocorrido_em,payload:e.payload}));
   for(let i=0;i<2;i++){const r=await fetch(B+'/api/sync',{method:'POST',headers:{'content-type':'application/json','x-token':tk},body:JSON.stringify({dispositivo:'x',eventos:reenv})});ok((await r.json()).ok,'reenvio '+(i+1)+' aceito')}
   f=await fake();
   ok(vals(f.t.respostas).length===antes.r&&vals(f.t.missoes).length===antes.m&&vals(f.t.erros).length===antes.e&&vals(f.t.cartoes_sugeridos).length===antes.s&&f.eventos.length===antes.ev,'reenviar os mesmos eventos não duplica nada');
@@ -93,7 +91,7 @@ const AVAL={criterios:[{id:'adequacao',nome:'Adequação ao tema',nota:1.5,maxim
   ok(rd&&rd.titulo==='Serviço digital para todos?'&&rd.proposta.textos_apoio.length===2&&rd.modo==='redacao','redação: proposta gravada (título, textos de apoio)');
   ok(rd&&rd.texto===TEXTO&&Number(rd.nota_total)===7.5&&Number(rd.nota_maxima)===10&&rd.avaliacao.criterios.length===2&&rd.reserva_correcao===true&&rd.linhas===12,'redação: texto, nota e correção completa gravados na mesma linha');
   ok(vals(f.t.redacao_versoes).length===2&&f.t.redacao_versoes[VID].redacao_id===RID&&f.t.redacao_versoes[VID].alteracoes.length===1&&f.t.redacao_versoes[VID2].parecer==='texto_fraco','versões melhoradas gravadas, ligadas à redação (inclusive "texto fraco")');
-  // Histórico online: dia, missão, mapa, V ou F, simulado, cartões, erros
+  // Histórico online: dia, missão, mapa, questões, cartões, erros
   await pg.goto(B+'/#historico');await pg.waitForSelector('.hx-item');
   await pg.click('[data-hx="tipo"][data-hv="erros"]');
   ok((await pg.$$('.hx-item')).length>=1&&/erro/.test(await txt('.hx-dia')),'filtro por tipo Erros mantém só o que tem erro');
@@ -105,16 +103,15 @@ const AVAL={criterios:[{id:'adequacao',nome:'Adequação ao tema',nota:1.5,maxim
   await pg.selectOption('#hx-top','Lógica proposicional');
   ok((await pg.$$('.hx-item')).length>=1,'filtrando por disciplina e tópico a missão continua na lista');
   await pg.click('.hx-item[data-hx="missao"]');await pg.waitForSelector('[data-hx="msub"]');
-  ok(/Lógica proposicional/.test(await txt('h1'))&&/Concluída/.test(await txt())&&/3\/5/.test(await txt()),'detalhe da missão: tópico, concluída e resultado');
+  ok(/Lógica proposicional/.test(await txt('h1'))&&/Concluída/.test(await txt())&&new RegExp(NC+'/'+NQ).test(await txt()),'detalhe da missão: tópico, concluída e resultado');
   ok(!!(await pg.$('.sheet .pn'))&&/Mapa de teste/.test(await txt()),'detalhe: o mapa daquela parte reabre');
-  await pg.click('[data-hv="vf"]');
-  ok((await pg.$$('.hx-resp')).length===5&&/Você marcou/i.test(await txt())&&/Gabarito/i.test(await txt())&&/Fonte:/.test(await txt()),'detalhe V ou F: 5 afirmações com o que marcou, o gabarito e a fonte');
-  ok((await pg.$$('.hx-resp.errou')).length===2,'V ou F: as 2 erradas aparecem destacadas');
-  await pg.click('[data-hv="sim"]');
-  ok((await pg.$$('.hx-alt')).length===15&&(await pg.$$('.hx-alt.right')).length===3&&(await pg.$$('.hx-alt.wrong')).length===2,'detalhe simulado: 15 alternativas, 3 corretas, 2 marcadas erradas');
-  ok(/Errado, o texto não diz isso|Correto, conforme o texto/.test(await txt()),'simulado mostra o porquê de cada alternativa');
+  await pg.click('[data-hv="q"]');
+  ok((await pg.$$('.hx-resp')).length===NQ&&/sua resposta/i.test(await txt())&&/correta/i.test(await txt())&&/Fonte:/.test(await txt()),'detalhe questões: '+NQ+' questões com o que marcou, a correta e a fonte');
+  ok((await pg.$$('.hx-resp.errou')).length===2,'questões: as 2 erradas aparecem destacadas');
+  ok((await pg.$$('.hx-alt')).length===5*NQ&&(await pg.$$('.hx-alt.right')).length===NQ&&(await pg.$$('.hx-alt.wrong')).length===2,'detalhe questões: '+(5*NQ)+' alternativas, '+NQ+' corretas, 2 marcadas erradas');
+  ok(/Errada, pois o trecho|Correta, pois o trecho/.test(await txt()),'questões mostram o porquê de cada alternativa');
   await pg.click('[data-hv="cart"]');ok((await pg.$$('.hx-resp')).length>=1,'detalhe: cartões revistos listados');
-  await pg.click('[data-hv="erros"]');ok((await pg.$$('.hx-resp.errou')).length===4&&/O que eu pensei/i.test(await txt()),'detalhe: 4 erros com o que pensei, o certo e a fonte');
+  await pg.click('[data-hv="erros"]');ok((await pg.$$('.hx-resp.errou')).length===2&&/O que eu pensei/i.test(await txt()),'detalhe: 2 erros com o que pensei, o certo e a fonte');
   await pg.screenshot({path:`hx-missao-${nome}.png`,fullPage:true});
   await pg.click('[data-hx="voltar"]');await pg.waitForSelector('.hx-dia');
   // Redações
