@@ -60,7 +60,7 @@ async function esperarSync(pg,min=1){
  ok(soma(local0)>0&&local0.disciplinas>0&&local0.trechos>0&&local0.cards>=0,'aparelho tem dados locais antes da limpeza: '+JSON.stringify(Object.assign({},local0,{kv:undefined})));
  const dev0=await pg.evaluate(()=>DB.dispositivo());
  // vira "aparelho que nunca viu a tela": sem a flag e sem o atalho de teste
- await pg.evaluate(async()=>{await DB.set('limpeza_zero_1',null);await DB.set('prioridade',{marca:'cache-da-prioridade'});localStorage.removeItem('aprovacao-sefaz-limpeza-feita')});
+ await pg.evaluate(async()=>{await DB.set('limpeza_zero_2',null);await DB.set('prioridade',{marca:'cache-da-prioridade'});localStorage.removeItem('aprovacao-sefaz-limpeza-feita')});
  await get('/__limpeza?on=1');
  await pg.reload();await pg.waitForSelector('#limpa-ok');
 
@@ -73,7 +73,7 @@ async function esperarSync(pg,min=1){
  const ev0=(await fake()).eventos.length;await sleep(1500);
  ok((await fake()).eventos.length===ev0,'a sincronização fica travada enquanto a tela está aberta (fila antiga não ressuscita nada)');
  f=await fake();
- ok(Object.keys(f.disc).length>0&&f.dels.length===0&&!f.ep.zero_1,'nada foi apagado no servidor antes do toque');
+ ok(Object.keys(f.disc).length>0&&f.dels.length===0&&!f.ep.zero_2,'nada foi apagado no servidor antes do toque');
  ok(soma(await contar(pg))===soma(local0),'nada foi apagado no aparelho antes do toque');
 
  console.log('-- sem rede: nada é apagado');
@@ -96,7 +96,7 @@ async function esperarSync(pg,min=1){
  await pg.click('#limpa-ok');
  await pg.waitForSelector('.brief',{timeout:30000});await sleep(800);
  f=await fake();
- ok(f.ep.zero_1&&f.ep.zero_1.concluida_em,'época zero_1 registrada e concluída no servidor');
+ ok(f.ep.zero_2&&f.ep.zero_2.concluida_em,'época zero_2 registrada e concluída no servidor');
  ok(Object.keys(f.disc).length===0&&Object.keys(f.top).length===0&&Object.keys(f.arq).length===0&&Object.keys(f.tre).length===0&&Object.keys(f.cards).length===0,'servidor: disciplinas, tópicos, arquivos, trechos e cartões apagados');
  ok(Object.keys(f.t.materiais||{}).length===0&&Object.keys(f.t.missoes||{}).length===0&&Object.keys(f.t.respostas||{}).length===0,'servidor: materiais, missões e respostas apagados');
  ok(Object.keys(f.storage).length===0,'servidor: objetos do bucket "arquivos" apagados');
@@ -104,7 +104,7 @@ async function esperarSync(pg,min=1){
  ok(!f.dels.includes('config_ia')&&!f.dels.includes('epocas'),'nenhum DELETE em config_ia nem em epocas: '+f.dels.join(','));
  const local1=await contar(pg);
  ok(local1.disciplinas===0&&local1.topicos===0&&local1.arquivos===0&&local1.trechos===0&&local1.blobs===0&&local1.cards===0&&local1.materiais===0,'aparelho: stores de conteúdo vazios depois do ok do servidor: '+JSON.stringify(local1));
- ok(local1.kv.includes('dispositivo')&&local1.kv.includes('limpeza_zero_1')&&local1.kv.includes('prioridade'),'aparelho: id do aparelho, cache da prioridade e a flag continuam');
+ ok(local1.kv.includes('dispositivo')&&local1.kv.includes('limpeza_zero_2')&&local1.kv.includes('prioridade'),'aparelho: id do aparelho, cache da prioridade e a flag continuam');
  ok(!local1.kv.includes('catalogo_semeado')&&!local1.kv.includes('estado.app'),'aparelho: estado antigo apagado (chaves: '+local1.kv.join(',')+')');
  ok(await pg.evaluate(()=>DB.dispositivo())===dev0,'id do aparelho preservado');
  ok(await pg.evaluate(()=>!!localStorage.getItem('aprovacao-sefaz-token')),'código de acesso preservado (sem pedir de novo)');
@@ -127,13 +127,13 @@ async function esperarSync(pg,min=1){
   f=await fake();
   ok(Object.keys(f.disc).length===nDisc1&&f.dels.length===dels1,'segundo aparelho: época já aplicada, nada foi apagado de novo no servidor ('+f.dels.length+' DELETEs, igual a antes)');
   ok(JSON.stringify(f.cfg)===cfgAntes,'segundo aparelho: config_ia continua intacta');
-  ok(await o.pg.$('#limpa-ok')===null&&(await contar(o.pg)).kv.includes('limpeza_zero_1'),'segundo aparelho: aparelho limpo e flag gravada');
+  ok(await o.pg.$('#limpa-ok')===null&&(await contar(o.pg)).kv.includes('limpeza_zero_2'),'segundo aparelho: aparelho limpo e flag gravada');
   await o.ctx.close();
  }
 
  console.log('-- outro aparelho está limpando agora (época iniciada há pouco)');
  await fetch(B+'/__reset');await get('/__cfg');await get('/__limpeza?on=1');
- await get('/__epoca?id=zero_1&disp=outro&idade=10&concluida=0');
+ await get('/__epoca?id=zero_2&disp=outro&idade=10&concluida=0');
  {
   const o=await novoCtx(br,vp);
   await o.pg.goto(B);await o.pg.fill('#gc','1234');await o.pg.click('#gf button');await o.pg.waitForSelector('#limpa-ok');
@@ -143,10 +143,10 @@ async function esperarSync(pg,min=1){
   ok(/Outro aparelho está limpando/.test(await tc(o.pg,'#limpa-msg')),'época em andamento por outro aparelho: o servidor recusa com mensagem');
   ok((await contar(o.pg)).disciplinas===1&&(await fake()).dels.length===0,'recusa: nada apagado no aparelho nem no servidor');
   // passou muito tempo sem notícia do outro aparelho: retoma
-  await get('/__epoca?id=zero_1&disp=outro&idade=1200&concluida=0');
+  await get('/__epoca?id=zero_2&disp=outro&idade=1200&concluida=0');
   await o.pg.click('#limpa-ok');await o.pg.waitForSelector('.brief',{timeout:30000});
   f=await fake();
-  ok(f.ep.zero_1.concluida_em&&f.dels.length>0&&f.dels.every(t=>t!=='config_ia'),'época parada há mais de 10 minutos é retomada e concluída (sem tocar em config_ia)');
+  ok(f.ep.zero_2.concluida_em&&f.dels.length>0&&f.dels.every(t=>t!=='config_ia'),'época parada há mais de 10 minutos é retomada e concluída (sem tocar em config_ia)');
   await o.ctx.close();
  }
  await ctx.close();

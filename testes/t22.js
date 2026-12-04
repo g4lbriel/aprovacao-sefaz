@@ -145,7 +145,7 @@ const esperarSinc=(pg,ms=30000)=>pg.waitForFunction(()=>SINC.estado.primeira&&!S
  // ---------- aparelho novo com servidor já limpo ----------
  console.log('== Aparelho novo, servidor limpo');
  await fetch(B+'/__reset');
- await fetch(B+'/__limpeza?on=1');await fetch(B+'/__epoca?id=zero_1&concluida=1');
+ await fetch(B+'/__limpeza?on=1');await fetch(B+'/__epoca?id=zero_2&concluida=1');
  const C=await novo(br);
  await C.pg.goto(B);await C.pg.fill('#gc','1234');await C.pg.click('#gf button');
  const entrou=await C.pg.waitForSelector('.brief',{timeout:15000}).then(()=>true).catch(()=>false);

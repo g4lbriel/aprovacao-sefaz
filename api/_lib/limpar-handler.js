@@ -1,7 +1,7 @@
 const { tokenValido, lerJson, responder } = require('./auth');
 const L = require('./limpeza');
 
-// POST /api/ia { acao:'limpar', epoca:'zero_1', dispositivo }
+// POST /api/ia { acao:'limpar', epoca:'zero_2', dispositivo }
 // Apaga todo o conteúdo no servidor (tabelas de conteúdo e objetos do bucket "arquivos"), uma única vez por época.
 // Se a época já foi aplicada (por qualquer aparelho), não apaga de novo: o que outro aparelho subiu depois fica. Nunca toca em config_ia.
 // Chamado por api/ia.js (o plano da Vercel aceita no máximo 12 funções, por isso não é uma rota própria).

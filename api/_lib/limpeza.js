@@ -12,7 +12,7 @@ const TABELAS = [
 const PROTEGIDAS = ['config_ia', 'epocas'];
 const BUCKET = 'arquivos';
 // Épocas conhecidas. Só elas apagam; qualquer outro nome é recusado.
-const EPOCAS = ['zero_1'];
+const EPOCAS = ['zero_1', 'zero_2'];
 const STALE_MS = 10 * 60 * 1000;
 
 function assertSegura() {
