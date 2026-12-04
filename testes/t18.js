@@ -19,7 +19,11 @@ const contar=pg=>pg.evaluate(async st=>{
  db.close();return out;
 },STORES);
 const soma=c=>STORES.reduce((s,n)=>s+Math.max(0,c[n]),0);
-const T=n=>'Texto '+n+'. '+('O assunto '+n+' explica o conceito central com um exemplo concreto e uma regra. ').repeat(40)+'\n\n';
+const PAL=('modelo relação chave índice consulta transação esquema visão gatilho norma prazo tributo conjunto proposição rede protocolo camada roteador endereço segurança contrato licitação processo requisito arquitetura componente interface serviço cliente servidor criptografia assinatura certificado backup auditoria indicador estratégia orçamento lançamento balanço patrimônio receita despesa imposto alíquota competência obrigação crédito fato gerador sujeito passivo lei decreto portaria edital pregão proposta habilitação recurso sanção contrato aditivo fiscal gestor risco controle auditor evidência amostra variável média mediana desvio hipótese teste regressão correlação probabilidade evento espaço combinação arranjo permutação função gráfico cenário projeto escopo cronograma custo qualidade comunicação aquisição partes interessadas').split(' ');
+let SEQ=0,LCG=12345;
+const rnd=n=>{LCG=(Math.imul(LCG,1103515245)+12345)&0x7fffffff;return (LCG>>>8)%n};
+// Texto variado (cada frase usa palavras diferentes): a IA falsa tira as citações do próprio texto e descarta perguntas parecidas demais.
+const T=n=>{let t='Texto '+n+'.\n\n';for(let i=0;i<22;i++){SEQ++;const w=()=>PAL[rnd(PAL.length)];t+=w()+' '+w()+' define '+w()+' quando '+w()+' exige '+w()+' sobre '+w()+', segundo '+w()+' '+w()+' e '+w()+' '+w()+' '+(SEQ*13%97)+' '+w()+' '+w()+'.'+(i%4===3?'\n\n':' ')}return t};
 const zip=o=>Buffer.from(zipSync(o));
 async function novoCtx(br,vp,extra){const ctx=await br.newContext({viewport:vp,serviceWorkers:'block'});const pg=await ctx.newPage();
  const erros=[];pg.on('pageerror',e=>erros.push(e.message));
@@ -135,7 +139,7 @@ async function esperarSync(pg,min=1){
   await o.pg.evaluate(async()=>{await DB.col('disciplinas').put({id:'d-teste',nome:'Local',ordem:0})});
   await o.pg.click('#limpa-ok');
   await o.pg.waitForFunction(()=>/Não foi possível limpar agora/.test(document.getElementById('limpa-msg').textContent),null,{timeout:20000});
-  ok(/Outro aparelho está limpando/.test(await o.tc(pg,'#limpa-msg')),'época em andamento por outro aparelho: o servidor recusa com mensagem');
+  ok(/Outro aparelho está limpando/.test(await tc(o.pg,'#limpa-msg')),'época em andamento por outro aparelho: o servidor recusa com mensagem');
   ok((await contar(o.pg)).disciplinas===1&&(await fake()).dels.length===0,'recusa: nada apagado no aparelho nem no servidor');
   // passou muito tempo sem notícia do outro aparelho: retoma
   await get('/__epoca?id=zero_1&disp=outro&idade=1200&concluida=0');
@@ -153,10 +157,11 @@ async function esperarSync(pg,min=1){
  ({ctx,pg,erros}=await novoCtx(br,vp,qbInit));
  const caps=[];
  await pg.route('**/api/gerar',async r=>{try{caps.push(JSON.parse(r.request().postData()||'{}'))}catch(e){}r.continue()});
+ pg.on('response',async r=>{if(/api\/missao/.test(r.url())){try{const j=await r.json();if(!j.ok)console.log('MISSAO',r.status(),JSON.stringify(j).slice(0,300))}catch(e){}}});
  await entrar(pg);
  await preparar(pg,{semConteudo:true,semLer:true,semSemear:true});
  await fetch(B+'/__iareset');
- const G=n=>strToU8(T(n).repeat(3));          // cerca de 17 mil caracteres: pelo menos 2 janelas
+ const G=n=>strToU8(T(n)+T(n)+T(n)+T(n)+T(n)+T(n)+T(n)+T(n));          // cerca de 27 mil caracteres: pelo menos 3 janelas
  const ZB=zip({'Concurso/Informática/Banco de dados/a1.md':G(1),'Concurso/Informática/Redes/a2.md':strToU8(T(2)),'Concurso/Raciocínio/Lógica/a3.md':strToU8(T(3))});
  await pg.goto(B+'/#disciplinas');await pg.waitForSelector('#envio');
  await pg.setInputFiles('#imp-arquivos',{name:'b.zip',mimeType:'application/zip',buffer:ZB});
@@ -203,7 +208,7 @@ async function esperarSync(pg,min=1){
  console.log('-- a missão usa o mapa já gerado');
  const mapas0=(await tipos()).filter(t=>t==='mapa').length;
  await pg.goto(B+'/#inicio');await pg.waitForSelector('.brief');
- await pg.click('#start');await pg.waitForSelector('#next',{timeout:40000});await esperarAuto(pg);
+ await pg.click('#start');await pg.waitForSelector('#next',{timeout:40000}).catch(async e=>{console.log('DEBUG',(await tipos()).join(','),await pg.evaluate(()=>JSON.stringify((window.__dbgm||null))));throw e});await esperarAuto(pg);
  ok((await tipos()).filter(t=>t==='mapa').length===mapas0,'a missão do dia não chamou a IA para o mapa (veio de "materiais")');
  ok(await pg.$('.sheet')!==null,'o mapa da missão aparece na tela');
 
@@ -233,14 +238,17 @@ async function esperarSync(pg,min=1){
 
  console.log('-- retomada depois de recarregar a página');
  await get('/__iaatraso?ms=900');
- await pg.setInputFiles('#imp-arquivos',{name:'e.zip',mimeType:'application/zip',buffer:zip({'Concurso/Raciocínio/Lógica/grande.md':strToU8(T(9).repeat(6))})});
+ await pg.setInputFiles('#imp-arquivos',{name:'e.zip',mimeType:'application/zip',buffer:zip({'Concurso/Raciocínio/Lógica/grande.md':strToU8(T(9)+T(9)+T(9)+T(9)+T(9)+T(9))})});
  await pg.waitForFunction(()=>/1 arquivo/.test(document.getElementById('imp-msg-g').textContent),null,{timeout:30000});
  await pg.waitForFunction(()=>{const e=LEIT.estado();return e.total>e.feitas&&e.feitas>0&&e.total-e.feitas>=1},null,{timeout:30000}).catch(()=>{});
- await pg.reload();await pg.waitForSelector('.brief');
+ await pg.reload();await pg.waitForSelector('#envio');
  ok(await pg.evaluate(()=>LEIT.ativo()),'depois de recarregar, S.ler continua ativo');
  await pg.waitForFunction(()=>{const e=LEIT.estado();return e.pronto&&e.total>0&&e.feitas===e.total},null,{timeout:90000});
  const mats2=await pg.evaluate(()=>DB.col('materiais').todos()),est2=await pg.evaluate(()=>LEIT.estado());
- ok(mats2.length===est2.total&&new Set(mats2.map(m=>m.id)).size===mats2.length,'retomou de onde parou: um material por janela, sem duplicar ('+mats2.length+' de '+est2.total+')');
+ const chv=mats2.map(m=>m.id);
+ ok(new Set(chv).size===chv.length&&mats2.length>=est2.total,'retomou de onde parou: um material por janela, sem duplicar ('+mats2.length+' materiais para '+est2.total+' janelas atuais; sobras são de janelas que mudaram quando chegou arquivo novo no mesmo tópico)');
+ const porJanela={};mats2.forEach(m=>{const k=m.topico_id+'#'+m.janela+'#'+m.total_janelas;(porJanela[k]=porJanela[k]||[]).push(m.chave)});
+ ok(est2.feitas===est2.total,'todas as janelas atuais com mapa e cartões depois da retomada');
  const fr=await pg.evaluate(()=>SRS.todos().map(c=>c.frente));
  ok(new Set(fr).size===fr.length,'nenhum cartão repetido');
  await get('/__iaatraso?ms=0');

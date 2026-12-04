@@ -129,6 +129,7 @@ http.createServer((req,res)=>{
    }
    if(/criar questões no estilo da Cesgranrio/.test(sis)){
     const t=trs(),G=[true,false,true,false,false],C=[1,3,0];
+    if(process.env.DBGQ)console.error('Q',JSON.stringify({n:t.length,lens:t.map(x=>x.texto.length),ev:(usr.match(/^- /gm)||[]).length,cit:[6,7,8,9,10].map(k=>fonteN(t,k).citacao.slice(0,50))}));
     return rsp({vf:G.map((g,i)=>({afirmacao:'Segundo o material, '+fonteN(t,i+6).citacao.slice(0,85)+'.',gabarito:g,comentario:g?'Correto, o texto diz isso.':'Verdadeira seria: a versão correta '+['alfa','bravo','charlie','delta','eco'][i]+' do texto.',truque:g?null:(i===1?'numero':'absoluta'),fonte:fonteN(t,i+6)})),
      sim:C.map((c,i)=>({enunciado:'Assinale a opção correta sobre: '+fonteN(t,i+12).citacao.slice(0,85)+'?',alternativas:[0,1,2,3,4].map(k=>'Alternativa '+['um','dois','três','quatro','cinco'][k]+' da questão '+['fogo','gelo','vento'][i]),correta:c,porques:[0,1,2,3,4].map(k=>k===c?'Correto, conforme o texto.':'Errado, o texto não diz isso.'),fonte:fonteN(t,i+12)}))});
    }
