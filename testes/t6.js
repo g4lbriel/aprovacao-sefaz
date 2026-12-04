@@ -26,6 +26,7 @@ const TOK='sk-teste-valido-1234567890',TOPICO='51d78806-61c6-44a1-9710-292568b53
   ok(!(await pg.$('#ger-cartoes'))&&!(await pg.$('#ap-todos')),'sem botão de gerar nem de aprovar no tópico');
   await pg.setInputFiles('#files',['fx/utf8.txt','fx/texto.pdf','fx/longo.txt']);
   await pg.waitForFunction(t=>CONT.arquivosDe(t).length===3&&CONT.arquivosDe(t).every(a=>a.status!=='extraindo'),TOPICO,{timeout:30000});
+  await pg.evaluate(()=>LEIT.ligar());   // o sistema só lê depois do botão "Ler com a IA"
   await sleep(1800);
   ok(/token/i.test(await txt('#auto-st')),'sem IA: a tela diz que a geração espera o token em Ajustes: '+await txt('#auto-st'));
   ok((await cartoesIA()).length===0,'sem IA: nenhum cartão foi gerado');
@@ -53,24 +54,23 @@ const TOK='sk-teste-valido-1234567890',TOPICO='51d78806-61c6-44a1-9710-292568b53
   const dup=await pg.evaluate(async t=>{const a=CONT.arquivosDe(t).find(x=>x.nome==='utf8.txt');const l=await CONT.trechosDe(a.id);return l.map(x=>x.texto).join('\n\n')},TOPICO);
   const r=await pg.evaluate(async([t,d])=>{try{await CONT.importar(new File([d],'copia-com-outro-nome.txt',{type:'text/plain'}),t,function(){});return 'entrou'}catch(e){return e.message}},[TOPICO,dup]);
   ok(/já enviado/.test(r)&&await pg.evaluate(t=>CONT.arquivosDe(t).length,TOPICO)===3,'mesmo conteúdo com outro nome é recusado: '+r);
-  // teto por tópico: arquivo extenso gera só até o teto no dia e retoma no dia seguinte
+  // arquivo extenso: sem teto diário, a leitura vai até o fim, uma janela por vez (o limite é o ritmo, não a conta do dia)
   await pg.setInputFiles('#files',['fx/extenso.txt']);
   await pg.waitForFunction(t=>CONT.arquivosDe(t).length===4&&CONT.arquivosDe(t).every(a=>a.status!=='extraindo'),TOPICO,{timeout:30000});
-  await sleep(500);await esperarAuto(pg,60000);
-  const est=await pg.evaluate(()=>DB.get('estado'));
-  const feitas=est.gen.t[TOPICO]||0,max=3;
-  ok(feitas===max,'teto por tópico no dia respeitado: '+feitas+' janelas lidas (máximo '+max+')');
+  await sleep(500);
+  await pg.waitForFunction(()=>{const e=LEIT.estado();return e.total>0&&e.feitas===e.total},null,{timeout:90000});await esperarAuto(pg,60000);
+  const est=await pg.evaluate(()=>LEIT.estado());
+  ok(est.total>=4&&est.feitas===est.total,'sem teto por dia: todas as janelas do tópico foram lidas ('+est.feitas+' de '+est.total+')');
   const n2=(await tipos()).filter(t=>t==='cartoes').length;
-  ok(n2<=n1+3,'só mais '+(n2-n1)+' chamadas de geração para o arquivo extenso');
-  // dia seguinte: o contador zera e a geração continua de onde parou (janelas novas)
-  await pg.evaluate(async()=>{const e=await DB.get('estado');e.gen.dia='2000-01-01';await DB.set('estado',e)});
-  await pg.reload();await pg.waitForSelector('.shell');await sleep(500);await esperarAuto(pg,60000);
-  const est2=await pg.evaluate(()=>DB.get('estado'));
-  ok((est2.gen.t[TOPICO]||0)>=1&&Object.keys(est2.gen.ok).length>Object.keys(est.gen.ok).length,'no dia seguinte a geração retoma e avança nas janelas seguintes ('+Object.keys(est2.gen.ok).length+' janelas no total)');
+  ok(n2>=est.total,'uma geração de cartões por janela ('+n2+' para '+est.total+' janelas)');
+  ok(!(await pg.evaluate(()=>DB.get('estado').then(e=>e&&e.gen&&e.gen.dia))),'não existe mais contador diário de geração');
   // reserva: principal quebrado
   await config('gpt-quebrado','gpt-5');
-  await pg.evaluate(async()=>{const e=await DB.get('estado');e.gen.dia='2000-01-01';await DB.set('estado',e)});
-  await pg.reload();await pg.waitForSelector('.shell');await esperarAuto(pg,60000);
+  await pg.evaluate(()=>{window.__tp=0});
+  await pg.goto(B+'/#disciplinas');await pg.waitForSelector('[data-top="'+TOPICO+'"]');await abrirTopico();
+  await pg.setInputFiles('#files',['fx/nota.md']);
+  await pg.waitForFunction(t=>CONT.arquivosDe(t).length===5&&CONT.arquivosDe(t).every(a=>a.status!=='extraindo'),TOPICO,{timeout:30000});
+  await sleep(500);await esperarAuto(pg,60000);
   const ia2=await (await fetch(B+'/__ia')).json();
   const ult=ia2.chamadas.slice(-12).join();
   ok(/gpt-quebrado,gpt-5/.test(ult),'principal falhou e o servidor tentou a reserva sozinho');

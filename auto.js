@@ -32,8 +32,8 @@ function texto(){
  if(clsAtivo)return 'Organizando os arquivos nos tópicos.';
  if(busyLeit)return 'Lendo com a IA em segundo plano.';
  if(!ativoLer())return '';
- if(haTrabalho&&!navigator.onLine)return 'Sem rede. A leitura continua sozinha quando a conexão voltar.';
- if(haTrabalho&&X&&X.IA.est&&!X.iaPronta())return X.IA.est.configurado?'Para ler com a IA, escolha os dois modelos em Ajustes.':'Para ler com a IA, cadastre o token e os modelos em Ajustes.';
+ var r=window.LEIT&&LEIT.estado(),pend=!!(r&&r.pronto&&(r.total>r.feitas||r.arqAguard+r.arqSemTopico>0));
+ if(haTrabalho||pend){var mo=LEIT.motivoEspera();if(mo)return mo}
  if(haTrabalho&&falha.ate>Date.now())return 'A IA falhou há pouco. A leitura tenta de novo sozinha.';
  return '';
 }

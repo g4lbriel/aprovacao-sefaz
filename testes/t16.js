@@ -53,7 +53,7 @@ const ativos=(pg)=>pg.evaluate(()=>{const l=[];CONT.discs().filter(d=>d.id!==CON
   // ---- personalizações do usuário e uma atualização versionada (lista explícita)
   const antes=await pg.evaluate(async(a)=>{
    const [REDES,LIC,DC,EST]=a;
-   const r=await DB.col('topicos').get(REDES);r.nome='Redes (meu nome)';await DB.col('topicos').put(r);
+   await CONT.renomearTopico(REDES,'Redes (meu nome)');
    await CONT.removerTopico(LIC);
    const inf=CONT.discs().find(d=>d.n==='Informática');
    await CONT.addTopico(inf.id,'Meu tópico próprio');
@@ -61,7 +61,7 @@ const ativos=(pg)=>pg.evaluate(()=>{const l=[];CONT.discs().filter(d=>d.id!==CON
    // dois tópicos "novos" já existem no aparelho (um renomeado, outro removido): a atualização não pode mexer neles
    const ger=CONT.discs().find(d=>d.n==='Conhecimentos gerais');
    await CONT.removerTopico(DC);
-   const e=await DB.col('topicos').get(EST);e.nome='Estatística (meu nome)';await DB.col('topicos').put(e);
+   await CONT.renomearTopico(EST,'Estatística (meu nome)');
    return {arqs:CONT.arquivosDe(REDES).length,gid:ger.id,iid:inf.id};
   },[REDES,LIC,DC,EST]);
   ok(antes.arqs===1,'preparo: um arquivo no tópico Redes e segurança');
@@ -87,7 +87,7 @@ const ativos=(pg)=>pg.evaluate(()=>{const l=[];CONT.discs().filter(d=>d.id!==CON
   await sleep(1500);
   const f=await fake();
   ok(f.top['22222222-2222-4222-8222-222222222222']&&f.top['33333333-3333-4333-8333-333333333333']&&f.disc['11111111-1111-4111-8111-111111111111']&&!f.top[DC]&&!f.top[EST],'eventos do que foi acrescentado chegaram ao servidor, e só eles');
-  await pg.reload();await pg.waitForSelector('.brief');await sleep(1200);
+  await pg.reload();await pg.waitForSelector('.node');await sleep(1200);
   ok(await pg.evaluate(u=>CONT.atualizarCatalogo(u),u)===0&&(await ativos(pg)).length===l.length,'reabrir e rodar de novo não acrescenta nada');
   ok(erros.length===0,'sem erros no navegador '+erros.join(' | '));
   await ctx.close();
