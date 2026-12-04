@@ -162,10 +162,12 @@ textarea.input{min-height:120px;resize:vertical;line-height:1.55}
 .rate .btn.primary small{color:inherit;opacity:.8}
 @media(min-width:640px){.rate4{grid-template-columns:repeat(4,1fr)}}
 .mic-row{display:flex;gap:10px;align-items:flex-start}
+.mic-row .input{flex:1;min-width:0}
+.mic-aviso{margin-top:6px}
 .mic{width:52px;height:52px;border-radius:50%;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
 .mic.rec{background:var(--bad);border-color:var(--bad);color:#fff;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(200,40,40,.18)}}
-.mst{font-size:12px;color:var(--muted);margin-top:4px}
+.mst{font-size:13px;color:var(--muted);margin-top:6px;min-height:18px}
 .calc{border-left:3px solid var(--accent);background:var(--surface2);padding:10px 14px;border-radius:0 var(--r-s) var(--r-s) 0;font-size:15px}
 .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);border-radius:99px;padding:10px 18px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:in .25s}
 @keyframes in{from{opacity:0;transform:translate(-50%,-8px)}}

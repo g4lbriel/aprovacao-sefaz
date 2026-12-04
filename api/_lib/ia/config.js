@@ -12,4 +12,11 @@ function tokenSalvo(c) {
   try { return decifrar(c.token_cifrado); } catch (e) { return null; }
 }
 
-module.exports = { lerConfig, tokenSalvo };
+// Modelos de transcrição de áudio: um único lugar. Podem ser trocados por variável de ambiente.
+const TRANSCRICAO = {
+  principal: process.env.TRANSCRICAO_MODELO || 'gpt-4o-mini-transcribe',
+  reserva: process.env.TRANSCRICAO_RESERVA || 'whisper-1',
+  idioma: 'pt',
+};
+
+module.exports = { lerConfig, tokenSalvo, TRANSCRICAO };

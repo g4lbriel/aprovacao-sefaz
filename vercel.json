@@ -4,6 +4,7 @@
     "api/discursiva.js": { "maxDuration": 60 },
     "api/missao.js": { "maxDuration": 60 },
     "api/historico.js": { "maxDuration": 30 },
-    "api/classificar.js": { "maxDuration": 60 }
+    "api/classificar.js": { "maxDuration": 60 },
+    "api/transcrever.js": { "maxDuration": 60 }
   }
 }

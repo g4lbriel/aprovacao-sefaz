@@ -163,7 +163,7 @@ function ajustes(){
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">Conta</p><h1 class="h1">Ajustes</h1></div></header>'+
  iaCard()+
  '<section class="card"><div class="card-h"><h2 class="h2">Armazenamento e sincronização</h2><span class="chip" id="st-rede">...</span></div><div class="list"><div class="row"><div><b>Armazenamento persistente</b><div class="muted" style="font-size:13px" id="st-pers">Verificando...</div></div></div><div class="row"><div><b>Espaço usado neste aparelho</b><div class="muted" style="font-size:13px" id="st-uso">Verificando...</div></div></div><div class="row"><div><b>Fila de envio</b><div class="muted" style="font-size:13px" id="st-fila">...</div></div><button class="btn" type="button" id="sync-now">Sincronizar agora</button></div><div class="row"><div><b>Aparelho</b><div class="muted" style="font-size:13px" id="st-disp">...</div></div></div></div></section>'+
- '<section class="card"><div class="card-h"><h2 class="h2">Voz e offline</h2></div><div class="list"><div class="row"><div><b>Microfone nos campos de texto</b><div class="muted" style="font-size:13px">Exceto na redação. O áudio é transcrito e você corrige antes de enviar.</div></div><span class="chip ok">Ligado</span></div><div class="row"><div><b>Refazer a missão de hoje</b><div class="muted" style="font-size:13px">Volta a missão de hoje ao começo. Domínio, erros e cartões não mudam.</div></div><button class="btn" type="button" id="reset">Refazer</button></div></div></section></div>'}
+ VOZ.cartao('<div class="row"><div><b>Refazer a missão de hoje</b><div class="muted" style="font-size:13px">Volta a missão de hoje ao começo. Domínio, erros e cartões não mudam.</div></div><button class="btn" type="button" id="reset">Refazer</button></div>')+'</div>'}
 
 /* ---------- IA: token, teste e modelos (o token fica só no servidor) ---------- */
 var IA={est:null,modelos:null,msg:'',erro:false,ocupado:'',tok:'',p:'',f:'',carregou:false};
@@ -461,7 +461,8 @@ function mapaTopico(){
  return '<div class="page"><header class="page-head"><div><p class="eyebrow">'+esc(e.dn||'')+'</p><h1 class="h1">Mapa do tópico</h1></div><a class="btn" href="#disciplinas">Voltar ao edital</a></header>'+mapaHtml(e.mapa,{dn:e.dn,tn:e.tn,j:e.j,n:e.n})+'</div>'}
 function rotuloTop(tid,d){var c=S.cob[tid];if(d===0&&c&&c.j>0&&!c.fim)return 'Em estudo, '+c.j+(c.j===1?' parte lida':' partes lidas');return ['Sem registro','Estudado','Revisado','Dominado'][d]}
 
-function micBox(id,ph,val){return '<div class="mic-row"><textarea id="'+id+'" class="input" aria-label="'+esc(ph)+'" placeholder="'+esc(ph)+'">'+esc(val||'')+'</textarea><div><button type="button" class="mic" data-mic="'+id+'" aria-label="Gravar áudio">'+ic('mic')+'</button><div class="mst" id="mst-'+id+'">Voz</div></div></div>'}
+function micBox(id,ph,val){return VOZ.caixa(id,ph,val)}
+VOZ.ligar({ctx:function(id){return id+':'+hoje()+':'+(S.miss?S.miss.tid+':'+S.miss.j:'')+':'+(S.vf?S.vf.i:0)}});
 function classificador(id,compacto){
  var e=id&&erroPorId(id);if(!e)return '';
  var cx=CAIXAS.map(function(c){return '<button type="button" class="sw sm" data-cx="'+id+':'+c[0]+'" aria-pressed="'+(e.caixa===c[0])+'">'+c[1]+'</button>'}).join('');
@@ -474,7 +475,7 @@ function vfStep(){
  var fb=r===undefined?'':'<div class="fb '+(r?'ok':'bad')+'"><b>'+(r?'Você acertou':'Você errou')+'</b><p>'+esc(q.comentario)+'</p>'+tq+fonteLinha(q.fonte)+calcResHtml(q)+'</div>';
  return '<p class="eyebrow">Afirmação '+(i+1)+' de '+nVf()+'</p><div class="stmt">'+esc(q.afirmacao)+'</div>'+
  (r===undefined?'<div class="vf-row"><button class="btn" data-v="1" type="button">Verdadeiro</button><button class="btn" data-v="0" type="button">Falso</button></div>':fb+(r===false?classificador(S.vf.err&&S.vf.err[i],true):''))+
- '<details class="opc" style="margin-top:10px"'+(UI.optAberto.why?' open':'')+'><summary data-opc="why">Explicar por quê (opcional)</summary><div class="field" style="margin-top:6px">'+micBox('why','Fale ou escreva em uma frase',S.why)+'</div><p class="src">Simulação: no site real o áudio é transcrito e o texto aparece para você corrigir antes de enviar.</p></details>'}
+ '<details class="opc" style="margin-top:10px"'+(UI.optAberto.why?' open':'')+'><summary data-opc="why">Explicar por quê (opcional)</summary><div class="field" style="margin-top:6px">'+micBox('why','Fale ou escreva em uma frase',S.why)+'</div><p class="src">Fale ou escreva. O texto aparece no campo para você corrigir antes de responder.</p></details>'}
 function filaCartoes(){
  if(!S.cd.fila||!S.cd.fila.length)S.cd.fila=AUTO.montarFila(missTid());
  return S.cd.fila;
@@ -980,7 +981,7 @@ document.addEventListener('click',function(ev){
  if(t.dataset.rv){if(recAtivo()){S.opened[t.dataset.rv]=true;render(true)}return}
  if(t.dataset.ar!==undefined){S.area=+t.dataset.ar;if(recAtivo()){S.opened.d=true}render(true);return}
  if(t.dataset.d){S.openD=S.openD===t.dataset.d?'':t.dataset.d;render(true);return}
- if(t.dataset.v!==undefined){var i=S.vf.i,Q=S.miss.vf[i],ok=(t.dataset.v==='1')===!!Q.gabarito,porque=S.why.trim();S.vf.res[i]=ok;S.why='';emit('vf_resposta',{i:i,ok:ok});registrarResp('vf',i,ok,Q);
+ if(t.dataset.v!==undefined){var i=S.vf.i,Q=S.miss.vf[i],ok=(t.dataset.v==='1')===!!Q.gabarito,porque=S.why.trim();S.vf.res[i]=ok;S.why='';VOZ.limpar('why');emit('vf_resposta',{i:i,ok:ok});registrarResp('vf',i,ok,Q);
   if(!ok){S.vf.err=S.vf.err||{};S.vf.err[i]=registrarErro('vf',i,'Marquei '+(t.dataset.v==='1'?'Verdadeiro':'Falso')+'.'+(porque?' Meu motivo: '+porque:''),Q.comentario,fonteCurta(Q.fonte),Q.afirmacao)}
   if(ok)addXp(10);render(true);return}
  if(t.id==='flip'){S.cd.flip=!S.cd.flip;render(true);return}
@@ -1026,7 +1027,7 @@ document.addEventListener('click',function(ev){
   if(k==='sim'){if(S.sim.i<nSim()-1){S.sim.i++;S.sim.calc=false;render(false)}else{nextStep()}return}
   nextStep();return
  }
- if(t.dataset.mic){mic(t);return}
+ if(t.dataset.mic){VOZ.alternar(t.dataset.mic);return}
  if(t.id==='reset'){zerarMissao(true);toast('Missão de hoje reiniciada');render(true);return}
  if(t.id==='add'){UI.modal={t:'disc'};UI.erro='';render(true);return}
  if(t.dataset.novoTop){UI.modal={t:'top',id:t.dataset.novoTop};UI.erro='';render(true);return}
@@ -1074,16 +1075,6 @@ document.addEventListener('submit',function(ev){
  ac.then(pronto,function(e){erro(e.message||'Não foi possível salvar.')});
 });
 document.addEventListener('close',function(ev){if(ev.target.id==='dlg'&&UI.modal){UI.modal=null;UI.erro=''}},true);
-var recT=null;
-function mic(b){
- var id=b.dataset.mic,st=$('#mst-'+id),ta=$('#'+id);
- if(recT){clearInterval(recT);recT=null;b.classList.remove('rec');
-  if(!navigator.onLine){st.textContent='Áudio guardado, transcrição na volta da rede.';return}
-  st.textContent='Transcrevendo...';
-  setTimeout(function(){ta.value=(ta.value?ta.value+' ':'')+'[transcrição de exemplo] O termo de abertura autoriza o projeto, por isso fica na iniciação.';if(id==='why')S.why=ta.value;else S.plan=ta.value;st.textContent='Texto inserido. Corrija se precisar.'},700);return}
- var s=0;b.classList.add('rec');st.textContent='Gravando 0:00';
- recT=setInterval(function(){s++;st.textContent='Gravando 0:0'+Math.min(s,9)},1000);
-}
 function preencherArmazenamento(){
  var el=function(i){return document.getElementById(i)};
  if(!el('st-pers'))return;
