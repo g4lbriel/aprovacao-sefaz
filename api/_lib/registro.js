@@ -10,10 +10,10 @@ const DIA = /^\d{4}-\d{2}-\d{2}$/;
 const TIPOS_HISTORICO = [
   'missao_salva', 'missao_concluida', 'vf_resposta', 'sim_resposta', 'questao_respondida', 'cartao_avaliado', 'cartao_criado',
   'cartao_sugerido', 'cartao_descartado', 'erro_registrado', 'erro_classificado', 'dia_descanso', 'dia_concluido', 'releitura_concluida',
-  'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada', 'resposta_falada', 'duvida_tirada'
+  'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada', 'resposta_falada', 'duvida_tirada', 'aula_concluida'
 ];
 // Eventos com conteúdo grande (mapa, questões, correção completa) têm limite maior que o padrão.
-const TIPOS_GRANDES = new Set(['mapa_gerado', 'missao_salva', 'questao_criada', 'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada', 'resposta_falada', 'duvida_tirada']);
+const TIPOS_GRANDES = new Set(['mapa_gerado', 'aula_gerada', 'missao_salva', 'questao_criada', 'redacao_proposta', 'redacao_avaliada', 'redacao_melhorada', 'resposta_falada', 'duvida_tirada']);
 const MAX_PAYLOAD = 16000;
 const MAX_PAYLOAD_GRANDE = 300000;
 function limitePayload(tipo) { return TIPOS_GRANDES.has(tipo) ? MAX_PAYLOAD_GRANDE : MAX_PAYLOAD; }
@@ -69,10 +69,19 @@ function registros(linhas) {
     switch (l.tipo) {
       case 'mapa_gerado': {
         const id = T(p.id, 300), tid = ID(p.topico_id); if (!id || !tid) break;
-        R.materiais.set(id, {
+        juntar(R.materiais, id, {
           id, topico_id: tid, janela: I(p.janela, 0, 100000) || 0, chave: T(p.chave, 400), total_janelas: I(p.total_janelas, 0, 100000),
           disciplina: T(p.disciplina, 200), topico: T(p.topico, 200), mapa: J(p.mapa), modelo: T(p.modelo, 100),
           gerado_em: D(p.em) || ts, dispositivo: disp, atualizado_em: ts
+        });
+        break;
+      }
+      case 'aula_gerada': {
+        // A aula viaja no mesmo registro da janela (tabela materiais, coluna aula), ao lado do mapa: `juntar` não apaga o que o mapa já gravou.
+        const id = T(p.id, 300), tid = ID(p.topico_id); if (!id || !tid || !J(p.aula)) break;
+        juntar(R.materiais, id, {
+          id, topico_id: tid, janela: I(p.janela, 0, 100000) || 0, chave: T(p.chave, 400), total_janelas: I(p.total_janelas, 0, 100000),
+          disciplina: T(p.disciplina, 200), topico: T(p.topico, 200), aula: J(p.aula), dispositivo: disp, atualizado_em: ts
         });
         break;
       }
