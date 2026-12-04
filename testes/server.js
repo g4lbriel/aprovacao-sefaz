@@ -99,7 +99,8 @@ http.createServer((req,res)=>{
     const t=trs();
     const cit=k=>{const x=t[k%t.length],ini=Math.min(20+Math.floor(k/t.length)*150+(k%5)*37,Math.max(0,x.texto.length-110));return {trecho:x.id,citacao:x.texto.slice(ini,ini+85)}};
     const par=(r,d)=>({rotulo:r,detalhe:d});
-    const praticaF=(k,tp,tq,txt)=>Object.assign({tipo:'pratica',titulo:'Aplique em um caso novo '+txt,guia:'Escolha a resposta e leia o porquê de cada alternativa.',enunciado:'Num caso diferente do exemplo, um analista precisa decidir como agir sobre '+txt+'. Qual conduta está de acordo com o que a aula mostrou até aqui?',
+    const ENUN=['Num caso diferente do exemplo, um analista precisa decidir como agir diante de um pedido novo. Qual conduta está de acordo com o que a aula mostrou até aqui?','Uma equipe de suporte recebe reclamações sobre falhas intermitentes numa transmissão ao vivo. Que explicação combina com o mecanismo estudado nesta parte?'];
+    const praticaF=(k,tp,tq,txt)=>Object.assign({tipo:'pratica',titulo:'Aplique em um caso novo '+txt,guia:'Escolha a resposta e leia o porquê de cada alternativa.',enunciado:ENUN[k===5?0:1],
      alternativas:['Aplicar a regra mostrada na aula ao caso novo, mantendo a ordem dos passos','Inverter a ordem dos passos para ganhar tempo no caso novo','Aplicar a regra a um caso que a aula não trata, sem conferir a condição','Trocar o conceito da aula por um conceito vizinho de nome parecido'],correta:0,
      porques:['Certa: o caso novo tem a mesma estrutura e a regra continua valendo na mesma ordem.','Errada: a ordem dos passos é o que garante o resultado, trocar muda o efeito.','Errada: sem a condição conferida, a regra não vale para este caso.','Errada: o conceito vizinho tem outra função e leva a outra conclusão.'],tipo_pratica:tp,truque:tq,dica:'Compare a estrutura do caso novo com a do exemplo.'},cit(k));
     const telas=[
@@ -207,7 +208,7 @@ http.createServer((req,res)=>{
    cartoes.push({frente:'Pergunta inventada?',verso:'Nada a ver com o texto.',trecho:m[0]?m[0][1]:'x',citacao:'esta frase nunca apareceu em arquivo nenhum do usuario'});
    cartoes.push({frente:'Primeira pergunta'+tag+' — gerada?',verso:'repetida',trecho:m[0]?m[0][1]:'x',citacao:m[0]?m[0][4].trim().slice(0,60):'xxxxxxxxxxxxxxxxxxxxxxxxx'});
    res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({cartoes})}}]}));
-  };fakeIA.atraso?setTimeout(run,fakeIA.atraso):run()});
+  };const atr=fakeIA.aulaModo==='lenta'&&Buffer.concat(ch).toString().includes('montar uma aula guiada')?8000:fakeIA.atraso;atr?setTimeout(run,atr):run()});
  }
  if(req.url.startsWith('/__iaaula')){fakeIA.aulaModo=decodeURIComponent(req.url.split('m=')[1]||'off');return res.end('ok')}
  if(req.url.startsWith('/__iaatraso')){fakeIA.atraso=+req.url.split('ms=')[1]||0;return res.end('ok')}

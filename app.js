@@ -748,7 +748,7 @@ function sessao(){
  else if(k==='cards'){var fl=filaCartoes();if(!fl.length){dis=false;lab=fimLab;hint=AUTO.gerando()?'Gerando cartões':'Sem cartões hoje'}else{dis=true;lab=S.cd.flip?'Avalie o cartão':'Toque no cartão';hint='Cartão '+(S.cd.i+1)+' de '+fl.length}}
  else if(k==='disc'){lab='Concluir a missão';hint='Última fase'}
  var top='<header class="study-top"><div class="study-top-in"><div class="study-row"><button class="x" id="exit" type="button" aria-label="Sair, progresso salvo">'+ic('x')+'</button>'+seg+'</div><div class="study-t"><span>'+(fim?'Resumo':'Fase '+(s+1)+' de '+passos().length+': '+passos()[s].t)+'</span><span>Ponto de controle salvo</span></div></div></header>';
- var voltaA=(rodA&&rodA.voltar)?'<button class="btn aula-bt-volta" type="button" data-au="voltar" aria-label="Voltar um passo da aula">Voltar</button>':'';
+ var voltaA=rodA?(rodA.voltar?'<button class="btn aula-bt-volta" type="button" data-au="voltar" aria-label="Voltar um passo da aula">Voltar</button>':'<span class="aula-bt-vazio" aria-hidden="true"></span>'):'';
  var foot='<footer class="study-foot"><div class="study-foot-in">'+voltaA+'<span class="muted'+(rodA?' aula-hint':'')+'" style="font-size:13px">'+hint+'</span><button class="btn primary big" id="next" type="button"'+(dis?' disabled':'')+'>'+lab+'</button></div></footer>';
  return '<div class="study">'+top+'<div class="study-body"'+(k==='mapa'?' style="max-width:1120px"':'')+'>'+body+'</div>'+foot+'</div>'}
 
@@ -813,7 +813,7 @@ function aulaRever(){
  if(!a||!v)return '<div class="page"><header class="page-head"><div><p class="eyebrow">Aula guiada</p><h1 class="h1">Sem aula para mostrar</h1></div><a class="btn" href="#disciplinas">Voltar ao edital</a></header><p class="muted">Escolha um tópico no Mapa do edital e abra uma aula da lista.</p></div>';
  var est=aulaEst(),rod=AULA.rodape(a,est,'Voltar ao edital');
  var top='<header class="study-top"><div class="study-top-in"><div class="study-row"><button class="x" id="au-sair" type="button" aria-label="Sair da aula">'+ic('x')+'</button><div class="seg"><i class="c"></i></div></div><div class="study-t"><span>Rever a aula: '+esc(v.tn||'')+(v.n?', parte '+(v.j+1)+' de '+v.n:'')+'</span><span>Sem registro</span></div></div></header>';
- var volta=rod.voltar?'<button class="btn aula-bt-volta" type="button" data-au="voltar" aria-label="Voltar um passo da aula">Voltar</button>':'';
+ var volta=rod.voltar?'<button class="btn aula-bt-volta" type="button" data-au="voltar" aria-label="Voltar um passo da aula">Voltar</button>':'<span class="aula-bt-vazio" aria-hidden="true"></span>';
  var foot='<footer class="study-foot"><div class="study-foot-in">'+volta+'<span class="muted aula-hint" style="font-size:13px">'+esc(rod.dica)+'</span><button class="btn primary big" id="au-next" type="button"'+(rod.desabilitado?' disabled':'')+'>'+esc(rod.rotulo)+'</button></div></footer>';
  return '<div class="study">'+top+'<div class="study-body">'+aulaStep()+'</div>'+foot+'</div>';
 }

@@ -97,14 +97,14 @@
 @media (prefers-reduced-motion:reduce){.aula .novo{animation:none!important}}
 /* rodapé da sessão durante a aula: Voltar discreto à esquerda, Continuar sempre no mesmo lugar */
 .study-foot .btn.aula-bt-volta{flex:none;max-width:none;margin-left:0;min-width:88px;min-height:44px}
-.study-foot .aula-dica-rod{display:none}
+.study-foot .aula-bt-vazio{flex:none;min-width:88px;min-height:44px}   /* ocupa o lugar do Voltar para o Continuar não mudar de posição */
 .study-foot-in .aula-hint{display:none}
 @media (min-width:560px){
  .dg-passos{flex-direction:row;flex-wrap:wrap;align-items:stretch;gap:22px}
  .dg-passos .dg-i:not(:last-of-type)::after{left:auto;right:-17px;bottom:auto;top:50%;width:12px;height:2px}
  .dg-comp{grid-template-columns:1fr 1fr}
  .dg-ramos{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
- .study-foot-in .aula-hint{display:inline}
+ .study-foot-in .aula-hint{display:inline-block;flex:none;min-width:96px;text-align:left}
 }
 /* lista "Aulas deste tópico" no Edital */
 .aula-lista .row .muted{font-size:13px}
