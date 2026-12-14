@@ -6,6 +6,11 @@
 (function(){
 'use strict';
 var X=null,hooks=null,CFG={},M={},emAula={},carregou=null,R=vazio(),wl=null,querWake=false,pulos={},ultimaAt=0,sigCard='';
+/* Piloto da regra nova (pontos centrais): enquanto ligado, a leitura em segundo plano só prepara as partes das missões de hoje e de amanhã
+   (e as próximas duas do plano). Desligar depois que o Gabriel aprovar a parte 1, para regerar o resto. */
+var PILOTO=true;
+// Questões e cartões que já existem numa parte (gerados com o corte antigo) contam como feitos: só as lacunas por ponto são geradas.
+var HERDA={cartoes:3,questoes:6};
 function vazio(){return {ativo:false,total:0,feitas:0,cartoes:0,arqLidos:0,arqAguard:0,arqSemTopico:0,semTexto:0,pronto:false}}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function ativo(){var l=X&&X.S.ler;return !!(l&&l.ativo)}
@@ -38,8 +43,56 @@ function aplicarRemoto(ls,fundir){
  ls.forEach(function(l){var r=fundir(M[l.id]||null,l);if(r.mudou){M[l.id]=r.m;mud.push(r.m)}});
  return mud.length?DB.col('materiais').putVarios(mud).then(function(){return mud.length}):Promise.resolve(0);
 }
-// Uma janela está pronta quando tem mapa e cartões e, havendo gerador de questões, as questões.
-function completa(tid,J,k){var m=material(tid,chaveJanela(J,k));return !!(m&&m.mapa&&m.cartoes&&(!qb()||m.questoes))}
+/* ---------- Pontos centrais e índice (pontos.js) ---------- */
+function versao(){return window.PONTOS?PONTOS.CONFIG.VERSAO:0}
+// O mapa só vale se foi gerado com a regra atual (cobertura conferida dos pontos centrais).
+function mapaOk(m){return !!(m&&m.mapa&&window.PONTOS&&m.mapa.v===versao())}
+function anterior(J,k){return J&&J.ant?J.ant[k]||null:null}
+function pontosDe(J,k){J.pts=J.pts||{};if(!J.pts[k]){var j=J.js[k];J.pts[k]=PONTOS.extrair(J.tudo.slice(j[0],j[1]),anterior(J,k))}return J.pts[k]}
+function cobertos(m){return mapaOk(m)?(PONTOS.cobertosDe(m.mapa)||[]):null}
+// Trechos para gerar cartões e questões: só o texto dos pontos que o mapa cobriu (sem mapa novo, a parte inteira).
+function trechosPara(J,k,m,lista){var c=cobertos(m);return c&&c.length?PONTOS.trechosDosPontos(pontosDe(J,k),c,lista):lista}
+function textoCoberto(J,k,m){var c=cobertos(m)||[];return pontosDe(J,k).filter(function(p){return c.indexOf(p.id)>=0}).map(function(p){return p.titulo+'\n'+p.texto}).join('\n')}
+function familiasPara(tid,J,k,m){var t=CONT.topico(tid);return (window.CALC&&CALC.familiasDoTexto)?CALC.familiasDoTexto(tid,t?t.nome:'',textoCoberto(J,k,m)):[]}
+/* Onde está cada questão e cada cartão do tópico: {k (parte), p (ponto central ou null)}, pela citação literal.
+   Questão: pelo trecho de origem; cartão: pelo nome do arquivo. Refeito quando muda o número de itens ou o corte. */
+var IDX={};
+function indice(tid,J){
+ var cs=SRS.todos().filter(function(c){return c.topico_id===tid}),qs=qb()&&window.QB.todas?window.QB.todas().filter(function(q){return q.topico_id===tid&&q.origem!=='calculo'}):[];
+ var sig=J.js.length+'|'+J.tudo.length+'|'+cs.length+'|'+qs.length;
+ var I=IDX[tid];if(I&&I.sig===sig&&I.J===J)return I;
+ var porTrecho={},porArq={};
+ J.js.forEach(function(j,k){for(var i=j[0];i<j[1];i++){porTrecho[J.tudo[i].id]=k;var a=J.tudo[i].arquivo;porArq[a]=porArq[a]||[];if(porArq[a].indexOf(k)<0)porArq[a].push(k)}});
+ function acha(ks,cit){for(var x=0;x<ks.length;x++){var p=PONTOS.localizar(pontosDe(J,ks[x]),cit);if(p)return {k:ks[x],p:p}}return null}
+ var pos={};
+ qs.forEach(function(q){var f=q.fonte||{},cit=f.citacao;if(!cit)return;var k=porTrecho[f.trecho],r=k!==undefined?acha([k],cit):null;if(!r)r=acha(porArq[f.arquivo]||[],cit);if(!r&&k!==undefined)r={k:k,p:null};if(r)pos[q.id]=r});
+ cs.forEach(function(c){var f=c.fonte||{},cit=f.citacao;if(!cit)return;var r=acha(porArq[f.arquivo]||[],cit);if(r)pos[c.id]=r});
+ I=IDX[tid]={sig:sig,J:J,pos:pos};return I;
+}
+// Quantos cartões e questões (de IA) já existem na parte k, no total e por ponto.
+function contagem(tid,J,k){
+ var I=indice(tid,J),r={cartoes:0,questoes:0,por:{}};
+ Object.keys(I.pos).forEach(function(id){var x=I.pos[id];if(x.k!==k)return;var ehQ=!!(qb()&&window.QB.get&&window.QB.get(id));if(ehQ)r.questoes++;else r.cartoes++;if(x.p){var o=r.por[x.p]||(r.por[x.p]={c:0,q:0});if(ehQ)o.q++;else o.c++}});
+ return r;
+}
+/* Cartões novos que podem entrar numa sessão: os dos pontos que o mapa de hoje cobriu (hoje) e os dos pontos ensinados nas partes
+   já estudadas (antes). Cartão de parte ainda não estudada, ou de ponto que nenhum mapa mostrou, espera. */
+function liberadosNovos(){
+ var S=X.S,out={hoje:{},antes:{}},m=S.miss;
+ function idx(tid){var I=IDX[tid];if(I)return indice(tid,I.J);X.janelasDe(tid).then(function(J){indice(tid,J)}).catch(function(){});return null}
+ var c=m&&m.tid&&window.PONTOS&&PONTOS.cobertosDe(m.mapa),I=c&&idx(m.tid);
+ if(I)Object.keys(I.pos).forEach(function(id){var x=I.pos[id];if(x.k===m.j&&x.p&&c.indexOf(x.p)>=0)out.hoje[id]=1});
+ Object.keys(S.mapas||{}).forEach(function(tid){
+  var J2=idx(tid),mp=S.mapas[tid];if(!J2)return;
+  Object.keys(J2.pos).forEach(function(id){var x=J2.pos[id],e=mp[x.k],cb=e&&PONTOS.cobertosDe(e.mapa);if(cb&&x.p&&cb.indexOf(x.p)>=0)out.antes[id]=1});
+ });
+ return out;
+}
+function sigLac(m){return mapaOk(m)?(m.mapa.titulo+'|'+((m.mapa.cob&&m.mapa.cob.cobertos)||0)+'|'+m.mapa.caixas.length):''}
+function cartoesOk(tid,J,k,m){return !!(m&&m.cartoes)||contagem(tid,J,k).cartoes>=HERDA.cartoes}
+function questoesOk(tid,J,k,m){return !qb()||!!(m&&m.questoes)||contagem(tid,J,k).questoes>=HERDA.questoes}
+// Uma janela está pronta quando tem o mapa da regra atual, cartões, questões (havendo gerador) e as lacunas por ponto conferidas.
+function completa(tid,J,k){var m=material(tid,chaveJanela(J,k));return !!(mapaOk(m)&&cartoesOk(tid,J,k,m)&&questoesOk(tid,J,k,m)&&m.lacunas===sigLac(m))}
 // Aula guiada: melhor esforço. Não entra em completa(): sem aula a janela continua válida e o dia segue só com o mapa.
 // Só se gera para parte ainda não estudada (as já estudadas não ganham aula) e no máximo 2 tentativas com falha de conteúdo.
 function aulaAtiva(){return !!(window.AULA&&typeof window.AULA.valida==='function')}
@@ -47,16 +100,18 @@ function estudada(tid,k){var mp=X&&X.S&&X.S.mapas&&X.S.mapas[tid];return !!(mp&&
 function querAula(tid,J,k){
  if(!aulaAtiva())return false;
  var m=material(tid,chaveJanela(J,k));
- if(m&&m.aula)return false;
+ if(!mapaOk(m))return false;   // a aula ensina os pontos que o mapa cobriu: vem depois dele
+ if(m&&m.aula&&m.aula.versao>=2)return false;
  if(m&&(m.aula_n||0)>=2)return false;
  return !estudada(tid,k);
 }
 function faltam(tid,J,k){
  var m=material(tid,chaveJanela(J,k)),p=[];
- if(!m||!m.mapa)p.push('mapa');
- if(!m||!m.cartoes)p.push('cartoes');
- if(qb()&&(!m||!m.questoes))p.push('questoes');
- if(querAula(tid,J,k))p.push('aula');
+ if(!mapaOk(m))p.push('mapa');
+ if(!cartoesOk(tid,J,k,m))p.push('cartoes');
+ if(!questoesOk(tid,J,k,m))p.push('questoes');
+ if(!mapaOk(m)||m.lacunas!==sigLac(m))p.push('lacunas');
+ if(mapaOk(m)?querAula(tid,J,k):(aulaAtiva()&&!(m&&m.aula&&m.aula.versao>=2)&&!(m&&(m.aula_n||0)>=2)&&!estudada(tid,k)))p.push('aula');
  return p;
 }
 
@@ -73,12 +128,12 @@ function guardarMapa(m,mapa,modelo){
 function guardarMapaMissao(tid,J,k,mapa,modelo){
  return carregar().then(function(){
   var m=material(tid,chaveJanela(J,k))||novoMaterial(tid,J,k);
-  if(m.mapa)return m;
+  if(mapaOk(m))return m;
   return guardarMapa(m,mapa,modelo).then(function(){return m});
  });
 }
-function mapaDe(tid,J,k){var m=material(tid,chaveJanela(J,k));return m&&m.mapa?m:null}
-function aulaDe(tid,J,k){var m=material(tid,chaveJanela(J,k));return m&&m.aula&&aulaAtiva()&&AULA.valida(m.aula)?m.aula:null}
+function mapaDe(tid,J,k){var m=material(tid,chaveJanela(J,k));return mapaOk(m)?m:null}
+function aulaDe(tid,J,k){var m=material(tid,chaveJanela(J,k));return m&&m.aula&&m.aula.versao>=2&&aulaAtiva()&&AULA.valida(m.aula)?m.aula:null}
 
 /* ---------- Aula guiada ---------- */
 // Pede a aula da janela k ao servidor e guarda no MESMO registro de materiais (campo aula). Chamadas simultâneas da mesma janela
@@ -93,8 +148,9 @@ function gerarAula(tid,J,k,opc){
  var j=J.js[k],lista=J.tudo.slice(j[0],j[1]),n=J.js.length;
  emAula[id]=carregar().then(function(){
   var m=material(tid,chave)||novoMaterial(tid,J,k);
-  if(m.aula&&aulaAtiva()&&AULA.valida(m.aula))return {ok:true,aula:m.aula};
-  return X.iaChamar({acao:'aula',disciplina:d.nome,topico:t.nome,trechos:lista,parte:{n:k+1,total:n},evitar:existentes(tid)},'/api/missao').then(function(r){
+  if(m.aula&&m.aula.versao>=2&&aulaAtiva()&&AULA.valida(m.aula))return {ok:true,aula:m.aula};
+  var cb=cobertos(m);
+  return X.iaChamar({acao:'aula',disciplina:d.nome,topico:t.nome,trechos:lista,parte:{n:k+1,total:n},evitar:existentes(tid),anterior:anterior(J,k),pontos:cb&&cb.length?cb:undefined},'/api/missao').then(function(r){
    // O registro é lido de novo DEPOIS da chamada: o mapa (da leitura ou da missão) pode ter sido guardado enquanto a aula era gerada,
    // e gravar o objeto antigo apagaria o mapa (atualização perdida).
    m=material(tid,chave)||m;
@@ -105,6 +161,8 @@ function gerarAula(tid,J,k,opc){
     }).then(function(){return {ok:true,aula:m.aula}});
    }
    var transitorio=!!(r&&(r.erro==='rede'||r.erro==='nao_autorizado'||r.erro==='sem_token'||r.erro==='sem_modelos'));
+   // registra o motivo da falha (fica no histórico de eventos, para calibrar a aula com a IA real)
+   if(!transitorio)X.emit('aula_falhou',{topico_id:tid,janela:k,chave:chave,erro:(r&&r.erro)||'resposta_invalida',mensagem:String((r&&r.mensagem)||'').slice(0,400)});
    if(!transitorio&&!opc.semContar){m.aula_n=(m.aula_n||0)+1;return guardar(m).then(function(){return {ok:false,erro:(r&&r.erro)||'falha'}})}
    return {ok:false,erro:(r&&r.erro)||'falha'};
   });
@@ -149,8 +207,8 @@ function proximoNaOrdem(){
  var S=X.S,fila=[];
  [S.done?null:S.miss,S.prox].forEach(function(m){if(m&&m.tid&&m.tid!==CONT.SEM_TOPICO)fila.push({tid:m.tid,j:m.j,urgente:true})});
  var plano=X.ordemPlano?X.ordemPlano():null;   // a ordem do plano do dia (hoje, amanhã, núcleo por peso, resto); sem ela vale a ordem do catálogo
- (plano||[]).forEach(function(o){if(o.tid!==CONT.SEM_TOPICO)fila.push({tid:o.tid,j:o.j,plano:true})});
- X.topicosComTexto().forEach(function(o){if(o.tid!==CONT.SEM_TOPICO)fila.push({tid:o.tid})});
+ (plano||[]).slice(0,PILOTO?2:Infinity).forEach(function(o){if(o.tid!==CONT.SEM_TOPICO)fila.push({tid:o.tid,j:o.j,plano:true})});
+ if(!PILOTO)X.topicosComTexto().forEach(function(o){if(o.tid!==CONT.SEM_TOPICO)fila.push({tid:o.tid})});
  function acha(i){
   if(i>=fila.length)return Promise.resolve(null);
   var it=fila[i];
@@ -178,25 +236,52 @@ function processar(w){
  var falhou=null,fez=false;
  function marca(r){if(!falhou)falhou=r||{ok:false,erro:'falha'}}
  function pMapa(){
-  return X.iaChamar({acao:'mapa',disciplina:d.nome,topico:t.nome,trechos:lista,parte:{n:w.idx+1,total:n}},'/api/missao').then(function(r){
+  return X.iaChamar({acao:'mapa',disciplina:d.nome,topico:t.nome,trechos:lista,parte:{n:w.idx+1,total:n},anterior:anterior(w.J,w.idx)},'/api/missao').then(function(r){
    if(r&&r.ok&&r.mapa){fez=true;m=material(w.tid,w.chave)||m;return guardarMapa(m,r.mapa,r.modelo)}
    marca(r);
   });
  }
  function pCartoes(){
-  return X.iaChamar({acao:'cartoes',disciplina:d.nome,topico:t.nome,trechos:lista,existentes:existentes(w.tid),quantidade:CFG.CARTOES_POR_JANELA||8},'/api/gerar').then(function(r){
+  if(cartoesOk(w.tid,w.J,w.idx,material(w.tid,w.chave)))return;
+  m=material(w.tid,w.chave)||m;
+  return X.iaChamar({acao:'cartoes',disciplina:d.nome,topico:t.nome,trechos:trechosPara(w.J,w.idx,m,lista),existentes:existentes(w.tid),quantidade:CFG.CARTOES_POR_JANELA||8},'/api/gerar').then(function(r){
    if(!(r&&r.ok)){marca(r);return}
    return adicionarCartoes(w.tid,r.cartoes||[]).then(function(k){m=material(w.tid,w.chave)||m;m.cartoes=true;m.n_cartoes=(m.n_cartoes||0)+k;fez=true;return guardar(m)});
   });
  }
  function pQuestoes(){
   var q=qb();if(!q)return;
+  if(questoesOk(w.tid,w.J,w.idx,material(w.tid,w.chave)))return;
   return Promise.resolve().then(function(){
-   return q.gerarJanela({tid:w.tid,j:w.idx,chave:w.chave,trechos:lista,disciplina:d.nome,topico:t.nome,evitar:evitarQuestoes(w.tid)});
+   m=material(w.tid,w.chave)||m;
+   return q.gerarJanela({tid:w.tid,j:w.idx,chave:w.chave,trechos:trechosPara(w.J,w.idx,m,lista),disciplina:d.nome,topico:t.nome,evitar:evitarQuestoes(w.tid),familias:mapaOk(m)?familiasPara(w.tid,w.J,w.idx,m):undefined});
   }).then(function(r){
    if(r&&r.ok===false){marca(r);return}
    m=material(w.tid,w.chave)||m;m.questoes=true;fez=true;return guardar(m);
   },function(e){marca({ok:false,erro:'falha',mensagem:String((e&&e.message)||'falha')})});
+ }
+ // Lacunas: ponto coberto pelo mapa sem nenhum cartão ou sem nenhuma questão ganha os seus (gerados só com o texto do ponto).
+ function pLacunas(){
+  m=material(w.tid,w.chave)||m;
+  if(!mapaOk(m)||m.lacunas===sigLac(m))return;
+  var c=cobertos(m)||[],ct=contagem(w.tid,w.J,w.idx),pts=pontosDe(w.J,w.idx),q=qb(),deuErro=false;
+  var semC=c.filter(function(id){return !(ct.por[id]&&ct.por[id].c)}),semQ=c.filter(function(id){return !(ct.por[id]&&ct.por[id].q)});
+  var seq=Promise.resolve();
+  if(semC.length)seq=seq.then(function(){
+   return X.iaChamar({acao:'cartoes',disciplina:d.nome,topico:t.nome,trechos:PONTOS.trechosDosPontos(pts,semC,lista),existentes:existentes(w.tid),quantidade:Math.min(8,Math.max(3,2*semC.length))},'/api/gerar').then(function(r){
+    if(!(r&&r.ok)){deuErro=true;marca(r);return}
+    return adicionarCartoes(w.tid,r.cartoes||[]).then(function(k){m=material(w.tid,w.chave)||m;m.n_cartoes=(m.n_cartoes||0)+k;fez=true});
+   });
+  });
+  if(semQ.length&&q)seq=seq.then(function(){
+   return q.gerarJanela({tid:w.tid,j:w.idx,chave:w.chave+'#lac',janela:w.chave+'#lac',trechos:PONTOS.trechosDosPontos(pts,semQ,lista),disciplina:d.nome,topico:t.nome,evitar:evitarQuestoes(w.tid),meta:Math.min(12,2*semQ.length),semCalc:true}).then(function(r){
+    if(r&&r.ok===false){deuErro=true;marca(r)}else fez=true;
+   });
+  });
+  return seq.then(function(){
+   if(deuErro)return;
+   m=material(w.tid,w.chave)||m;m.lacunas=sigLac(m);return guardar(m);
+  });
  }
  function pAula(){
   return gerarAula(w.tid,w.J,w.idx).then(function(r){
@@ -212,7 +297,8 @@ function processar(w){
   if(p.indexOf('cartoes')>=0)seq=seq.then(pCartoes);
  }
  if(p.indexOf('questoes')>=0)seq=seq.then(pQuestoes);
- if(p.indexOf('aula')>=0)seq=seq.then(pAula);
+ if(p.indexOf('lacunas')>=0)seq=seq.then(pLacunas);
+ if(p.indexOf('aula')>=0)seq=seq.then(function(){if(querAula(w.tid,w.J,w.idx))return pAula()});
  return seq.catch(function(e){marca({ok:false,erro:'falha',mensagem:String((e&&e.message)||'falha')})}).then(function(){
   var pl=pulos[w.chave]||(pulos[w.chave]={n:0});
   if(falhou){pl.n++;if(hooks)hooks.falha(falhou)}
@@ -349,5 +435,7 @@ function iniciar(ponte,h,cfg){X=ponte;hooks=h;CFG=cfg||{};carregar().then(functi
 window.LEIT={iniciar:iniciar,ligar:ligar,pausar:pausar,ativo:ativo,proximo:proximo,haTrabalho:haTrabalho,processar:processar,atualizar:atualizar,tocar:tocar,estado:function(){return R},fase:function(){return fase(R)},
  cardHtml:cardHtml,textoProg:textoProg,motivoEspera:motivoEspera,wake:wake,carregar:carregar,material:material,mapaDe:mapaDe,aulaDe:aulaDe,gerarAula:gerarAula,querAula:querAula,guardarMapaMissao:guardarMapaMissao,chaveJanela:chaveJanela,adicionarCartoes:adicionarCartoes,conferirLidos:conferirLidos,completa:completa,
  materialPorId:materialPorId,aplicarRemoto:aplicarRemoto,reenviarMarcas:reenviarMarcas,
+ mapaOk:mapaOk,pontosDe:pontosDe,liberadosNovos:liberadosNovos,anterior:anterior,indice:indice,contagem:contagem,cobertos:cobertos,trechosPara:trechosPara,familiasPara:familiasPara,textoCoberto:textoCoberto,
+ piloto:function(v){if(v!==undefined)PILOTO=!!v;return PILOTO},
  materiais:function(){return Object.keys(M).map(function(k){return M[k]})}};
 })();

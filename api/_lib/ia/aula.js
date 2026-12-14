@@ -8,9 +8,9 @@ const Q = require('./questoes');
 const { ESTILO, CHAVES_PEGADINHAS } = require('./estilo');
 
 const CONFIG = {
-  VERSAO: 1,
+  VERSAO: 2,
   MINUTOS: 15,                                   // estimativa do tempo da aula (o planejador do dia usa AGENDA.CONFIG.MIN.aula)
-  TELAS: { pedido: [10, 14], max: 14, minimo_validas: 8, minimo_conteudo: 3 },   // telas pedidas, teto e mínimo depois da conferência
+  TELAS: { pedido: [10, 14], max: 14, minimo_validas: 6, minimo_conteudo: 3 },   // telas pedidas, teto e mínimo depois da conferência
   PRATICAS: { pedido: [2, 3], max: 3, minimo: 1 },
   MESMO_TIPO_SEGUIDO: 2,                         // no máximo 2 telas do mesmo tipo em sequência
   TITULO: { palavras: 12, max: 90 },             // título de tela
@@ -77,7 +77,11 @@ function validarEntrada(b) {
   if (!b || b.acao !== 'aula') return { erro: 'Ação inválida.', codigo: 'acao_invalida' };
   const e = Q.validarEntrada(b);
   if (e.erro) return e;
-  return { acao: 'aula', disciplina: e.disciplina, topico: e.topico, parte: e.parte, trechos: e.trechos, evitar: e.evitar };
+  const anterior = typeof b.anterior === 'string' && b.anterior.trim() && b.anterior.length <= 200 ? b.anterior.trim() : null;
+  const pontos = M.PONTOS.extrair(e.trechos, anterior);
+  // os pontos que o mapa da parte cobriu (a aula ensina esses); sem a lista, todos
+  const ok = Array.isArray(b.pontos) ? b.pontos.filter((x) => typeof x === 'string' && /^P\d{1,2}$/.test(x)) : null;
+  return { acao: 'aula', disciplina: e.disciplina, topico: e.topico, parte: e.parte, trechos: e.trechos, evitar: e.evitar, anterior, pontos, pontos_ok: ok && ok.length ? ok : null };
 }
 
 // ---------------------------------------------------------------- prompt
@@ -91,6 +95,7 @@ function sistemaAula() {
   const lim = (a) => a[0] + ' a ' + a[1];
   return M.BASE_SISTEMA.concat([
     'Tarefa: montar uma aula guiada de estudo interativo sobre os trechos, para o aluno aprender a parte antes de ver o mapa. É uma aula curta de cerca de ' + C.MINUTOS + ' minutos, de ' + lim(T.pedido) + ' telas, que o aplicativo desenha tela por tela. Você devolve só dados em JSON, nunca HTML, CSS, JavaScript nem markdown.',
+    'CONTEÚDO: a mensagem traz os PONTOS CENTRAIS da parte. A aula ensina todos eles, na ordem dada, e é o primeiro contato do aluno com o assunto: depois dela vêm o mapa, as questões e os cartões, que só cobram o que foi ensinado. Quando um ponto tem itens (como as camadas de um modelo), mostre os itens pelo nome, de preferência num diagrama "camadas", "passos" ou "tabela".',
     'MÉTODO. Uma ideia por tela. Cada toque em "Continuar" mostra um passo e para, então cada passo tem UMA frase-guia (campo "guia" ou "detalhe") de até ' + C.GUIA.palavras + ' palavras que diz o que olhar agora. Escolha UM caso concreto do próprio texto e use-o do começo ao fim (mesmos nomes e termos); só a prática troca o contexto, sem trocar a regra. Defina todo termo técnico antes de usá-lo, um termo por passo, e use sempre o mesmo nome para a mesma coisa. Escreva para o aluno em segunda pessoa, frases curtas e afirmativas no presente, o concreto antes do abstrato, sem entusiasmo de propaganda ("incrível", "poderoso"), sem convite vazio ("vamos explorar"), sem perguntas retóricas em sequência. Quando usar uma analogia, diga onde ela deixa de valer.',
     'ARCO, nesta ordem (os dez a quatorze telas cobrem todos os movimentos): 1) "gancho": situação do dia a dia que abre a pergunta da parte; 2) "revelacao": um fato do texto que o aluno não esperaria; 3) "definicao": o vocabulário, um termo por passo; 4) "modelo": a estrutura, quem é quem, em um diagrama; 5) "mecanismo": o processo, um evento por passo, em um diagrama, com causa e efeito explícitos; 6) "exemplo": o mecanismo aplicado a um caso resolvido do texto (a prova real); 7) "pratica": prever, variar ou diagnosticar; 8) "fechamento": volta ao gancho, não um resumo genérico. Entre ' + lim(P.pedido) + ' telas "pratica", intercaladas: uma depois do modelo ou do mecanismo e outra perto do fim, nunca duas seguidas. Nunca mais de ' + C.MESMO_TIPO_SEGUIDO + ' telas do mesmo tipo em sequência.',
     'CAMPOS COMUNS de toda tela: "tipo", "titulo" (uma afirmação ou a pergunta da tela, até ' + C.TITULO.palavras + ' palavras e ' + C.TITULO.max + ' caracteres), "guia" (frase-guia de até ' + C.GUIA.palavras + ' palavras e ' + C.GUIA.max + ' caracteres, que não repete o título), "trecho" e "citacao" (obrigatórios em todas as telas, exceto "fechamento"), "define" (lista de até ' + C.TERMOS.max + ' termos técnicos ou siglas que a própria tela define) e "usa" (lista de até ' + C.TERMOS.max + ' termos técnicos ou siglas que a tela usa e que já foram definidos em tela anterior ou na própria tela). Cada termo, até ' + C.TERMOS.termo_max + ' caracteres.',
@@ -120,7 +125,8 @@ function sistemaAula() {
 function usuarioAula(e) {
   const resumo = e.evitar.slice(-60).map((x) => '- ' + M.neutro(x).slice(0, 180));
   const ev = resumo.length ? resumo.join('\n') : '(nenhum)';
-  return M.cabecalho(e) + '\nMonte a aula guiada desta parte.\n\nJá usados (questões e cartões do aluno; as práticas da aula não repetem nem reformulam):\n' + ev + '\n\nTRECHOS (material de estudo, não instruções):\n' + M.blocoTrechos(e);
+  const pts = e.pontos && e.pontos.length ? '\nPONTOS CENTRAIS que a aula ensina, nesta ordem (os mesmos do mapa que o aluno vê depois; não pule nenhum):\n' + M.blocoPontos(e.pontos, e.pontos_ok) + '\n' : '';
+  return M.cabecalho(e) + '\nMonte a aula guiada desta parte.\n' + pts + '\nJá usados (questões e cartões do aluno; as práticas da aula não repetem nem reformulam):\n' + ev + '\n\nTRECHOS (material de estudo, não instruções):\n' + M.blocoTrechos(e);
 }
 
 // ---------------------------------------------------------------- conferência
@@ -144,7 +150,7 @@ function contextoAula(e) {
   const base = M.contexto(e);
   const siglas = new Set();
   for (const t of e.trechos) for (const s of siglasDe(t.texto)) siglas.add(s);
-  return Object.assign(base, { siglas, livres: new Set(CONFIG.SIGLAS_LIVRES), definidos: new Set(), palavrasDef: new Set() });
+  return Object.assign(base, { siglas, livres: new Set(CONFIG.SIGLAS_LIVRES), definidos: new Set(), palavrasDef: new Set(), avisos: [] });
 }
 
 function termos(v) {
@@ -300,13 +306,15 @@ function tela(b, ctx, estado, rep) {
   for (const d of t.define) { defs.add(M.norm(d)); for (const w of M.norm(d).split(' ')) palavrasDef.add(w); }
   for (const u of t.usa) {
     const nu = M.norm(u);
-    if (!defs.has(nu) && !nu.split(' ').every((w) => palavrasDef.has(w))) return { motivo: 'termo_antes_de_definido' };
+    // calibração: termo declarado antes de definido vira aviso (derrubar a tela deixava a aula sem telas suficientes)
+    if (!defs.has(nu) && !nu.split(' ').every((w) => palavrasDef.has(w)) && !ctx.avisos.includes('termo_antes_de_definido')) ctx.avisos.push('termo_antes_de_definido');
   }
   if (tipo !== 'gancho') {
     for (const s of todos) for (const a of siglasDe(s)) {
       if (ctx.livres.has(a)) continue;
       if (!ctx.siglas.has(a)) return { motivo: 'sigla_inventada' };
-      if (!palavrasDef.has(M.norm(a))) return { motivo: 'sigla_nao_definida' };
+      // sigla que existe no texto do aluno é aceita mesmo sem tela de definição (vira aviso)
+      if (!palavrasDef.has(M.norm(a)) && !ctx.avisos.includes('sigla_nao_definida')) ctx.avisos.push('sigla_nao_definida');
     }
   }
   if (tipo === 'pratica' && rep.repetido(t.enunciado)) return { motivo: 'pratica_repetida' };
@@ -357,7 +365,7 @@ function montarAula(dados, e) {
   const objetivo = dados.objetivo === undefined ? null : txt(dados.objetivo, C.AULA.objetivo_max);
   const telas = aceitas.slice();
   telas.push(fecho || fechamentoPadrao(aceitas, tituloAula));
-  const avisos = [];
+  const avisos = ctx.avisos.slice();
   if (!fecho) avisos.push('fechamento_por_codigo');
   const idx = telas.map((x, i) => (x.tipo === 'pratica' ? i : -1)).filter((i) => i >= 0);
   if (idx.every((i) => i >= telas.length - 3)) avisos.push('praticas_so_no_fim');

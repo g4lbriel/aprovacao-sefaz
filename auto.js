@@ -212,7 +212,10 @@ function iniciar(ponte){
 function montarFila(tidHoje,opts){
  opts=opts||{};
  var v=SRS.vencidos(),rev=v.filter(function(c){return c.fsrs.reps>0}),nov=v.filter(function(c){return c.fsrs.reps===0});
- nov.sort(function(a,b){var pa=a.topico_id===tidHoje?0:1,pb=b.topico_id===tidHoje?0:1;return pa-pb||new Date(a.due)-new Date(b.due)});
+ // cartão novo só entra se o ponto dele já foi ensinado (mapa de hoje ou de uma parte estudada): os de hoje primeiro
+ var lib=window.LEIT&&LEIT.liberadosNovos?LEIT.liberadosNovos():null;
+ if(lib)nov=nov.filter(function(c){return lib.hoje[c.id]||lib.antes[c.id]});
+ nov.sort(function(a,b){var pa=lib?(lib.hoje[a.id]?0:1):(a.topico_id===tidHoje?0:1),pb=lib?(lib.hoje[b.id]?0:1):(b.topico_id===tidHoje?0:1);return pa-pb||new Date(a.due)-new Date(b.due)});
  var n=opts.limite||CONFIG.NOVOS_POR_MISSAO;
  return (opts.modo==='novos'?[]:rev).concat(nov.slice(0,n)).map(function(c){return c.id});
 }

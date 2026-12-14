@@ -104,14 +104,16 @@ function materialPrecisaBaixar(local,item){
  if(item.cartoes&&!local.cartoes)return true;
  if(item.questoes&&!local.questoes)return true;
  if((item.tit||item.mapa)&&!local.mapa)return true;
+ if(versaoMapa(item.mv!==undefined?{v:+item.mv||0}:item.mapa)>versaoMapa(local.mapa))return true;   // mapa refeito com a regra nova (pontos centrais)
  if((item.aul||item.aula)&&!local.aula)return true;   // a aula viaja no mesmo registro do mapa
  return false;
 }
+function versaoMapa(mp){return mp&&+mp.v||0}
 function assinaturaFlags(m){return (m.cartoes?'1':'0')+(m.questoes?'1':'0')+':'+(m.n_cartoes||0)}
 // Funde a linha do servidor no material local (cria se não houver). Retorna {m, mudou}.
 function fundirMaterial(local,l){
  var m=local||{id:l.id,topico_id:l.topico_id,janela:+l.janela||0,chave:l.chave||'',total_janelas:l.total_janelas||0,mapa:null,cartoes:false,questoes:false,estado:'parcial'},mudou=!local;
- if(!m.mapa&&l.mapa){m.mapa=l.mapa;m.mapa_estado='ok';m.modelo=l.modelo||null;m.em=l.gerado_em||m.em||null;mudou=true}
+ if(l.mapa&&(!m.mapa||versaoMapa(l.mapa)>versaoMapa(m.mapa))){m.mapa=l.mapa;m.mapa_estado='ok';m.modelo=l.modelo||null;m.em=l.gerado_em||m.em||null;mudou=true}
  if(!m.aula&&l.aula){m.aula=l.aula;mudou=true}
  if(l.cartoes&&!m.cartoes){m.cartoes=true;mudou=true}
  if(l.questoes&&!m.questoes){m.questoes=true;mudou=true}

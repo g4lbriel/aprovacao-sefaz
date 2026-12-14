@@ -94,12 +94,13 @@ function snapshot(q){
 /* ---------- Cálculo (calculo.js): determinista por semente, sem rede ---------- */
 function temCalculo(tid,nome){return !!(W.CALC&&W.CALC.temFamilia(tid,nome))}
 function puro(tid,nome){return !!(W.CALC&&W.CALC.topicoPuro&&W.CALC.topicoPuro(tid,nome))}
+// a.familias (opcional): só estas famílias (as do assunto que a missão ensinou; lista vazia = nenhum cálculo).
 function gerarCalculo(a,quota){
- if(!temCalculo(a.tid,a.topico))return [];
+ if(!temCalculo(a.tid,a.topico)||a.semCalc||(Array.isArray(a.familias)&&!a.familias.length))return [];
  var C=W.CALC,existentes=doTopico(a.tid).filter(function(q){return q.origem==='calculo'}),naJanela=existentes.filter(function(q){return q.janela===String(a.janela)}).length;
  var falta=quota-naJanela;if(falta<=0)return [];
  var evitar={},enun={};existentes.forEach(function(q){evitar[q.assinatura]=1;enun[norm(q.enunciado)]=1});
- var base=C.hash32('qb#'+a.tid+'#'+a.janela+'#'+existentes.length),R=C.rng(C.hash32('qb-ordem#'+a.tid+'#'+a.janela)),fams=R.shuffle(C.familiasDoTopico(a.tid,a.topico)),out=[];
+ var base=C.hash32('qb#'+a.tid+'#'+a.janela+'#'+existentes.length),R=C.rng(C.hash32('qb-ordem#'+a.tid+'#'+a.janela)),fams=R.shuffle(Array.isArray(a.familias)?a.familias.slice():C.familiasDoTopico(a.tid,a.topico)),out=[];
  for(var j=0;j<falta*8&&out.length<falta;j++){
   var I=C.gerar(fams[j%fams.length],(base+j*7919)>>>0,evitar);
   if(!I)continue;
@@ -137,7 +138,7 @@ function gerar(a){
  var janela=String(a.janela!==undefined?a.janela:a.j),meta=a.meta||CONFIG.POR_JANELA;
  a=Object.assign({},a,{janela:janela});
  var res={ok:true,n:0,total:0,ia:0,calculo:0,chamadas:0,parou:''};
- var ehP=puro(a.tid,a.topico),quota=temCalculo(a.tid,a.topico)?Math.min(Math.round(meta*(ehP?CONFIG.CALC_MISSAO.pura:CONFIG.CALC_MISSAO.mista)),ehP?CONFIG.CALC_JANELA.pura:CONFIG.CALC_JANELA.mista):0;
+ var ehP=puro(a.tid,a.topico),quota=temCalculo(a.tid,a.topico)&&!a.semCalc&&!(Array.isArray(a.familias)&&!a.familias.length)?Math.min(Math.round(meta*(ehP?CONFIG.CALC_MISSAO.pura:CONFIG.CALC_MISSAO.mista)),ehP?CONFIG.CALC_JANELA.pura:CONFIG.CALC_JANELA.mista):0;
  var calc=gerarCalculo(a,quota);
  res.calculo=calc.length;
  var p=guardar(calc);
@@ -199,6 +200,13 @@ function _novas(tid,o){
  k=Math.max(k,n-ia.length);k=Math.min(k,ca.length,n);   // sem IA suficiente, o cálculo completa
  var qIa=ia.slice(0,n-k);
  return intercalar(qIa,ca.slice(0,k),k).slice(0,n);
+}
+// Mistura questões de IA e de cálculo já escolhidas (as da parte ensinada), na proporção da missão.
+function _misturar(ia,ca,n,tid,nome){
+ n=n||CONFIG.MISSAO_N;ia=ia.slice().sort(porOrdem);ca=ca.slice().sort(porOrdem);
+ var prop=puro(tid,nome||'')?CONFIG.CALC_MISSAO.pura:CONFIG.CALC_MISSAO.mista,k=ca.length?Math.round(n*prop):0;
+ k=Math.max(k,n-ia.length);k=Math.min(k,ca.length,n);
+ return intercalar(ia.slice(0,n-k),ca.slice(0,k),k).slice(0,n);
 }
 function _vencidas(o){
  o=o||{};var t=agora().getTime(),tops=o.topicos&&o.topicos.length?o.topicos:null;
@@ -288,7 +296,7 @@ var QB={
  todas:vivas,
  ocupado:function(){return ocupadas>0},
  // versões síncronas, para telas que montam a fila sem esperar (o banco já foi carregado em iniciar())
- sync:{novas:_novas,vencidas:_vencidas,naoVistas:_naoVistas,paraRevisao:_paraRevisao,gerarCalculo:function(a){var l=gerarCalculo(Object.assign({},a,{janela:String(a.janela)}),a.n||CONFIG.MISSAO_N);return guardar(l).then(function(){return l})}},
+ sync:{novas:_novas,misturar:_misturar,vencidas:_vencidas,naoVistas:_naoVistas,paraRevisao:_paraRevisao,gerarCalculo:function(a){var l=gerarCalculo(Object.assign({},a,{janela:String(a.janela)}),a.n||CONFIG.MISSAO_N);return guardar(l).then(function(){return l})}},
  util:{norm:norm,jaccard:jaccard,palavras:palavras,focos:focos,repetidaDe:repetidaDe,snapshot:snapshot},
  _reset:function(){mapa={};seq=0;carregado=null;emVoo={};ocupadas=0}
 };

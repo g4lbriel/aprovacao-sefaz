@@ -322,9 +322,9 @@ function janelasDe(tid){
  if(JAN[tid]&&JAN[tid].sig===sig)return Promise.resolve(JAN[tid].val);
  var arqs=CONT.arquivosDe(tid).filter(function(a){return !a.sem_texto&&a.total_trechos>0&&a.status!=='extraindo'});
  return Promise.all(arqs.map(function(a){return CONT.trechosDe(a.id).then(function(l){return l.filter(function(x){return String(x.texto).trim()}).map(function(x){return {id:a.id+':'+x.n,arquivo:a.nome,pagina:x.pagina||null,texto:x.texto}})})})).then(function(ls){
-  var tudo=[].concat.apply([],ls),js=[],ini=0;
-  while(ini<tudo.length){var tot=0,k=ini;while(k<tudo.length&&k-ini<20){var n=tudo[k].texto.length;if(k>ini&&tot+n>10000)break;tot+=n;k++}js.push([ini,k]);ini=k}
-  var val={tudo:tudo,js:js};JAN[tid]={sig:sig,val:val};return val;
+  // partes: nunca misturam arquivos e cortam de preferência num título (pontos.js); cada parte guarda o título pendurado antes dela
+  var tudo=[].concat.apply([],ls),js=PONTOS.janelas(tudo),ant=js.map(function(j){return PONTOS.anteriorDe(tudo,j[0])});
+  var val={tudo:tudo,js:js,ant:ant,pts:{}};JAN[tid]={sig:sig,val:val};return val;
  });
 }
 function topicosComTexto(){
@@ -388,7 +388,37 @@ function missRender(){if(route()==='inicio')render(true)}
 function prontaDe(m){return !!(m&&m.mapa&&questoesOk(m))}
 /* Escolhe as questões da parte no banco. Gera as que faltam (IA, mais as de cálculo verificadas por código, que não precisam de rede).
    Sem IA e sem rede, usa o que já está no banco; para tópicos com cálculo, as questões saem de código. */
+/* Pontos ensinados nas partes já estudadas de um tópico: {parte: [ids dos pontos que o mapa estudado cobriu]}. */
+function ensinadosDe(tid){var o={},mp=S.mapas[tid]||{};Object.keys(mp).forEach(function(j){var c=mp[j]&&PONTOS.cobertosDe(mp[j].mapa);if(c)o[j]=c});return o}
+/* Questões da parte (regra nova): só as que caem nos pontos que o mapa do dia cobriu, mais as de cálculo cujo assunto aparece no texto ensinado.
+   Faltando, gera só a partir do texto desses pontos. A missão nunca cobra o que não mostrou. */
 function questoesDaParte(m,J,k,lista,semIA){
+ var cob=PONTOS.cobertosDe(m.mapa);
+ if(semIA||m.local||!cob||!window.LEIT)return questoesDaParteAntiga(m,J,k,lista,semIA);   // missão local de cálculo (sem IA): folha de fórmulas e cálculo
+ var chave=chaveJan(J,k),pts=LEIT.pontosDe(J,k);
+ var txt=pts.filter(function(p){return cob.indexOf(p.id)>=0}).map(function(p){return p.titulo+'\n'+p.texto}).join('\n');
+ var fams=window.CALC&&CALC.familiasDoTexto?CALC.familiasDoTexto(m.tid,m.tn,txt):[];
+ function ensinadaHoje(I,q){var x=I.pos[q.id];return !!(x&&x.k===k&&x.p&&cob.indexOf(x.p)>=0)}
+ function pegar(){
+  var I=LEIT.indice(m.tid,J),ia=[],ca=[];
+  QB.todas().forEach(function(q){if(q.topico_id!==m.tid||q.removida||q.vista)return;if(q.origem==='calculo'){if(fams.indexOf(q.familia)>=0)ca.push(q)}else if(ensinadaHoje(I,q))ia.push(q)});
+  return QB.sync.misturar(ia,ca,NQ_N,m.tid,m.tn);
+ }
+ var corpo={tid:m.tid,j:m.j,janela:chave+'#v'+PONTOS.CONFIG.VERSAO,trechos:PONTOS.trechosDosPontos(pts,cob,lista),disciplina:m.dn,topico:m.tn,evitar:evitarLista(m.tid),parte:{n:m.j+1,total:m.n},familias:fams,meta:NQ_N};
+ return QB.iniciar().then(function(){
+  if(pegar().length>=NQ_N||!cob.length)return null;
+  return QB.gerarJanela(corpo);   // só o necessário para a missão; as lacunas por ponto saem em segundo plano (leitura.js)
+ }).then(function(r){
+  var l=pegar();
+  if(l.length<NQ_MIN){   // último recurso: questões já vistas dos pontos ensinados deste tópico, as mais próximas de vencer
+   var ja={},I=LEIT.indice(m.tid,J),ens=ensinadosDe(m.tid);ens[k]=cob;l.forEach(function(q){ja[q.id]=1});
+   l=l.concat(QB.todas().filter(function(q){var x=I.pos[q.id];return q.topico_id===m.tid&&q.vista>0&&!q.removida&&!ja[q.id]&&((q.origem==='calculo'&&fams.indexOf(q.familia)>=0)||(x&&x.p&&ens[x.k]&&ens[x.k].indexOf(x.p)>=0))}).sort(function(a,b){return String(a.due).localeCompare(String(b.due))}).slice(0,NQ_N-l.length));
+  }
+  if(l.length>=NQ_MIN){m.q=l.map(function(q){return q.id});m.modelo_q=((l.filter(function(q){return q.origem!=='calculo'})[0]||{}).modelo||'banco de questões');return {ok:true}}
+  return {ok:false,mensagem:(r&&r.mensagem)||'Poucas questões sobre o que o mapa de hoje ensinou.'};
+ });
+}
+function questoesDaParteAntiga(m,J,k,lista,semIA){
  var chave=chaveJan(J,k);
  function pegar(){
   var l=QB.sync.novas(m.tid,{janela:chave,n:NQ_N,topico:m.tn});
@@ -423,10 +453,15 @@ function preencherMissao(m,mostrar){
   if(mostrar)UI.mmsg='Preparando o mapa e as questões. Pode levar até um minuto.';
   var kj=Math.min(m.j,J.js.length-1),pre=!m.mapa&&window.LEIT?LEIT.mapaDe(m.tid,J,kj):null;
   if(pre){m.mapa=pre.mapa;m.modelo_mapa=pre.modelo||null}   // mapa já gerado pela leitura gradual
-  if(!m.mapa){st.mapa='Preparando';tarefas.push(iaChamar(Object.assign({acao:'mapa'},base),'/api/missao').then(function(j){
-   if(j.ok&&j.mapa){m.mapa=j.mapa;m.modelo_mapa=j.modelo;st.mapa='Pronto';if(window.LEIT)LEIT.guardarMapaMissao(m.tid,J,kj,j.mapa,j.modelo)}else{st.mapa='Falhou: '+(j.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.mapa='Pronto'}
-  if(!questoesOk(m)){st.q='Preparando';tarefas.push(questoesDaParte(m,J,kj,lista,false).then(function(r){
-   if(r.ok){st.q='Pronto'}else{st.q='Falhou: '+(r.mensagem||'sem detalhe')}if(mostrar)missRender()}))}else{st.q='Pronto'}
+  // o mapa vem primeiro: as questões da missão são escolhidas pelos pontos que ele cobriu
+  var pMapa=Promise.resolve();
+  if(!m.mapa){st.mapa='Preparando';pMapa=iaChamar(Object.assign({acao:'mapa',anterior:J.ant?J.ant[kj]||undefined:undefined},base),'/api/missao').then(function(j){
+   if(j.ok&&j.mapa){m.mapa=j.mapa;m.modelo_mapa=j.modelo;st.mapa='Pronto';if(window.LEIT)LEIT.guardarMapaMissao(m.tid,J,kj,j.mapa,j.modelo)}else{st.mapa='Falhou: '+(j.mensagem||'sem detalhe')}if(mostrar)missRender()})}else{st.mapa='Pronto'}
+  if(!questoesOk(m)){st.q='Preparando';tarefas.push(pMapa.then(function(){
+   if(!m.mapa){st.q='Esperando o mapa';if(mostrar)missRender();return}
+   return questoesDaParte(m,J,kj,lista,false).then(function(r){
+    if(r.ok){st.q='Pronto'}else{st.q='Falhou: '+(r.mensagem||'sem detalhe')}if(mostrar)missRender()});
+  }))}else{st.q='Pronto';tarefas.push(pMapa)}
   // Aula guiada: só na primeira vez da parte. Melhor esforço, nunca bloqueia: sem aula (falha, demora, sem rede) o dia segue só com o mapa.
   if(!(m.rodada>0)&&!m.aula&&window.LEIT&&window.AULA){
    var pa=LEIT.aulaDe(m.tid,J,kj);
@@ -527,7 +562,7 @@ function dadosAgenda(){
   if(!J){carregando=true;return}
   var inf=window.PRIO&&PRIO.pronto()?PRIO.info(o.tid):null,pr=[];
   var au=[];
-  for(var k=0;k<J.js.length;k++){var mt=window.LEIT&&LEIT.material(o.tid,chaveJan(J,k));pr.push(!!(mt&&mt.mapa&&(!window.QB||mt.questoes)));au.push(!!(mt&&mt.aula&&window.AULA&&AULA.valida(mt.aula)))}
+  for(var k=0;k<J.js.length;k++){var mt=window.LEIT&&LEIT.material(o.tid,chaveJan(J,k));pr.push(!!(mt&&mt.mapa&&(!window.QB||mt.questoes)));au.push(!!(mt&&mt.aula&&mt.aula.versao>=2&&window.AULA&&AULA.valida(mt.aula)))}
   tops.push({tid:o.tid,nome:o.nome,disc:o.disc,n:J.js.length,prontas:pr,aulas:au,peso:inf?inf.peso:50,classe:inf?(inf.conhecido?inf.classe:'sem_peso'):'sem_peso'});
   var c=S.cob[o.tid];if(c){var ate=c.fim?J.js.length:Math.min(c.j||0,J.js.length);for(var q=0;q<ate;q++)estudadas[o.tid+'|'+chaveJan(J,q)]=1}
  });
@@ -636,12 +671,14 @@ function spanCaixa(c){
  if(c.tipo==='conceito')return 4;
  if(c.tipo==='pilar')return (c.itens&&c.itens.length>5)?6:3;
  if(c.tipo==='lembre')return (c.colunas&&c.colunas.length>2)?6:3;
+ if(c.tipo==='cuidado'&&c.itens&&c.itens.length>4)return 6;
  return 3;
 }
 function corpoCaixa(c){
  var b='';
  if(c.tipo==='ideia')b='<p class="big-i">'+esc(c.frase)+'</p>';
  else if(c.tipo==='pilar')b='<dl class="pil">'+(c.itens||[]).map(function(i){return '<dt>'+esc(i.termo)+'</dt><dd>'+esc(i.definicao)+'</dd>'}).join('')+'</dl>';
+ else if(c.tipo==='cuidado'&&Array.isArray(c.itens))b=(c.texto?'<p>'+mk(c.texto)+'</p>':'')+'<ul class="clean">'+c.itens.map(function(i){return '<li>'+mk(i)+'</li>'}).join('')+'</ul>';
  else if(c.tipo==='passo')b='<ol class="clean">'+(c.itens||[]).map(function(i){return '<li>'+esc(i)+'</li>'}).join('')+'</ol>';
  else if(c.tipo==='lembre')b='<table class="mt"><tr>'+(c.colunas||[]).map(function(h){return '<th>'+esc(h)+'</th>'}).join('')+'</tr>'+(c.linhas||[]).map(function(r){return '<tr>'+r.map(function(x){return '<td>'+esc(x)+'</td>'}).join('')+'</tr>'}).join('')+'</table>';
  else b='<p>'+mk(c.texto)+'</p>';
@@ -1455,6 +1492,13 @@ DB.pronto.then(function(){return window.LIMP?LIMP.barreira():null}).then(functio
  if(sv&&sv.limpo!==1){S.limpo=1;S.dom={};S.resp=[];S.erros=[];S.xp=0;S.xpv=2;S.dias=[];S.miss=null;mudou=true}
  if(S.red===undefined)S.red=null;
  if(S.diaMissao!==hoje()){zerarMissao();S.diaMissao=hoje();mudou=true}
+ // Regra nova de partes e mapas (pontos.js): a missão preparada com a regra antiga e ainda não concluída é refeita do zero.
+ if(S.pv!==PONTOS.CONFIG.VERSAO){
+  var velha=function(m){return !!(m&&!m.concluida&&!m.local&&!(m.mapa&&m.mapa.v===PONTOS.CONFIG.VERSAO))};
+  if(velha(S.miss)){S.miss=null;zerarMissao()}
+  if(velha(S.prox))S.prox=null;
+  S.pv=PONTOS.CONFIG.VERSAO;mudou=true;
+ }
  lastSaved=mudou?'':JSON.stringify(snapshot());
  if(migrado||mudou){lastSaved='';save();try{localStorage.removeItem(KEY)}catch(e){}}
  return SYNC.iniciar();

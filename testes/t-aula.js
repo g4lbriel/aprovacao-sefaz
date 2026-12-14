@@ -89,11 +89,11 @@ ok(!r.erro&&!r.motivos.numero_inventado&&r.aula.telas.some(t=>/30 segundos/.test
 b=bruta();b.telas[1].explicacao='Funciona assim no protocolo XYZ de verdade.';r=monta(b);
 ok(!r.erro&&r.motivos.sigla_inventada===1,'sigla que não está nos trechos derruba a tela');
 b=bruta();b.telas[1].explicacao='Funciona assim no protocolo UDP de verdade.';r=monta(b);
-ok(!r.erro&&r.motivos.sigla_nao_definida===1,'sigla do texto, mas ainda não definida, derruba a tela');
+ok(!r.erro&&!r.motivos.sigla_nao_definida&&r.avisos.includes('sigla_nao_definida')&&r.aula.telas.some(t=>/UDP/.test(JSON.stringify(t))),'sigla do texto, ainda não definida, é aceita com aviso (calibração)');
 b=bruta();b.telas[0].situacao='Você usa um TCP sem saber, e a chamada falha por um instante.';r=monta(b);
 ok(!r.erro&&!r.motivos.sigla_nao_definida&&!r.motivos.sigla_inventada,'no gancho a sigla do dia a dia pode aparecer');
 b=bruta();b.telas[3].usa=['Termo que nunca foi definido'];r=monta(b);
-ok(!r.erro&&r.motivos.termo_antes_de_definido===1,'termo usado antes de definido derruba a tela');
+ok(!r.erro&&!r.motivos.termo_antes_de_definido&&r.avisos.includes('termo_antes_de_definido'),'termo usado antes de definido é aceito com aviso (calibração)');
 b=bruta();b.telas[4].titulo='Título com <script>alert(1)</script> embutido';r=monta(b);
 ok(!r.erro&&r.motivos.titulo_ou_guia===1,'HTML em campo de texto derruba a tela');
 b=bruta();b.telas[0].titulo='Antes — depois – outro';r=monta(b);

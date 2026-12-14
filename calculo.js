@@ -97,6 +97,39 @@ function familiasDoTopico(tid,nome){
  var gs=gruposDoTopico(tid,nome);
  return FAMS.filter(function(f){return f.grupos.some(function(g){return gs.indexOf(g)>=0})}).map(function(f){return f.id});
 }
+/* Gatilhos: o assunto que cada família cobra, procurado no texto que a missão ENSINOU (texto sem acento, minúsculo, pontuação vira espaço).
+   Uma família só entra numa missão se o texto ensinado falar do assunto dela (a parte sobre o modelo OSI não recebe conta de sub-rede). */
+var GATILHOS={
+ 'log-negacao':/proposic|conectiv|tabela verdade|negacao d/,'log-equivalencia':/proposic|equivalen|conectiv|tabela verdade/,'log-linhas-v':/tabela verdade|proposic/,
+ 'log-valor-formula':/proposic|conectiv|tabela verdade|valor logico/,'log-verdade-mentira':/mente|mentir|verdade e mentira|logica de argumenta/,
+ 'conj-dois':/conjunt|uniao|intersec|venn/,'conj-tres':/conjunt|uniao|intersec|venn|inclusao e exclusao/,
+ 'pct-simples':/porcentag|percentu|por cento|desconto|acrescimo/,'pct-sucessivo':/porcentag|percentu|aumentos? sucessiv|descontos? sucessiv|variac/,'pct-base-inversa':/porcentag|percentu|desconto|acrescimo/,
+ 'razao-proporcao':/proporc|razao|divisao proporcional/,'regra-tres':/regra de tres|diretamente proporcion|inversamente proporcion|grandezas/,
+ 'juros-simples':/juros? simples/,'juros-compostos':/juros? compostos?|capitaliza|montante/,'media-ponderada':/media ponderada|ponderad|pesos?/,
+ 'cont-senha':/principio (multiplicativo|fundamental)|contagem/,'cont-anagrama':/permuta|anagrama|fatorial/,'cont-comissao':/combinac/,'cont-arranjo':/arranjo/,
+ 'prob-urna':/probabilidad/,'prob-condicional':/probabilidade condicional|condicional|bayes/,'prob-pelo-menos':/probabilidad|complementar/,'prob-dados':/probabilidad/,
+ 'ctb-balanco':/balanco patrimonial|patrimonio liquido|ativo|passivo/,'ctb-fato':/fatos? contab|fato permutativ|fato modificativ|fato misto|permutativ|modificativ/,
+ 'ctb-lancamento':/lancament|partidas dobradas|debito e credito|debita|credita/,'ctb-resultado':/demonstracao do resultado|\bdre\b|receita liquida|lucro bruto|resultado do exercicio/,
+ 'ctb-depreciacao':/depreciac/,'ctb-estoque':/\bpeps\b|custo medio|\bcmv\b|custo das mercadorias|estoque/,
+ 'est-medidas':/mediana|\bmoda\b|media aritmetica|medidas de (posicao|tendencia)/,'est-variancia':/variancia|desvio padrao|dispersao/,'est-cv':/coeficiente de variacao/,
+ 'est-quartis':/quartil|quartis|interquartil|percentil/,'est-frequencia':/frequencia (relativa|acumulada|absoluta)|distribuicao de frequencia/,
+ 'est-transformacao':/variancia|desvio padrao|transformac/,'est-esperanca':/esperanca|valor esperado|variavel aleatoria/,'est-ic':/intervalo de confianca/,
+ 'est-amostra':/tamanho (minimo )?da amostra|tamanho de amostra|amostragem|erro amostral/,
+ 'trib-base-nf':/base de calculo|aliquota/,'trib-por-dentro':/por dentro|por fora|integra (a|sua) propria base/,'trib-credito-debito':/nao cumulativ|credito|compensa/,
+ 'trib-prazo':/decadencia|prescricao/,'trib-base-reduzida':/reducao (da |de )?base|base (de calculo )?reduzida|carga (tributaria )?efetiva/,
+ 'trib-multa-juros':/multa|juros de mora|\bmora\b/,'trib-faixas':/progressiv|faixas?/,
+ 'ti-subrede':/mascara|cidr|endereco de broadcast|enderecos? de rede e de broadcast|hosts? (validos|utilizaveis|por sub ?rede)/,'ti-prefixo':/cidr|vlsm|prefixo \d|notacao de prefixo|bits emprestados|sub ?redes? de mesmo tamanho/,
+ 'ti-bases':/binari|hexadecimal|octal|base (2|8|16)|conversao de bases?/,'ti-armazenamento':/taxa de transferencia|throughput|largura de banda|kib|mib|gib|kilobytes?|megabytes?|gigabytes?|terabytes?/,
+ 'ti-raid':/\braid\b/,'ti-disponibilidade':/disponibilidade|mtbf|mttr|\bsla\b|uptime|tempo de inatividade/,'ti-pontos-funcao':/pontos? de funcao|\bapf\b|ifpug/,
+ 'ti-complexidade':/complexidade|notacao o|big o|assintotic/,'ti-pert':/\bpert\b|tempo esperado|otimist|pessimist/,'ti-caminho-critico':/caminho critico|folga/,
+ 'ti-evm':/valor agregado|\bevm\b|earned value|\bcpi\b|\bspi\b/
+};
+function normCalc(s){return semAcento(s).replace(/[^a-z0-9]+/g,' ').trim()}
+// Famílias do tópico cujo assunto aparece no texto dado (o texto que a missão ensinou).
+function familiasDoTexto(tid,nome,texto){
+ var t=' '+normCalc(texto)+' ';
+ return familiasDoTopico(tid,nome).filter(function(id){var g=GATILHOS[id];return !!(g&&g.test(t))});
+}
 function topicoPuro(tid,nome){return gruposDoTopico(tid,nome).some(function(g){return TOPICOS[g].puro})}
 function temFamilia(tid,nome){return familiasDoTopico(tid,nome).length>0}
 
@@ -1748,6 +1781,6 @@ def({id:'ti-evm',nome:'Gerenciamento do valor agregado',grupos:['projetos'],
 
 return {CONFIG:CONFIG,FAMS:FAMS,FAM:FAM,TOPICOS:TOPICOS,estatisticas:function(){return ST},
  gerar:gerar,tentar:function(id,s){return tentar(FAM[id],s)},paraSim:paraSim,paraVf:paraVf,misturar:misturar,mapaLocal:mapaLocal,verificar:verificar,
- familiasDoTopico:familiasDoTopico,temFamilia:temFamilia,topicoPuro:topicoPuro,hash32:hash32,rng:rng,
+ familiasDoTopico:familiasDoTopico,familiasDoTexto:familiasDoTexto,GATILHOS:GATILHOS,temFamilia:temFamilia,topicoPuro:topicoPuro,hash32:hash32,rng:rng,
  util:{fr:fr,add:add,sub:sub,mul:mul,dv:dv,num:num,brl:brl,pct:pct,numTxt:numTxt,fracTxt:fracTxt}};
 });
