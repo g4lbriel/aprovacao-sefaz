@@ -10,7 +10,8 @@ var X=null,hooks=null,CFG={},M={},emAula={},carregou=null,R=vazio(),wl=null,quer
    (e as próximas duas do plano). Desligar depois que o Gabriel aprovar a parte 1, para regerar o resto. */
 var PILOTO=true;
 // Questões e cartões que já existem numa parte (gerados com o corte antigo) contam como feitos: só as lacunas por ponto são geradas.
-var HERDA={cartoes:3,questoes:6};
+// O que já existe na parte (ligado pela citação) é aproveitado: com isto, a parte não gera de novo. Questões: a meta do banco por parte (reserva para as consolidações).
+var HERDA={cartoes:3,questoes:18};
 function vazio(){return {ativo:false,total:0,feitas:0,cartoes:0,arqLidos:0,arqAguard:0,arqSemTopico:0,semTexto:0,pronto:false}}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function ativo(){var l=X&&X.S.ler;return !!(l&&l.ativo)}
@@ -75,18 +76,25 @@ function contagem(tid,J,k){
  Object.keys(I.pos).forEach(function(id){var x=I.pos[id];if(x.k!==k)return;var ehQ=!!(qb()&&window.QB.get&&window.QB.get(id));if(ehQ)r.questoes++;else r.cartoes++;if(x.p){var o=r.por[x.p]||(r.por[x.p]={c:0,q:0});if(ehQ)o.q++;else o.c++}});
  return r;
 }
-/* Cartões novos que podem entrar numa sessão: os dos pontos que o mapa de hoje cobriu (hoje) e os dos pontos ensinados nas partes
-   já estudadas (antes). Cartão de parte ainda não estudada, ou de ponto que nenhum mapa mostrou, espera. */
+/* Cartões novos que podem entrar numa sessão: os da parte de hoje e os das partes já estudadas. Quando a parte tem mapa da regra
+   atual (com os pontos cobertos), só os cartões dos pontos que o mapa ensinou. Cartão de parte ainda não estudada espera.
+   Sem como localizar (índice ainda não montado, citação não achada, mapa antigo), vale a regra antiga: o cartão entra. */
 function liberadosNovos(){
- var S=X.S,out={hoje:{},antes:{}},m=S.miss;
- function idx(tid){var I=IDX[tid];if(I)return indice(tid,I.J);X.janelasDe(tid).then(function(J){indice(tid,J)}).catch(function(){});return null}
- var c=m&&m.tid&&window.PONTOS&&PONTOS.cobertosDe(m.mapa),I=c&&idx(m.tid);
- if(I)Object.keys(I.pos).forEach(function(id){var x=I.pos[id];if(x.k===m.j&&x.p&&c.indexOf(x.p)>=0)out.hoje[id]=1});
- Object.keys(S.mapas||{}).forEach(function(tid){
-  var J2=idx(tid),mp=S.mapas[tid];if(!J2)return;
-  Object.keys(J2.pos).forEach(function(id){var x=J2.pos[id],e=mp[x.k],cb=e&&PONTOS.cobertosDe(e.mapa);if(cb&&x.p&&cb.indexOf(x.p)>=0)out.antes[id]=1});
- });
- return out;
+ var S=X.S,m=S.miss,hoje={},IXs={};
+ function idx(tid){if(tid in IXs)return IXs[tid];var I=IDX[tid];if(I){IXs[tid]=indice(tid,I.J);return IXs[tid]}X.janelasDe(tid).then(function(J){indice(tid,J)}).catch(function(){});return IXs[tid]=null}
+ function ok(c){
+  var tid=c.topico_id,I=idx(tid);
+  if(!I)return true;
+  var x=I.pos[c.id];if(!x)return true;
+  var e=null;
+  if(m&&m.tid===tid&&x.k===m.j)e=m;
+  else{var mp=S.mapas&&S.mapas[tid];e=mp&&mp[x.k];if(!e)return false}
+  var cb=window.PONTOS&&PONTOS.cobertosDe(e.mapa);
+  var r=!cb||!x.p||cb.indexOf(x.p)>=0;
+  if(r&&e===m)hoje[c.id]=1;
+  return r;
+ }
+ return {hoje:hoje,ok:ok};
 }
 function sigLac(m){return mapaOk(m)?(m.mapa.titulo+'|'+((m.mapa.cob&&m.mapa.cob.cobertos)||0)+'|'+m.mapa.caixas.length):''}
 function cartoesOk(tid,J,k,m){return !!(m&&m.cartoes)||contagem(tid,J,k).cartoes>=HERDA.cartoes}
@@ -254,7 +262,8 @@ function processar(w){
   if(questoesOk(w.tid,w.J,w.idx,material(w.tid,w.chave)))return;
   return Promise.resolve().then(function(){
    m=material(w.tid,w.chave)||m;
-   return q.gerarJanela({tid:w.tid,j:w.idx,chave:w.chave,trechos:trechosPara(w.J,w.idx,m,lista),disciplina:d.nome,topico:t.nome,evitar:evitarQuestoes(w.tid),familias:mapaOk(m)?familiasPara(w.tid,w.J,w.idx,m):undefined});
+   var ja=contagem(w.tid,w.J,w.idx).questoes;   // completa a meta contando as que já existem na parte
+   return q.gerarJanela({tid:w.tid,j:w.idx,chave:w.chave,trechos:trechosPara(w.J,w.idx,m,lista),disciplina:d.nome,topico:t.nome,evitar:evitarQuestoes(w.tid),familias:mapaOk(m)?familiasPara(w.tid,w.J,w.idx,m):undefined,meta:Math.max(4,HERDA.questoes-ja)});
   }).then(function(r){
    if(r&&r.ok===false){marca(r);return}
    m=material(w.tid,w.chave)||m;m.questoes=true;fez=true;return guardar(m);
@@ -290,13 +299,11 @@ function processar(w){
    if(r&&!r.ok&&(r.erro==='rede'||r.erro==='nao_autorizado'))marca(r);
   });
  }
- var p=w.passos,seq=Promise.resolve(),paralelo=(CFG.CONCORRENCIA||1)>=2&&p.indexOf('mapa')>=0&&p.indexOf('cartoes')>=0;
- if(paralelo)seq=Promise.all([pMapa(),pCartoes()]);
- else{
-  if(p.indexOf('mapa')>=0)seq=seq.then(pMapa);
-  if(p.indexOf('cartoes')>=0)seq=seq.then(pCartoes);
- }
- if(p.indexOf('questoes')>=0)seq=seq.then(pQuestoes);
+ // cartões e questões vêm do que o mapa cobriu: sem o mapa da regra atual, esperam (nada é gerado do texto inteiro)
+ var p=w.passos,seq=Promise.resolve(),comMapa=function(f){return function(){if(mapaOk(material(w.tid,w.chave)))return f()}};
+ if(p.indexOf('mapa')>=0)seq=seq.then(pMapa);
+ if(p.indexOf('cartoes')>=0)seq=seq.then(comMapa(pCartoes));
+ if(p.indexOf('questoes')>=0)seq=seq.then(comMapa(pQuestoes));
  if(p.indexOf('lacunas')>=0)seq=seq.then(pLacunas);
  if(p.indexOf('aula')>=0)seq=seq.then(function(){if(querAula(w.tid,w.J,w.idx))return pAula()});
  return seq.catch(function(e){marca({ok:false,erro:'falha',mensagem:String((e&&e.message)||'falha')})}).then(function(){

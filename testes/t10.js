@@ -43,7 +43,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++
   ok(!/Conteúdo de exemplo|Conteúdo de demonstração|MODO|Modo recordação/.test(t),'sem rótulos do protótipo');
   ok(/número do texto/.test(t)&&!/número inventado|99999/.test(t),'número do texto aparece e o inventado foi descartado');
   ok(!/Exemplo inventado|Esta caixa tem citação/.test(t),'caixa com citação inexistente foi descartada');
-  ok((await pg.$$('.sheet .pn')).length===7&&(await pg.$$('.sheet mark.hl')).length>=2&&!!(await pg.$('.sheet dl.pil'))&&!!(await pg.$('.sheet table.mt'))&&!!(await pg.$('.sheet .ck')),'caixas válidas montadas: 6 mais o "para fixar" (a sem citação ficou de fora), com destaques, lista, tabela');
+  ok((await pg.$$('.sheet .pn')).length>=7&&!(await pg.textContent('.sheet')).includes('Esta caixa tem')&&(await pg.$$('.sheet mark.hl')).length>=2&&!!(await pg.$('.sheet dl.pil'))&&!!(await pg.$('.sheet table.mt'))&&!!(await pg.$('.sheet .ck')),'caixas válidas montadas: 6 mais o "para fixar" (a sem citação ficou de fora), com destaques, lista, tabela');
   ok((await pg.$$eval('.sheet .pn-n',e=>e.filter(x=>/Fonte:/.test(x.textContent)).length))>=5,'cada caixa mostra a fonte');
   ok(!(await pg.$('.sheet.recall')),'primeira vez no tópico: mapa completo');
   await pg.screenshot({path:'m-mapa-'+nome+'.png',fullPage:true});

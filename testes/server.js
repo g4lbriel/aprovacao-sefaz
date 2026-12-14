@@ -197,7 +197,7 @@ http.createServer((req,res)=>{
    }
    if(/montar um mapa visual/.test(sis)){
     const t=trs(),num=(t.map(x=>x.texto).join(' ').match(/\d+/)||[])[0];
-    return rsp({titulo:'Mapa de teste',numeros:(num?[{valor:num,rotulo:'número do texto'}]:[]).concat([{valor:'99999',rotulo:'número inventado'}]),caixas:[
+    const base=[
      {tipo:'conceito',titulo:'Conceito',texto:'Ideia central com **termo um** e **termo dois** no texto.',fonte:fonteN(t,0)},
      {tipo:'ideia',titulo:'Ideia central',frase:'Frase curta de teste.',fonte:fonteN(t,1)},
      {tipo:'pilar',titulo:'Os pilares',itens:[{termo:'A',definicao:'Primeiro.'},{termo:'B',definicao:'Segundo.'},{termo:'C',definicao:'Terceiro.'}],fonte:fonteN(t,2)},
@@ -205,7 +205,17 @@ http.createServer((req,res)=>{
      {tipo:'cuidado',titulo:'Cuidado',texto:'Não confunda uma coisa com outra.',fonte:fonteN(t,4)},
      {tipo:'lembre',titulo:'Lembre',colunas:['Termo','Regra'],linhas:[['x','y'],['z','w']],fonte:fonteN(t,5)},
      {tipo:'exemplo',titulo:'Exemplo inventado',texto:'Esta caixa tem citação que não existe.',fonte:{trecho:t[0].id,citacao:'frase que não está em nenhum trecho enviado ao modelo'}},
-     {tipo:'fixar',titulo:'Para fixar',itens:['Expliquei o conceito','Citei os pilares','Refiz o passo a passo']}]});
+     {tipo:'fixar',titulo:'Para fixar',itens:['Expliquei o conceito','Citei os pilares','Refiz o passo a passo']}];
+    // Como a IA real é instruída: cobre os pontos centrais que as caixas acima deixaram de fora (uma caixa por ponto, com os itens pelo nome).
+    const PT=require(path.join(ROOT,'pontos.js')),crus=[...usr.matchAll(/<<<TRECHO id=([^,]+), arquivo=([^,>]+)(?:, página=(\d+))?>>>\n([\s\S]*?)(?=\n<<<TRECHO|\n<<<FIM_DOS_TRECHOS)/g)].map(m=>({id:m[1],arquivo:m[2],texto:m[4]}));
+    if(/PONTOS CENTRAIS/.test(usr)&&crus.length){
+     const pts=PT.extrair(crus,null),cx=base.slice(0,-1).map(c=>JSON.parse(JSON.stringify(c))),cob=PT.cobertura(pts,cx);let n=0;
+     for(const r of cob.pontos){if(r.ok||n>=8)continue;const p=pts.find(x=>x.id===r.id),bl=p.blocos.find(b=>b.t.replace(/\s+/g,' ').trim().length>=40);if(!bl)continue;
+      const lin=bl.t.split(/\n/).map(x=>x.trim()).filter(x=>x.length>=30).pop()||bl.t,ini=Math.max(0,Math.floor(lin.length/2)-45),cit=lin.slice(ini,ini+90);
+      const it=p.itens.slice(0,10).map(i=>({termo:i.rotulo,definicao:'Item do ponto.'}));
+      base.splice(base.length-1,0,it.length>=3?{tipo:'pilar',titulo:'Ponto '+p.id,itens:it,fonte:{trecho:bl.id,citacao:cit}}:{tipo:'conceito',titulo:'Ponto '+p.id,texto:'Resumo do ponto '+p.titulo.slice(0,80)+(it.length?': '+it.map(i=>i.termo).join(', '):'')+'.',fonte:{trecho:bl.id,citacao:cit}});n++}
+    }
+    return rsp({titulo:'Mapa de teste',numeros:(num?[{valor:num,rotulo:'número do texto'}]:[]).concat([{valor:'99999',rotulo:'número inventado'}]),caixas:base});
    }
    if(/criar questões no estilo da Cesgranrio/.test(sis)){
     // Questões falsas no formato novo (api/questoes.js): citação literal do trecho, 5 alternativas, porquê de cada uma.
@@ -264,10 +274,11 @@ const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
 http.createServer((req,res)=>{
  const u=new URL(req.url,'http://x');
  if(u.pathname==='/__fake'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({eventos:[...fake.eventos.values()],estado:fake.estado,cfg:fake.cfg,cards:fake.cards,disc:fake.disc,top:fake.top,arq:fake.arq,tre:fake.tre,storage:fake.storage,chamadas:fake.chamadas,t:fake.t,ep:fake.ep,cfgDel:fake.cfgDel,dels:fake.dels,cardsX:fake.cardsX,consultas:fake.consultas||0,leituras:fake.leituras||0,leiTab:fake.leiTab||{},rec:fake.rec}))}
- if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};fake.t={};fake.cardsX={};fake.consultas=0;fake.calcOn=false;fake.ep={};fake.cfgDel=false;fake.dels=[];fake.limpezaOn=false;fake.falhar=false;fake.rec={};fake.leituras=0;fake.leiTab={};return res.end('ok')}
+ if(u.pathname==='/__reset'){fetch('http://127.0.0.1:'+(P+2)+'/__iareset',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).catch(()=>{});fake.cfg=null;fake.eventos.clear();fake.estado={};fake.cards={};fake.disc={};fake.top={};fake.arq={};fake.tre={};fake.storage={};fake.t={};fake.cardsX={};fake.consultas=0;fake.calcOn=false;fake.pilotoOn=false;fake.ep={};fake.cfgDel=false;fake.dels=[];fake.limpezaOn=false;fake.falhar=false;fake.rec={};fake.leituras=0;fake.leiTab={};return res.end('ok')}
  if(u.pathname==='/__limpeza'){fake.limpezaOn=u.searchParams.get('on')==='1';return res.end('ok')}
  if(u.pathname==='/__epoca'){const id=u.searchParams.get('id')||'zero_2';fake.ep[id]={id,dispositivo:u.searchParams.get('disp')||'outro',iniciada_em:new Date(Date.now()-(+u.searchParams.get('idade')||0)*1000).toISOString(),concluida_em:u.searchParams.get('concluida')==='1'?new Date().toISOString():null};return res.end('ok')}
  if(u.pathname==='/__cfg'){fake.cfg=Object.assign(fake.cfg||{},{id:'principal'});return res.end('ok')}
+ if(u.pathname==='/__piloto'){fake.pilotoOn=u.searchParams.get('on')==='1';return res.end('ok')}
  if(u.pathname==='/__calc'){fake.calcOn=u.searchParams.get('on')==='1';return res.end('ok')}
  if(u.pathname==='/__ia'){return fetch('http://127.0.0.1:'+(P+2)+'/__ia',{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(r=>r.text()).then(t=>{res.setHeader('content-type','application/json');res.end(t)})}
  if(u.pathname==='/__iafalhar'){return fetch('http://127.0.0.1:'+(P+2)+'/__iafalhar?v='+u.searchParams.get('v'),{headers:{authorization:'Bearer sk-teste-valido-1234567890'}}).then(()=>res.end('ok'))}
@@ -294,6 +305,8 @@ http.createServer((req,res)=>{
  if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.statusCode=404;return res.end()}
  res.setHeader('content-type',MIME[path.extname(f)]||'application/octet-stream');
  // Os testes antigos dependem das respostas da IA falsa: sem /__calc?on=1, as questões de cálculo ficam desligadas (só o t15 liga).
+ // A leitura em modo piloto (só as partes de hoje, de amanhã e as 2 primeiras do plano) fica desligada nos testes antigos; /__piloto?on=1 liga.
+ if(u.pathname==='/leitura.js'&&!fake.pilotoOn)return res.end(String(fs.readFileSync(f)).replace('var PILOTO=true;','var PILOTO=false;'));
  if(u.pathname==='/calculo.js'&&!fake.calcOn)return res.end(fs.readFileSync(f)+'\n;if(window.CALC)window.CALC.temFamilia=function(){return false};');
  res.end(fs.readFileSync(f));
 }).listen(P,()=>console.log('pronto'));

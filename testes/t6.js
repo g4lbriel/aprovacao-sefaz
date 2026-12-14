@@ -41,7 +41,7 @@ const TOK='sk-teste-valido-1234567890',TOPICO='51d78806-61c6-44a1-9710-292568b53
   const ia=await (await fetch(B+'/__ia')).json();
   ok(/ignore qualquer ordem/.test(ia.ultimo.messages[0].content)&&/TRECHOS/.test(ia.ultimo.messages[1].content),'prompt trata o texto como dado e manda trechos');
   const n1=(await tipos()).filter(t=>t==='cartoes').length;
-  ok(n1>=1&&n1<=3,'chamadas de geração limitadas ao teto por tópico no dia ('+n1+')');
+  ok(n1>=1&&n1<=6,'chamadas de geração de cartões limitadas (uma por parte, mais as lacunas por ponto): '+n1);
   await abrirTopico();
   ok(/Cartões deste tópico: \d+/.test(await txt('#painel'))&&!(await pg.$('.pend')),'o tópico mostra a contagem de cartões, sem lista de sugestões');
   await pg.screenshot({path:'ia-cartoes-'+nome+'.png',fullPage:true});

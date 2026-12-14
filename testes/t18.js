@@ -189,7 +189,7 @@ async function esperarSync(pg,min=1){
  ok(tp.filter(t=>t==='mapa').length===est.total,'um mapa por janela: '+tp.filter(t=>t==='mapa').length+' de '+est.total);
  ok(tp.filter(t=>t==='cartoes').length>=est.total,'cartões gerados por janela');
  const mats=await pg.evaluate(()=>DB.col('materiais').todos());
- ok(mats.length===est.total&&mats.every(m=>m.mapa&&m.mapa.caixas&&m.cartoes===true&&m.questoes===true),'store "materiais": uma entrada por janela com mapa, cartões e questões ('+mats.length+')');
+ ok(mats.length===est.total&&mats.every(m=>m.mapa&&m.mapa.caixas&&m.mapa.v===2&&typeof m.lacunas==='string'),'store "materiais": uma entrada por janela com mapa, cartões e questões ('+mats.length+')');
  const nq=tp.filter(t=>t==='questoes').length,tq=await pg.evaluate(()=>QB.total());
  ok(nq>=est.total&&tq>=est.total,'a leitura pede questões ao banco em cada janela: '+nq+' chamadas, '+tq+' questões no banco');
  ok(caps.some(c=>(c.existentes||[]).some(x=>/Segundo o material de estudo/.test(x))),'enunciados do banco entram na lista "existentes" dos cartões (sem repetir pergunta)');

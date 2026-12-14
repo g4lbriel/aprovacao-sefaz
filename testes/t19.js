@@ -63,8 +63,10 @@ const PEG=['absoluta','vizinho','quem','inverteu','numero','nao_responde','sigla
   ok(jac<0.6,'nenhum par de enunciados parecido demais no banco (maior semelhança '+jac.toFixed(2)+')');
   const frentes=await pg.evaluate(()=>SRS.todos().map(c=>c.frente));
   ok(!b.some(q=>frentes.includes(q.en)),'nenhuma questão repete a frente de um cartão');
-  const j1=b.find(q=>q.id===q1.id).janela,vistasD1=new Set(b.filter(q=>q.vista>0).map(q=>q.id));
-  ok(vistasD1.size===6&&b.filter(q=>q.vista>0).every(q=>q.janela===j1),'as 6 questões respondidas são da mesma janela de leitura');
+  // a parte é o começo da chave (a missão grava com #v2 e as lacunas com #lac)
+  const parte=j=>String(j).split('#')[0];
+  const j1=parte(b.find(q=>q.id===q1.id).janela),vistasD1=new Set(b.filter(q=>q.vista>0).map(q=>q.id));
+  ok(vistasD1.size===6&&b.filter(q=>q.vista>0).every(q=>parte(q.janela)===j1),'as 6 questões respondidas são da mesma janela de leitura');
   // servidor: eventos e tabela
   await sleep(2500);
   let f=await fake();
@@ -140,7 +142,7 @@ const PEG=['absoluta','vizinho','quem','inverteu','numero','nao_responde','sigla
   await pg.clock.setFixedTime(new Date('2026-12-05T12:00:00'));
   await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('.brief');
   b=await banco();
-  const naoVistas=b.filter(q=>!q.vista&&q.janela===j1).length;
+  const naoVistas=b.filter(q=>!q.vista&&parte(q.janela)===j1).length;
   ok(naoVistas>=6,'o banco da parte 1 ainda tem questões que nunca saíram ('+naoVistas+')');
   // prepara a missão de modo que só falte escolher as questões, e fica sem rede
   await pg.evaluate(async()=>{const e=await DB.get('estado');if(e.prox){e.prox.q=null}await DB.set('estado',e)});

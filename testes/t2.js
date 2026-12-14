@@ -5,6 +5,8 @@ const fake=async()=>(await fetch(B+'/__fake')).json();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let falhas=0;const ok=(c,m)=>{console.log((c?'OK   ':'FALHA ')+m);if(!c)falhas++};
 const dbCards=pg=>pg.evaluate(()=>DB.cards.todos());
+// cartão de parte ainda não estudada espera no aparelho (reps 0): só os mostrados na sessão contam
+const vistos=(cs,fr)=>cs.filter(c=>Object.values(fr).includes(c.frente));
 (async()=>{
  const br=await chromium.launch();
  for(const [nome,vp,offline] of [['tablet',{width:1024,height:768},false],['celular',{width:390,height:844},true]]){
@@ -34,7 +36,7 @@ const dbCards=pg=>pg.evaluate(()=>DB.cards.todos());
   }
   await fimMissao(pg);
   ok(await pg.$('.stamp'),'depois do último cartão a missão termina');
-  const cs=await dbCards(pg);
+  const cs=vistos(await dbCards(pg),fr);
   ok(cs.length===N&&cs.every(c=>c.fsrs.reps===1),N+' cartões gravados no IndexedDB com 1 revisão');
   const porId=Object.fromEntries(cs.map(c=>[c.id,c]));
   const cardDe=i=>cs.find(c=>c.frente===fr[i]);
@@ -57,7 +59,7 @@ const dbCards=pg=>pg.evaluate(()=>DB.cards.todos());
   ok(ev.length>=N,'eventos cartao_avaliado no servidor ('+ev.length+')');
   // recarregar: persistência e KPI
   await pg.goto(B+'/#inicio');await pg.reload();await pg.waitForSelector('#start');
-  ok((await dbCards(pg)).every(c=>c.fsrs.reps===1),'cartões persistem após recarregar');
+  ok(vistos(await dbCards(pg),fr).every(c=>c.fsrs.reps===1),'cartões persistem após recarregar');
   ok((await pg.textContent('body')).includes('nenhuma para hoje'),'ainda nada vencido logo depois');
   // simula passar dos dias: vence tudo. A simulação reescreve as datas só neste aparelho; sem isso a sincronização (que traz o agendamento real do servidor) as desfaria.
   await pg.route('**/api/historico',r=>r.abort());

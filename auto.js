@@ -6,7 +6,7 @@
 'use strict';
 var CONFIG={
  CARTOES_POR_JANELA:8,        // pedido por chamada a /api/gerar
- CONCORRENCIA:2,              // chamadas de IA ao mesmo tempo (mapa e cartões da mesma janela); 1 deixa tudo em fila
+ CONCORRENCIA:2,              // sem efeito desde que cartões e questões passaram a esperar o mapa da janela (leitura.js)
  PAUSA_MS:1200,               // pausa curta entre uma janela e a próxima (sem teto diário: o limite é o ritmo)
  NOVOS_POR_MISSAO:12,         // cartões novos que entram na fila de estudo de uma missão (os de hoje primeiro)
  ESPERA_FALHA_MS:[60000,300000,900000,1800000], // espera depois de falhas seguidas da IA
@@ -214,8 +214,8 @@ function montarFila(tidHoje,opts){
  var v=SRS.vencidos(),rev=v.filter(function(c){return c.fsrs.reps>0}),nov=v.filter(function(c){return c.fsrs.reps===0});
  // cartão novo só entra se o ponto dele já foi ensinado (mapa de hoje ou de uma parte estudada): os de hoje primeiro
  var lib=window.LEIT&&LEIT.liberadosNovos?LEIT.liberadosNovos():null;
- if(lib)nov=nov.filter(function(c){return lib.hoje[c.id]||lib.antes[c.id]});
- nov.sort(function(a,b){var pa=lib?(lib.hoje[a.id]?0:1):(a.topico_id===tidHoje?0:1),pb=lib?(lib.hoje[b.id]?0:1):(b.topico_id===tidHoje?0:1);return pa-pb||new Date(a.due)-new Date(b.due)});
+ if(lib)nov=nov.filter(lib.ok);
+ nov.sort(function(a,b){var pa=(lib&&lib.hoje[a.id])||a.topico_id===tidHoje?0:1,pb=(lib&&lib.hoje[b.id])||b.topico_id===tidHoje?0:1;return pa-pb||new Date(a.due)-new Date(b.due)});
  var n=opts.limite||CONFIG.NOVOS_POR_MISSAO;
  return (opts.modo==='novos'?[]:rev).concat(nov.slice(0,n)).map(function(c){return c.id});
 }
